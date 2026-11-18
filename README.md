@@ -26,6 +26,10 @@ Prerequisites (all free): **Git**, **Docker Desktop**, **Node.js 20+** (only if 
 git clone https://github.com/ahmedsaeedalasali-a11y/organizational-knowledge-platform.git
 cd organizational-knowledge-platform
 cp .env.example .env          # then edit .env and change every password/key
+# The app key must not be empty: put a generated key in .env, e.g.
+#   APP_KEY=base64:qEbpy49Nw+oywmaU449Wz1VBekYxi8BbJiYJ7R9JUlU=
+# (any random 32-byte base64 key works for local development)
+cd frontend && npm install && npm run build && cd ..   # builds frontend/dist, which nginx serves
 docker compose up -d --build
 ```
 
