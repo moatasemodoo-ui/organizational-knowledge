@@ -1,0 +1,10 @@
+* text=auto
+*.md text
+*.php text
+*.ts text
+*.tsx text
+*.sql text
+*.sh text eol=lf
+*.pdf binary
+*.png binary
+*.jpg binary

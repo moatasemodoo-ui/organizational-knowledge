@@ -1,0 +1,131 @@
+# OpenAPI contract — Organizational Knowledge Platform
+# DRAFT for the first Term 2 slice: Module 1 — Authentication & Authorization.
+# Agree this contract with both teams before implementing it.
+# Later modules are added here slice by slice, in ROADMAP order.
+openapi: 3.1.0
+info:
+  title: Organizational Knowledge Platform API
+  version: 0.1.0-draft
+  description: >
+    Single-organization REST API. All endpoints require authentication
+    unless marked otherwise. Authorization (role + owning department +
+    confidentiality level + document lifecycle) is revalidated at request
+    time on every endpoint.
+servers:
+  - url: http://localhost:8000/api
+    description: Local development (Laravel)
+tags:
+  - name: Auth
+    description: Module 1 — Authentication & Authorization
+paths:
+  /auth/register:
+    post:
+      tags: [Auth]
+      summary: Register a new internal account (admin-created accounts only, per requirements)
+      operationId: authRegister
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [name, email, password, department_id, role]
+              properties:
+                name: { type: string }
+                email: { type: string, format: email }
+                password: { type: string, minLength: 8 }
+                department_id: { type: integer }
+                role:
+                  type: string
+                  enum: [system_administrator, knowledge_manager, project_manager, contributor, reviewer, viewer]
+      responses:
+        '201':
+          description: Account created
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/User' }
+        '422': { $ref: '#/components/responses/ValidationError' }
+  /auth/login:
+    post:
+      tags: [Auth]
+      summary: Log in with email and password
+      operationId: authLogin
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [email, password]
+              properties:
+                email: { type: string, format: email }
+                password: { type: string }
+      responses:
+        '200':
+          description: Authenticated — returns a bearer token
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [token, user]
+                properties:
+                  token: { type: string }
+                  user: { $ref: '#/components/schemas/User' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+  /auth/logout:
+    post:
+      tags: [Auth]
+      summary: Log out (revoke the current token)
+      operationId: authLogout
+      security: [ { bearerAuth: [] } ]
+      responses:
+        '204': { description: Logged out }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+  /auth/me:
+    get:
+      tags: [Auth]
+      summary: Current authenticated user (role, department, permissions)
+      operationId: authMe
+      security: [ { bearerAuth: [] } ]
+      responses:
+        '200':
+          description: Current user
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/User' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+  schemas:
+    User:
+      type: object
+      required: [id, name, email, role, department_id]
+      properties:
+        id: { type: integer }
+        name: { type: string }
+        email: { type: string, format: email }
+        role:
+          type: string
+          enum: [system_administrator, knowledge_manager, project_manager, contributor, reviewer, viewer]
+        department_id: { type: integer }
+    Error:
+      type: object
+      required: [code, message]
+      properties:
+        code: { type: string, description: Machine-readable error code }
+        message: { type: string, description: Human-readable error message }
+  responses:
+    Unauthorized:
+      description: Not authenticated
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+    ValidationError:
+      description: Validation failed
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }

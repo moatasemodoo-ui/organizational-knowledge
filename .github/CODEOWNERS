@@ -1,0 +1,16 @@
+# Code owners — Organizational Knowledge Platform
+#
+# The repository owner is the ONLY person who approves, rejects,
+# and merges Pull Requests. Every file is owned by him.
+# Team members may comment on a Pull Request, but their approval
+# does not count and they cannot merge.
+#
+# Two-team review (see docs/09-two-team-organization.md):
+# - backend/ is reviewed by the 2 backend students, frontend/ by the 2
+#   frontend students. All four GitHub usernames are confirmed:
+#   backend @alsoufi42-SWD and @mohammed-qas; frontend @IbrahimNashwan
+#   and @moatasemDev. Invites sent 2026-11-07; they review once accepted.
+* @AhmedAlasali
+/backend/ @alsoufi42-SWD @mohammed-qas @AhmedAlasali
+/frontend/ @IbrahimNashwan @moatasemDev @AhmedAlasali
+/docs/api/ @AhmedAlasali

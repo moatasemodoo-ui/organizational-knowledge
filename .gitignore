@@ -1,0 +1,33 @@
+# --- OS / editors ---
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/*
+!.vscode/extensions.json
+!.vscode/settings.json
+*.swp
+*.swo
+
+# --- Secrets & local env ---
+.env
+.env.local
+.env.*.local
+!.env.example
+**/.env
+!**/.env.example
+
+# --- Dependencies / build ---
+node_modules/
+vendor/
+dist/
+build/
+*.log
+
+# --- Uploads & generated data (never commit real content) ---
+storage/
+uploads/
+*.sqlite
+.minio-data/
+
+# --- Docker / local infra data ---
+.docker-data/
