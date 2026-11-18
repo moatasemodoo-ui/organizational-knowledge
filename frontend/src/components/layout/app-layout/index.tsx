@@ -1,0 +1,29 @@
+import AppHeader from "@/components/layout/app-layout/header";
+import AppSidebar from "@/components/layout/app-layout/sidebar";
+import { ScrollToTop } from "@/components/shared/scroll-to-top";
+import { SidebarInset, SidebarProvider } from "@/components/ui/sidebar";
+import React from "react";
+import { Outlet } from "react-router";
+
+export default function AppLayout({
+  children,
+}: {
+  children?: React.ReactNode;
+}) {
+  // Route-specific styles for the main content container
+  const getRouteSpecificStyles = () =>
+    "p-4 mx-auto w-full max-w-(--breakpoint-2xl) md:p-6";
+
+  return (
+    <SidebarProvider>
+      <AppSidebar />
+
+      <SidebarInset>
+        <AppHeader />
+
+        <div className={getRouteSpecificStyles()}>{children ?? <Outlet />}</div>
+      </SidebarInset>
+      <ScrollToTop />
+    </SidebarProvider>
+  );
+}

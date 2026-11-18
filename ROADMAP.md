@@ -28,8 +28,8 @@ Term 2 tasks are to **implement the project and the system**: establish the code
 
 Implementation order (phases):
 
-- **Phase 0 — Scaffold:** repository structure, TailAdmin v2.5.1 frontend cleaned up (Arabic RTL default), Laravel skeleton, Docker Compose stack (Laravel, PostgreSQL, MinIO, Meilisearch, Apache Tika, ClamAV).
-- **Phase 1 — Access (Module 1):** username-only login, admin-issued one-time temporary password (7 days), forced change on first login, reset by username + name + phone request (3/6 rule), 4 base roles + 2 capabilities, department scope, 3 confidentiality levels.
+- **Phase 0 — Scaffold:** ✅ DONE (2026-11-19) — repository structure, TailAdmin v2.5.1 frontend cleaned up (Arabic RTL default), Laravel skeleton, Docker Compose stack (Laravel, PostgreSQL, MinIO, Meilisearch, Apache Tika, ClamAV), Postman collection skeleton.
+- **Phase 1 — Access (Module 1):** ▶️ IN PROGRESS — username-only login, admin-issued one-time temporary password (7 days), forced change on first login, reset by username + name + phone request (3/6 rule), 4 base roles + 2 capabilities, department scope, 3 confidentiality levels.
 - **Phase 2 — Content (Modules 2 + 3):** Notes (TipTap editor, 8 templates, smart autosave, versions) and Files (upload, 5 states, whole-folder archive).
 - **Phase 3 — Workflow (Modules 6 + 5):** document lifecycle with reviewer pool + My Tasks, handover as ownership transfer.
 - **Phase 4 — Discovery (Modules 4 + 8):** unified authorized search (Meilisearch + Tika), knowledge graph view.

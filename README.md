@@ -9,14 +9,37 @@
 | **University** | Sana'a University — Faculty of Computer & Information Technology, Computer Science |
 | **Project** | Graduation Project (Team of 5) |
 | **Repository** | Private — [ahmedsaeedalasali-a11y/organizational-knowledge-platform](https://github.com/ahmedsaeedalasali-a11y/organizational-knowledge-platform) (development repository; the original main repository `AhmedAlasali/organizational-knowledge-platform` is kept as reference) |
-| **Status** | Term 1 complete (analysis, requirements, design — see [`docs/documentation/`](docs/documentation/)). Term 2 in progress: implementation, organized in two teams — backend (Laravel API + database) and frontend (React), see [`docs/09-two-team-organization.md`](docs/09-two-team-organization.md). Implementation code is added slice by slice, starting with Module 1 Authentication |
+| **Status** | Term 1 complete (analysis, requirements, design — see [`docs/documentation/`](docs/documentation/)). Term 2 in progress: implementation. Phase 0 (scaffold) is done — the repo now contains a running skeleton (TailAdmin frontend, Laravel API, Docker Compose); implementation continues phase by phase, see [`ROADMAP.md`](ROADMAP.md). |
 | **Stack** | React 19 + TypeScript (TailAdmin v2.5.1 UI shell) · Laravel 12 REST API · PostgreSQL · MinIO · Meilisearch + Apache Tika · ClamAV · Docker Compose |
 | **Requirements** | Simplified Requirements (English full-format edition) — the authority for implementation. See [`docs/requirements/`](docs/requirements/). The original v1.0 requirements are superseded and must not be implemented. |
 | **Languages** | العربية (RTL, default) · English (LTR) |
 
 > **Important — what this repository is, and what it is not:**
-> This repository contains the project description, the roadmap, the team instructions, and the repository settings — plus the two-team setup for Term 2: the `backend/` and `frontend/` folders (with team guides, no app code yet) and the API contract in `docs/api/`.
-> There is **no implementation code yet** — no Laravel app, no React app. The team writes the code itself, slice by slice, following the workflow in [`CONTRIBUTING.md`](CONTRIBUTING.md) and [`docs/09-two-team-organization.md`](docs/09-two-team-organization.md).
+> This repository contains the project description, the roadmap, the team instructions, and the repository settings — plus the Term 2 implementation: the `backend/` Laravel API and the `frontend/` React app, the Docker Compose stack, and the API contract in `docs/api/`.
+> Phase 0 provides a **running skeleton only** (frontend shell, `GET /api/health`, empty database): no login, no modules yet. Phase 1 adds authentication.
+
+## Run it
+
+Prerequisites (all free): **Git**, **Docker Desktop**, **Node.js 20+** (only if you want to run the frontend outside Docker).
+
+```bash
+git clone https://github.com/ahmedsaeedalasali-a11y/organizational-knowledge-platform.git
+cd organizational-knowledge-platform
+cp .env.example .env          # then edit .env and change every password/key
+docker compose up -d --build
+```
+
+Then open:
+
+- **App (frontend):** http://localhost:3000
+- **API health check:** http://localhost:8000/api/health — should return `{"status":"ok"}`
+- **MinIO console (files):** http://localhost:9001 — login with the `MINIO_ROOT_USER` / `MINIO_ROOT_PASSWORD` from your `.env` (localhost only)
+
+Stop everything with `docker compose down`. Data (database, uploaded files, search index) is kept in Docker volumes, so it survives a restart.
+
+> **Login:** there is no login yet in Phase 0 — no users exist. Phase 1 (Access) adds username-only login and the first admin account, provisioned by the installer. Do not invent accounts before then.
+
+To run the frontend on its own (development): `cd frontend && npm install && npm run dev` — it talks to the API at `VITE_API_URL` (default `http://localhost:8000`).
 
 ## Repository layout
 
@@ -71,7 +94,8 @@ Supervisors follow the work in this repository and in [`PROGRESS.md`](PROGRESS.m
 | [`docs/08-team-workflow.md`](docs/08-team-workflow.md) | Clone, fork, branch, commit, push, Pull Request — step by step |
 | [`docs/09-two-team-organization.md`](docs/09-two-team-organization.md) | Two-team organization: backend & frontend teams, API contract, board, labels |
 | [`docs/api/README.md`](docs/api/README.md) | API contract rules + [`openapi.yaml`](docs/api/openapi.yaml) (Module 1 Auth draft) |
-| [`docs/api/postman/Local.postman_environment.json`](docs/api/postman/Local.postman_environment.json) | Postman Local environment (username-based test values; the collection is added in the Auth slice) |
+| [`docs/api/postman/Local.postman_environment.json`](docs/api/postman/Local.postman_environment.json) | Postman Local environment (username-based test values) |
+| [`docs/api/postman/Organizational-Knowledge-Platform.postman_collection.json`](docs/api/postman/Organizational-Knowledge-Platform.postman_collection.json) | Postman collection — Health works from Phase 0; other folders are placeholders until their phase |
 | [`backend/README.md`](backend/README.md) | Backend team guide (Laravel API + database) |
 | [`frontend/README.md`](frontend/README.md) | Frontend team guide (React + TypeScript, TailAdmin v2.5.1) |
 | [`docs/glossary.md`](docs/glossary.md) | Terms exactly as defined in the Simplified Requirements |

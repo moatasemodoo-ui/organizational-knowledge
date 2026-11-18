@@ -1,0 +1,198 @@
+# Organizational Knowledge Platform — Docker Compose (local / on-premises)
+#
+# Starts the whole system with one command:
+#   cp .env.example .env
+#   docker compose up -d --build
+#
+# Frontend : http://localhost:3000
+# API      : http://localhost:8000/api/health
+# MinIO UI : http://localhost:9001 (admin login from .env, localhost only)
+#
+# No other service port is exposed to the host. All secrets come from .env
+# via ${VAR:-default} — never hardcode passwords in this file.
+
+services:
+  # Laravel API (PHP-FPM image also used by the queue worker).
+  # In Phase 0 it only serves GET /api/health; Phase 1 adds auth.
+  app:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: okp-app
+    restart: unless-stopped
+    environment:
+      APP_ENV: ${APP_ENV:-local}
+      APP_KEY: ${APP_KEY:-}
+      APP_URL: http://localhost:8000
+      DB_CONNECTION: pgsql
+      DB_HOST: postgres
+      DB_PORT: 5432
+      DB_DATABASE: ${DB_DATABASE:-okp}
+      DB_USERNAME: ${DB_USERNAME:-okp}
+      DB_PASSWORD: ${DB_PASSWORD:-okp_password_change_me}
+      QUEUE_CONNECTION: database
+      FILESYSTEM_DISK: s3
+      AWS_ENDPOINT: http://minio:9000
+      AWS_ACCESS_KEY_ID: ${MINIO_ROOT_USER:-minioadmin}
+      AWS_SECRET_ACCESS_KEY: ${MINIO_ROOT_PASSWORD:-minioadmin_change_me}
+      AWS_BUCKET: ${MINIO_BUCKET:-okp-files}
+      AWS_USE_PATH_STYLE_ENDPOINT: "true"
+      MEILISEARCH_HOST: http://meilisearch:7700
+      MEILISEARCH_KEY: ${MEILISEARCH_KEY:-}
+      TIKA_HOST: http://tika:9998
+      CLAMAV_HOST: clamav
+      CLAMAV_PORT: 3310
+    volumes:
+      - ./backend:/var/www/html
+    depends_on:
+      postgres:
+        condition: service_healthy
+      minio:
+        condition: service_healthy
+      meilisearch:
+        condition: service_started
+    healthcheck:
+      test: ["CMD", "php", "artisan", "--version"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+    networks:
+      - okp
+
+  # Queue worker — same image as app, runs background jobs
+  # (text extraction, virus scan, search indexing, backups).
+  worker:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: okp-worker
+    restart: unless-stopped
+    command: php artisan queue:work --tries=3
+    environment:
+      APP_ENV: ${APP_ENV:-local}
+      APP_KEY: ${APP_KEY:-}
+      DB_CONNECTION: pgsql
+      DB_HOST: postgres
+      DB_PORT: 5432
+      DB_DATABASE: ${DB_DATABASE:-okp}
+      DB_USERNAME: ${DB_USERNAME:-okp}
+      DB_PASSWORD: ${DB_PASSWORD:-okp_password_change_me}
+      QUEUE_CONNECTION: database
+      FILESYSTEM_DISK: s3
+      AWS_ENDPOINT: http://minio:9000
+      AWS_ACCESS_KEY_ID: ${MINIO_ROOT_USER:-minioadmin}
+      AWS_SECRET_ACCESS_KEY: ${MINIO_ROOT_PASSWORD:-minioadmin_change_me}
+      AWS_BUCKET: ${MINIO_BUCKET:-okp-files}
+      AWS_USE_PATH_STYLE_ENDPOINT: "true"
+      MEILISEARCH_HOST: http://meilisearch:7700
+      MEILISEARCH_KEY: ${MEILISEARCH_KEY:-}
+      TIKA_HOST: http://tika:9998
+      CLAMAV_HOST: clamav
+      CLAMAV_PORT: 3310
+    volumes:
+      - ./backend:/var/www/html
+    depends_on:
+      postgres:
+        condition: service_healthy
+      app:
+        condition: service_healthy
+    networks:
+      - okp
+
+  # Nginx: serves the built frontend on :3000 and proxies /api to the app on :8000.
+  nginx:
+    image: nginx:alpine
+    container_name: okp-nginx
+    restart: unless-stopped
+    ports:
+      - "3000:80"
+      - "8000:8080"
+    volumes:
+      - ./frontend/dist:/usr/share/nginx/html:ro
+      - ./docker/nginx/default.conf:/etc/nginx/conf.d/default.conf:ro
+    depends_on:
+      app:
+        condition: service_healthy
+    networks:
+      - okp
+
+  # PostgreSQL — the only database, source of truth.
+  postgres:
+    image: postgres:16-alpine
+    container_name: okp-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${DB_DATABASE:-okp}
+      POSTGRES_USER: ${DB_USERNAME:-okp}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:-okp_password_change_me}
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${DB_USERNAME:-okp}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    networks:
+      - okp
+
+  # MinIO — S3-compatible local file storage (no cloud needed).
+  # The bucket is created on first start by the init step in README;
+  # see docker/minio/README.md.
+  minio:
+    image: minio/minio:latest
+    container_name: okp-minio
+    restart: unless-stopped
+    command: server /data --console-address ":9001"
+    environment:
+      MINIO_ROOT_USER: ${MINIO_ROOT_USER:-minioadmin}
+      MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD:-minioadmin_change_me}
+    ports:
+      - "127.0.0.1:9001:9001"
+    volumes:
+      - minio-data:/data
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:9000/minio/health/live"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - okp
+
+  # Meilisearch — search engine (lightweight, offline, Arabic-aware).
+  meilisearch:
+    image: getmeili/meilisearch:v1.13
+    container_name: okp-meilisearch
+    restart: unless-stopped
+    environment:
+      MEILI_MASTER_KEY: ${MEILISEARCH_KEY:-}
+      MEILI_NO_ANALYTICS: "true"
+    volumes:
+      - meilisearch-data:/meili_data
+    networks:
+      - okp
+
+  # Apache Tika — extracts text from PDF / Word / Excel / PowerPoint
+  # so Meilisearch can find content inside files.
+  tika:
+    image: apache/tika:latest
+    container_name: okp-tika
+    restart: unless-stopped
+    networks:
+      - okp
+
+  # ClamAV — virus scan; a file becomes Available only after a clean scan.
+  clamav:
+    image: clamav/clamav:latest
+    container_name: okp-clamav
+    restart: unless-stopped
+    networks:
+      - okp
+
+volumes:
+  postgres-data:
+  minio-data:
+  meilisearch-data:
+
+networks:
+  okp:
+    driver: bridge

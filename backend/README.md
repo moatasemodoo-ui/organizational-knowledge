@@ -19,16 +19,25 @@
 4. **No secrets in this folder.** Real `.env` is never committed (see [`.gitignore`](../.gitignore)). Copy `.env.example` to `.env` locally and fill in your own local values.
 5. **One branch, one slice:** `backend/<module>-<short-name>`, e.g. `backend/auth-login`. See [`../CONTRIBUTING.md`](../CONTRIBUTING.md) and [`../docs/08-team-workflow.md`](../docs/08-team-workflow.md).
 
-## Local setup (once the Laravel app is added)
+## Status — Phase 0 scaffold (2026-11-19)
+
+The Laravel 12 skeleton is in place: `app/`, `routes/api.php`, `config/`, `database/migrations/`, `tests/`. The only endpoint so far is `GET /api/health` → `{"status":"ok"}`. The central authorization check exists as a stub in `app/Services/AuthorizationService.php` (`can()` returns false until Phase 1 implements the rule). No users, roles, or tables exist yet — Phase 1 (Access) adds them.
+
+## Local setup
 
 ```bash
 cd backend
 cp .env.example .env
 composer install
 php artisan key:generate
-php artisan migrate --seed
-php artisan serve
+php artisan migrate
+php artisan serve          # API on http://localhost:8000
+php artisan test           # runs tests/Feature/HealthTest.php
 ```
+
+Or run the whole stack with Docker Compose from the repo root
+(`docker compose up -d --build`) — see the root `README.md`.
+`vendor/` is never committed; run `composer install` after every clone.
 
 ## First slice
 

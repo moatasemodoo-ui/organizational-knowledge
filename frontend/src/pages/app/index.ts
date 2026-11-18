@@ -1,0 +1,9 @@
+export { default as HomePage } from "./home";
+export { default as MyTasksPage } from "./my-tasks";
+export { default as NotesPage } from "./notes";
+export { default as FilesPage } from "./files";
+export { default as SearchPage } from "./search";
+export { default as ReviewPage } from "./review";
+export { default as HandoverPage } from "./handover";
+export { default as OverviewPage } from "./overview";
+export { default as SettingsPage } from "./settings";
