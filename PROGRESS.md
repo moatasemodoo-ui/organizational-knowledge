@@ -28,7 +28,7 @@
   - **Docs** — root `README.md` gained a "Run it" section (prerequisites, clone, `cp .env.example .env`, `docker compose up -d`, http://localhost:3000, health check, MinIO console, "no login yet in Phase 0" note); `ROADMAP.md` marks Phase 0 done and Phase 1 in progress; root `.env.example` added.
 - **Module / Requirements:** Phase 0 scaffold — no module requirements yet (Phase 1 starts UA-01–UA-07).
 - **Files:** `frontend/` (TailAdmin v2.5.1 shell, 9 placeholder pages, `package.json`, `LICENSE-TAILADMIN.md`), `backend/` (Laravel 12 skeleton, `composer.json`, `Dockerfile`, `.env.example`, `app/Services/AuthorizationService.php`, `routes/api.php`, `tests/Feature/HealthTest.php`), `docker-compose.yml`, `docker/nginx/default.conf`, `docker/minio/README.md`, `.env.example`, `docs/api/postman/Organizational-Knowledge-Platform.postman_collection.json`, `docs/api/postman/Local.postman_environment.json`, `README.md`, `ROADMAP.md`, `PROGRESS.md`
-- **PR / Commit:** Phase 0 commit on `main` (development repository) — SHA to be recorded here after push.
+- **PR / Commit:** Phase 0 commit `e6f6ed9` on `main` (development repository).
 
 ### 2026-11-18 — Development repository created; all docs updated to the Simplified Requirements
 
