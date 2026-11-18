@@ -1,22 +1,21 @@
 # 5. Modules
 
-12 modules. Each row names the requirement IDs that define it — implement against those IDs in the Requirements Document, not against this summary.
+12 modules. Each row names the requirement IDs that define it — implement against those IDs in the Simplified Requirements, not against this summary.
 
 | # | Module | Requirements | Notes |
 |---|---|---|---|
-| 1 | User Authentication & Authorization | UA-01 – UA-07, DOA-01, CA-01 | Provisioning, login + lockout, sessions (max 5, 8h idle), roles, department scope, passwords, lifecycle |
-| 2 | Knowledge Vault (Markdown Editor) | KV-01 – KV-13 | Notes, editor + preview, drafts/conflicts, `[[links]]`, aliases, tags, templates, versions, trash, file refs, graph link, export, promotion |
-| 3 | File Management | FM-01 – FM-07 | Batch upload, validation, metadata, scan-then-available, extraction, preview/download, trash |
-| 4 | Search Engine | SE-01 – SE-05 | Unified authorized search, safe index sync, snippets, ranking, filters + pagination |
-| 5 | Knowledge Handover | KH-01 – KH-05 | Initiate, eligible content/recipient, atomic approval, notifications + audit, record access |
-| 6 | Document Lifecycle Management | DL-01 – DL-06 | Drafts, submit to one reviewer, approve / request changes, revisions + archive, transitions, access |
-| 7 | Audit & Activity Logging | AL-01 – AL-05 | Meaningful events, integrity, department-scoped view, CSV export, ≥ 5y retention |
-| 8 | Knowledge Graph | KG-01 – KG-04 | Focused read-only graph (focus + direct neighbours), interaction, PNG export |
-| 9 | Notifications | NT-01 – NT-04 | 10 event types, header control, authorization, retention |
-| 10 | Reporting & Analytics | RP-01 – RP-04 | Aggregate-only reports, authorized scope, CSV export |
-| 11 | System Configuration | SC-01 – SC-06 | Org settings, limited branding, templates, notification config, audit retention, departments |
-| 12 | Internationalization | I18N-01 – I18N-05 | EN/AR resolution, direction, dates/numbers, safe messages, authored content preserved |
+| 1 | User Authentication & Authorization | UA-01 – UA-07, DOA-01, CA-01, PR-01 | Username-only accounts (no email), admin-issued one-time temporary password (7 days), forced change on first login, reset by username + name + phone request (3 failed = 30-min block, 6 = permanent block), 5 failed logins → 15-min lock, max 5 sessions, 4 base roles + 2 capabilities, department scope, 3 confidentiality levels, Argon2 hashing |
+| 2 | Knowledge Vault (Notes) | KV-01 – KV-13 | TipTap WYSIWYG editor (Markdown storage-only, hidden), rule-based format assistant (no AI), smart autosave drafts, versions, undo/redo (last 100 steps), `[[links]]`, aliases, tags, 8 built-in templates, trash 30 days, file refs, graph link, export, one-button promotion to Managed Document |
+| 3 | File Management | FM-01 – FM-07 | Whole-folder upload, 100 MB per file, 7 fixed Business Categories, ClamAV scan-then-available (reject outright, no quarantine), Apache Tika extraction, preview/download, 5 states: Checking, Available, Archived (new, read-only, searchable), Trashed 30 days, Purged |
+| 4 | Search Engine | SE-01 – SE-05 | Unified authorized search (Meilisearch + Apache Tika), relevance ranking, typo tolerance, highlighted snippets, filters + pagination, PostgreSQL fallback (titles/tags only) |
+| 5 | Knowledge Handover | KH-01 – KH-05 | Ownership transfer from one list, per-item recipient clearance check, blocked items with 3 guided solutions, account cannot be disabled while items are still owned |
+| 6 | Document Lifecycle Management | DL-01 – DL-07 | Draft → In Review → Approved → Archived; reviewer pool (first qualified reviewer to claim decides alone); rejection returns to Draft with a reason; approved documents are never edited directly (new version instead); My Tasks page + plain-language status banner |
+| 7 | Audit & Activity Logging | AL-01 – AL-05 | Change-events only (never reads or ordinary searches), append-only, ≥ 5y retention, authorized CSV export |
+| 8 | Knowledge Graph | KG-01 – KG-04 | Focused read-only graph built on demand (focus + direct neighbours), max 100 nodes per view, only authorized nodes/edges, PNG export |
+| 9 | Notifications | NT-01 – NT-04 | Exactly 6 in-system types (review & handover mandatory, others mutable), header control, no email |
+| 10 | Reporting & Analytics | RP-01 – RP-04 | One manager Overview page with 6 cards, authorized aggregates only, PDF/Excel export |
+| 11 | System Configuration | SC-01 – SC-05 | One settings page, 5 sections: Organization, Departments, Content, Security, Backup. No email/SMTP settings anywhere |
+| 12 | Internationalization | I18N-01 – I18N-05 | Arabic RTL default, English LTR via one toggle, UI strings only translated (user content never auto-translated), Gregorian default with optional Hijri display, Western numerals default with optional Eastern Arabic numerals |
 
-## Suggested build order
-Term 1: Module 1 (auth) → Module 3 (upload) → Module 2 basic editor.
-Then: Module 4 search → Module 2 full vault → Module 6 lifecycle → Module 5 handover → Modules 7–12.
+## Build order (Term 2)
+Phase 0: repository + Docker Compose skeleton → Phase 1: Module 1 (Access) → Phase 2: Modules 2 + 3 (Content) → Phase 3: Modules 6 + 5 (Workflow) → Phase 4: Modules 4 + 8 (Discovery) → Phase 5: Modules 7 + 9 + 10 + 11 + 12 (Platform). See `ROADMAP.md`.

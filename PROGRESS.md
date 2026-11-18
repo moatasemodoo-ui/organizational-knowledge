@@ -18,6 +18,21 @@
 
 ## Log
 
+### 2026-11-18 — Development repository created; all docs updated to the Simplified Requirements
+
+- **Done:**
+  - Development repository created under the development account: `ahmedsaeedalasali-a11y/organizational-knowledge-platform` (private, empty), after the development account was connected and accepted as a collaborator on the main repository.
+  - Main repository structure copied into the development repository in one commit (`3da995e`): all 31 text files verified present (root docs, `.github/`, `backend/`, `frontend/`, `docs/`). The 2 binary files (Term 1 documentation Word file, v1.0 requirements PDF) were not copied by the tool and still need manual upload.
+  - All documentation updated from the original v1.0 requirements to the **Simplified Requirements** (approved 2026-11-15): 4 base roles + 2 capabilities (no standalone Project Manager / Reviewer roles); 3 confidentiality levels (Restricted merged into Confidential); username-only authentication with **no email anywhere**; minimum password 8 for everyone; admin-issued one-time temporary password valid 7 days; reset by username + full name + phone request (3 failed = 30-minute block, 6 = permanent block); TipTap WYSIWYG editor with Markdown storage-only and hidden, no AI, no OCR; 8 note templates; 5 file states including new Archived state; Meilisearch + Apache Tika search (Elasticsearch/OpenSearch removed); 4-state document lifecycle with reviewer-pool claim model; handover as ownership transfer with per-item clearance check; audit of change-events only (5-year retention); 6 in-system notification types only; one manager Overview page with 6 cards; one settings page with 5 sections; Arabic RTL default + English toggle; stack React 19 + TypeScript (TailAdmin v2.5.1 shell) / Laravel REST / PostgreSQL / MinIO / Meilisearch + Tika / ClamAV / Docker Compose.
+  - Updated files: `README.md`, `ROADMAP.md`, `SECURITY.md`, `CONTRIBUTING.md`, `docs/README.md`, `docs/01-overview.md`, `docs/05-modules.md`, `docs/06-auth-and-authorization.md`, `docs/08-team-workflow.md`, `docs/09-two-team-organization.md`, `docs/glossary.md`, `docs/api/README.md`, `docs/api/openapi.yaml` (auth endpoints rewritten to username-only, no email fields), `docs/api/postman/Local.postman_environment.json` (email test value replaced by username), `docs/documentation/README.md`, `docs/requirements/README.md`, `backend/README.md`, `frontend/README.md`. Old log entries below are kept unchanged as the historical record.
+- **Module / Requirements:** All 12 modules as description — implementation follows the Simplified Requirements (UA, KV, FM, SE, KH, DL incl. new DL-07, AL, KG, NT, RP, SC-01–SC-05, I18N).
+- **Files:** `README.md`, `ROADMAP.md`, `SECURITY.md`, `CONTRIBUTING.md`, `docs/README.md`, `docs/01-overview.md`, `docs/05-modules.md`, `docs/06-auth-and-authorization.md`, `docs/08-team-workflow.md`, `docs/09-two-team-organization.md`, `docs/glossary.md`, `docs/api/README.md`, `docs/api/openapi.yaml`, `docs/api/postman/Local.postman_environment.json`, `docs/documentation/README.md`, `docs/requirements/README.md`, `backend/README.md`, `frontend/README.md`, `PROGRESS.md`
+- **PR / Commit:** docs update commit on `main` (development repository).
+- **Status:** Documentation now matches the Simplified Requirements. All future development happens only in the development repository; the main repository stays as reference.
+- **Next:** Upload the 2 binary files (Term 1 documentation Word file, v1.0 requirements PDF) to the development repository by hand; then start Phase 0 scaffold (TailAdmin v2.5.1 frontend, Laravel skeleton, Docker Compose).
+
+---
+
 ### 2026-11-07 — Two-team setup for Term 2 (backend + frontend) prepared as PR #3
 
 - **Done:**

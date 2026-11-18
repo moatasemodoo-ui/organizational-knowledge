@@ -45,8 +45,8 @@ They work in **vertical slices**: one module at a time, both teams together.
 2. **Backend** builds the real endpoints; **frontend** builds the screens against the contract (mock data if the endpoints are not ready yet).
 3. Both teams open their PRs for the same slice, link the same Issue, and the owner merges when the slice works end-to-end.
 
-First slice: **Module 1 — Authentication & Authorization** (6 fixed roles, department scope, confidentiality).
-Then, in ROADMAP order: Module 3 File Upload (basic) → Module 2 Basic Editor → the rest.
+First slice: **Module 1 — Authentication & Authorization** (username-only login, 4 base roles + 2 capabilities, department scope, 3 confidentiality levels).
+Then, in ROADMAP order: Phase 2 Content (Module 2 Notes → Module 3 Files) → Phase 3 Workflow → Phase 4 Discovery → Phase 5 Platform.
 
 ## 4. Review — by folder, merge by the owner only
 
@@ -88,7 +88,7 @@ will diverge and the merge will hurt. Short branches, one slice, merge fast.
 
 - The frontend talks to the backend **only** through the REST API — never directly to the database.
 - Database changes only through Laravel migrations, never by hand.
-- Authorization is revalidated at request time on every endpoint (role + department + confidentiality + lifecycle).
+- Authorization is revalidated at request time on every endpoint through the one central `can(user, action, item)` check (base role / capability + department + clearance + status) — never trusted from the client or the search index.
 - No secrets, `.env`, or real user data in any commit, in either folder.
 - UI text is bilingual from the start (`en` + `ar`, RTL for Arabic) — no hard-coded strings.
 - Small PRs: one slice, one PR per team. If a PR is too big to review in one sitting, it is too big.

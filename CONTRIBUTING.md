@@ -40,7 +40,7 @@ There are two ways to get a copy. The team uses **one** of them — agree it tog
 Use this when you are added as a collaborator on the main repository.
 
 ```bash
-git clone https://github.com/AhmedAlasali/organizational-knowledge-platform.git
+git clone https://github.com/ahmedsaeedalasali-a11y/organizational-knowledge-platform.git
 cd organizational-knowledge-platform
 git status
 ```
@@ -59,7 +59,7 @@ git clone https://github.com/<your-username>/organizational-knowledge-platform.g
 cd organizational-knowledge-platform
 
 # 3. Add the original repository as "upstream" so you can stay up to date:
-git remote add upstream https://github.com/AhmedAlasali/organizational-knowledge-platform.git
+git remote add upstream https://github.com/ahmedsaeedalasali-a11y/organizational-knowledge-platform.git
 git remote -v
 ```
 
@@ -142,7 +142,7 @@ git merge main              # resolve conflicts on YOUR branch, never on main
 ## 6. Open a Pull Request
 
 1. On GitHub, open the repository → **Pull requests** → **New pull request**.
-2. Base: `main` (in `AhmedAlasali/organizational-knowledge-platform`). Compare: your branch.
+2. Base: `main` (in `ahmedsaeedalasali-a11y/organizational-knowledge-platform`). Compare: your branch.
    - If you forked: base is the original repository, compare is your fork's branch.
 3. Fill in the Pull Request template: what you did, the Requirement ID(s), how to test it, and the linked Issue number.
 4. Request review from **the repository owner only: @AhmedAlasali**. Ask a teammate from your own team (backend or frontend) to comment as well — a teammate's approval does not count, and a teammate cannot merge.

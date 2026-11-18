@@ -1,55 +1,46 @@
 # Roadmap — Organizational Knowledge Platform
 
 > This is the plan, not the code. Implementation folders and code are added later, in later steps, by the team itself — following [`CONTRIBUTING.md`](CONTRIBUTING.md).
+> The plan follows the **Simplified Requirements**. The original v1.0 requirements are superseded.
 
 ## Principles
 
-- **Single organization only** (v1). No multi-organization, no external notification channels, no real-time collaborative editing, no advanced AI / semantic search in v1.
-- **Authorization is revalidated at request time**, against the source — never trusted from the search index alone.
-- **Notes are informal** (no formal lifecycle). **Managed Documents are formal**: `Draft → Review → Approved → Archived`.
-- **Audit records are append-only**, retained ≥ 5 years.
-- **Bilingual from the start**: English (LTR) and Arabic (RTL).
+- **Single organization only** (v1). No multi-organization, no external notification channels, no real-time collaborative editing, no AI, no OCR, no email in v1.
+- **Authorization is revalidated at request time**, against the source — never trusted from the search index alone. One central check, `can(user, action, item)`.
+- **Notes are informal** (no formal lifecycle). **Managed Documents are formal**: `Draft → In Review → Approved → Archived`.
+- **Audit records are append-only**, retained 5 years, and record change-events only.
+- **Bilingual from the start**: Arabic (RTL, default) and English (LTR).
+- **Simple first:** plain Arabic, at most 3 steps per task, smart defaults. Never cut a feature to simplify — simplify the complexity only.
 
 ## Term 1 — Foundation ✅ COMPLETE
 
 Term 1 tasks — **system analysis, requirements gathering, and system design** — are complete.
 
-The Term 1 deliverable is the project documentation: [`docs/documentation/Organizational-Knowledge-Platform-Documentation.docx`](docs/documentation/Organizational-Knowledge-Platform-Documentation.docx) (71 pages) — Chapter 1 Introduction, Chapter 2 Background and Literature Review, Chapter 3 Requirements Analysis and Modeling, Chapter 4 Project Design, plus References and Appendices A–E — together with the Requirements Document ([`docs/requirements/requirements-v1.pdf`](docs/requirements/requirements-v1.pdf)) and this repository's organization and roadmap.
+The Term 1 deliverable is the project documentation: [`docs/documentation/Organizational-Knowledge-Platform-Documentation.docx`](docs/documentation/Organizational-Knowledge-Platform-Documentation.docx) (71 pages) — Chapter 1 Introduction, Chapter 2 Background and Literature Review, Chapter 3 Requirements Analysis and Modeling, Chapter 4 Project Design, plus References and Appendices A–E — together with the original Requirements Document ([`docs/requirements/requirements-v1.pdf`](docs/requirements/requirements-v1.pdf)) and this repository's organization and roadmap.
+
+Note: the Term 1 document and the v1.0 requirements describe the **original** requirements. Implementation follows the **Simplified Requirements** instead (see `docs/requirements/`).
 
 Nothing is merged to `main` without a Pull Request + review (see [`CONTRIBUTING.md`](CONTRIBUTING.md)).
 
 ## Term 2 — Implementation ▶️ IN PROGRESS
 
-Term 2 tasks are to **implement the project and the system**: establish the codebase and environments, implement the Laravel API and React interface, create migrations and background processes, integrate storage / scanning / extraction / search / credential email / Notifications, then verify, deploy, and evaluate the integrated system.
+Term 2 tasks are to **implement the project and the system**: establish the codebase and environments, implement the Laravel API and React interface (TailAdmin v2.5.1 shell), create migrations and background processes, integrate storage / scanning / extraction / search / notifications, then verify, deploy, and evaluate the integrated system.
 
-First implementation slice, per the Requirements Document (§1.10):
+Implementation order (phases):
 
-1. **Module 1 — User Authentication & Authorization**
-   - Internal platform-managed accounts only; 6 fixed roles; department scope; confidentiality levels `Public < Internal < Confidential < Restricted`.
-2. **Module 3 — File Upload** (basic)
-   - Unified upload, scan-before-available, text extraction, preview / download.
-3. **Module 2 — Basic Editor** (Knowledge Vault, basic)
-   - Obsidian-style Markdown, `[[links]]`, tags, drafts.
-
-Then the remaining modules, in requirement order:
-
-4. **Module 2 — Knowledge Vault** (full: versions, conflict workflow, trash 30 days, export, promotion to Managed Document)
-5. **Module 4 — Search Engine** (unified, authorized, safe snippets)
-6. **Module 5 — Knowledge Handover** (department-scoped, atomic transfer)
-7. **Module 6 — Document Lifecycle Management** (formal lifecycle, one designated reviewer)
-8. **Module 7 — Audit & Activity Logging** (append-only, 5-year retention)
-9. **Module 8 — Knowledge Graph** (read-only, PNG export)
-10. **Module 9 — Notifications** (in-system only)
-11. **Module 10 — Reporting & Analytics** (read-only aggregates, CSV)
-12. **Module 11 — System Configuration**
-13. **Module 12 — Internationalization** (EN/AR, saved preference, organization time zone)
+- **Phase 0 — Scaffold:** repository structure, TailAdmin v2.5.1 frontend cleaned up (Arabic RTL default), Laravel skeleton, Docker Compose stack (Laravel, PostgreSQL, MinIO, Meilisearch, Apache Tika, ClamAV).
+- **Phase 1 — Access (Module 1):** username-only login, admin-issued one-time temporary password (7 days), forced change on first login, reset by username + name + phone request (3/6 rule), 4 base roles + 2 capabilities, department scope, 3 confidentiality levels.
+- **Phase 2 — Content (Modules 2 + 3):** Notes (TipTap editor, 8 templates, smart autosave, versions) and Files (upload, 5 states, whole-folder archive).
+- **Phase 3 — Workflow (Modules 6 + 5):** document lifecycle with reviewer pool + My Tasks, handover as ownership transfer.
+- **Phase 4 — Discovery (Modules 4 + 8):** unified authorized search (Meilisearch + Tika), knowledge graph view.
+- **Phase 5 — Platform (Modules 7 + 9 + 10 + 11 + 12):** audit (change-events only), 6 in-system notifications, manager Overview (6 cards), one settings page (5 sections), Arabic/English.
 
 ## Term 2 organization — two teams
 
 Term 2 is implemented by two sub-teams in one repository (see [`docs/09-two-team-organization.md`](docs/09-two-team-organization.md)):
 
 - **Backend team (2 students)** — Laravel REST API + database, in `backend/`.
-- **Frontend team (2 students)** — React + TypeScript, in `frontend/`.
+- **Frontend team (2 students)** — React + TypeScript (TailAdmin v2.5.1), in `frontend/`.
 - **Lead / owner (Ahmed Alasali)** — API contract, review, and merging (only he approves, rejects, or merges a Pull Request).
 
 Work is done in vertical slices: both teams work on the same module at the same time, against the API contract in `docs/api/openapi.yaml`. First slice: Module 1 Authentication.
@@ -57,7 +48,7 @@ Work is done in vertical slices: both teams work on the same module at the same 
 ## Milestones (GitHub)
 
 - **Term 1 — Complete** — analysis, requirements gathering, system design (documentation merged as PR #2).
-- **Term 2 — Implementation** — Module 1 Authentication, Module 3 File Upload (basic), Module 2 Basic Editor (basic), then Vault (full), Search, Handover, Lifecycle, Audit, Graph, Notifications, Reporting, Configuration, i18n.
+- **Term 2 — Implementation** — Phase 0 scaffold, then Phase 1 Access, Phase 2 Content, Phase 3 Workflow, Phase 4 Discovery, Phase 5 Platform.
 
 Labels used on GitHub: `backend`, `frontend`, `api`, `database`, `ui`, `bug`, `docs`. One Issue per requirement slice, split into a backend Issue and a frontend Issue, tracked on the GitHub Projects board.
 

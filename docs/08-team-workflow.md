@@ -14,7 +14,7 @@
 ### 2.1 Clone (team members added as collaborators)
 
 ```bash
-git clone https://github.com/AhmedAlasali/organizational-knowledge-platform.git
+git clone https://github.com/ahmedsaeedalasali-a11y/organizational-knowledge-platform.git
 cd organizational-knowledge-platform
 ```
 
@@ -28,7 +28,7 @@ cd organizational-knowledge-platform
    ```
 3. Add the original repository as `upstream`:
    ```bash
-   git remote add upstream https://github.com/AhmedAlasali/organizational-knowledge-platform.git
+   git remote add upstream https://github.com/ahmedsaeedalasali-a11y/organizational-knowledge-platform.git
    git remote -v
    # origin    = your fork
    # upstream  = the original repository
@@ -108,8 +108,8 @@ One issue per requirement slice, split into a backend Issue and a frontend Issue
 | Merge to `main` without the owner's review | ❌ No — the owner's approval is required |
 | Force-push to `main` | ❌ No |
 | Commit secrets / `.env` / real user data | ❌ No, ever |
-| Edit the approved Requirements PDF in place | ❌ No — new version instead |
+| Edit the approved Simplified Requirements in place | ❌ No — new version instead |
 
 ## 9. Decisions
 
-Choices the Requirements Document leaves open are recorded as decisions in the docs (one short note per decision: context → decision → consequences). If a decision and the PDF disagree, the PDF wins.
+Choices the Simplified Requirements leave open are recorded as decisions in the docs (one short note per decision: context → decision → consequences). If a decision and the Simplified Requirements disagree, the Simplified Requirements win.

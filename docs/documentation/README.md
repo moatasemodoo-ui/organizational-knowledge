@@ -33,14 +33,18 @@ As the document itself states, Term 1 is a **traceable design basis, not a claim
 
 - No executable application, no completed prototype screenshots, no rendered diagrams, no test results, no benchmarks, no deployment, no security or accessibility assessment, and no recovery exercise are asserted.
 - All figures are insertion points / PlantUML sources pending local rendering and review.
-- Product choices (PostgreSQL vs SQL Server, Elasticsearch vs OpenSearch, local storage vs MinIO) remain unresolved alternatives, to be decided by Architecture Decision Records in Term 2.
+- Product choices are **resolved in the Simplified Requirements**: PostgreSQL (only database), Meilisearch + Apache Tika for search, MinIO for file storage, ClamAV for scanning. SQL Server, Elasticsearch / OpenSearch, email / SMTP, AI, and OCR are removed entirely.
 
 ## Term 1 → Term 2
 
 | Term | Status | Tasks |
 |---|---|---|
 | **Term 1** | ✅ **Complete** | System analysis, requirements gathering, system design — this document (Chapters 1–4), the Requirements Document ([`../requirements/requirements-v1.pdf`](../requirements/requirements-v1.pdf)), and this repository's organization and roadmap |
-| **Term 2** | ▶️ **In progress** | Implement the project and the system: establish the codebase and environments, implement the Laravel API and React interface, create migrations and background processes, integrate storage / scanning / extraction / search / credential email / Notifications, then verify, deploy, and evaluate the integrated system (tests, security review, performance tests, backup and recovery) |
+| **Term 2** | ▶️ **In progress** | Implement the project and the system: establish the codebase and environments, implement the Laravel API and React interface, create migrations and background processes, integrate storage / scanning / extraction / search / Notifications, then verify, deploy, and evaluate the integrated system (tests, security review, performance tests, backup and recovery) |
+
+## Note on the Simplified Requirements
+
+This document describes the **original v1.0 requirements**. Implementation follows the **Simplified Requirements** instead (see [`../requirements/`](../requirements/)): 4 base roles + 2 capabilities, 3 confidentiality levels, username-only authentication with no email, TipTap editor with no AI, no OCR, Meilisearch + Apache Tika search, reviewer-pool claim model, handover as ownership transfer, 6 notification types, and the approved fixed numbers. Where this document and the Simplified Requirements disagree, the Simplified Requirements win.
 
 ## How to use this document
 

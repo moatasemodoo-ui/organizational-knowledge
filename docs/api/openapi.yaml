@@ -1,16 +1,20 @@
 # OpenAPI contract — Organizational Knowledge Platform
 # DRAFT for the first Term 2 slice: Module 1 — Authentication & Authorization.
+# Follows the Simplified Requirements: username-only authentication, NO email anywhere.
 # Agree this contract with both teams before implementing it.
 # Later modules are added here slice by slice, in ROADMAP order.
 openapi: 3.1.0
 info:
   title: Organizational Knowledge Platform API
-  version: 0.1.0-draft
+  version: 0.2.0-draft
   description: >
     Single-organization REST API. All endpoints require authentication
-    unless marked otherwise. Authorization (role + owning department +
-    confidentiality level + document lifecycle) is revalidated at request
-    time on every endpoint.
+    unless marked otherwise. Authorization (base role / capability +
+    department + clearance + status) is revalidated at request time on
+    every endpoint through the one central can(user, action, item) check.
+    Authentication is username-only (employee number). There is no email
+    field, no activation token, and no password-reset token by email
+    anywhere in the system.
 servers:
   - url: http://localhost:8000/api
     description: Local development (Laravel)
@@ -18,37 +22,10 @@ tags:
   - name: Auth
     description: Module 1 — Authentication & Authorization
 paths:
-  /auth/register:
-    post:
-      tags: [Auth]
-      summary: Register a new internal account (admin-created accounts only, per requirements)
-      operationId: authRegister
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              type: object
-              required: [name, email, password, department_id, role]
-              properties:
-                name: { type: string }
-                email: { type: string, format: email }
-                password: { type: string, minLength: 8 }
-                department_id: { type: integer }
-                role:
-                  type: string
-                  enum: [system_administrator, knowledge_manager, project_manager, contributor, reviewer, viewer]
-      responses:
-        '201':
-          description: Account created
-          content:
-            application/json:
-              schema: { $ref: '#/components/schemas/User' }
-        '422': { $ref: '#/components/responses/ValidationError' }
   /auth/login:
     post:
       tags: [Auth]
-      summary: Log in with email and password
+      summary: Log in with username and password
       operationId: authLogin
       requestBody:
         required: true
@@ -56,10 +33,10 @@ paths:
           application/json:
             schema:
               type: object
-              required: [email, password]
+              required: [username, password]
               properties:
-                email: { type: string, format: email }
-                password: { type: string }
+                username: { type: string, description: Employee number }
+                password: { type: string, format: password }
       responses:
         '200':
           description: Authenticated — returns a bearer token
@@ -69,9 +46,15 @@ paths:
                 type: object
                 required: [token, user]
                 properties:
-                  token: { type: string }
+                  token: { type: string, description: Sanctum personal access token }
                   user: { $ref: '#/components/schemas/User' }
         '401': { $ref: '#/components/responses/Unauthorized' }
+        '422': { $ref: '#/components/responses/ValidationError' }
+        '423':
+          description: Account temporarily locked — 5 failed login attempts (15 minutes), or 3 failed reset attempts (30 minutes)
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
   /auth/logout:
     post:
       tags: [Auth]
@@ -84,7 +67,7 @@ paths:
   /auth/me:
     get:
       tags: [Auth]
-      summary: Current authenticated user (role, department, permissions)
+      summary: Current authenticated user (base role, capabilities, department, clearance)
       operationId: authMe
       security: [ { bearerAuth: [] } ]
       responses:
@@ -94,24 +77,182 @@ paths:
             application/json:
               schema: { $ref: '#/components/schemas/User' }
         '401': { $ref: '#/components/responses/Unauthorized' }
+  /auth/accounts:
+    post:
+      tags: [Auth]
+      summary: Provision a new account (System Administrator only) — returns the one-time temporary password, shown once
+      operationId: authCreateAccount
+      security: [ { bearerAuth: [] } ]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [username, full_name, phone, role, department_id, clearance]
+              properties:
+                username: { type: string, description: Employee number, unique }
+                full_name: { type: string }
+                phone: { type: string, description: Registered phone number (required) }
+                role:
+                  type: string
+                  enum: [system_administrator, knowledge_manager, contributor, viewer]
+                capabilities:
+                  type: array
+                  items:
+                    type: string
+                    enum: [manage_projects, review_approve]
+                  description: Optional grantable capabilities
+                department_id: { type: integer }
+                clearance:
+                  type: string
+                  enum: [public, internal, confidential]
+      responses:
+        '201':
+          description: Account created — temporary password valid 7 days, shown once, never returned again
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [user, temporary_password]
+                properties:
+                  user: { $ref: '#/components/schemas/User' }
+                  temporary_password: { type: string, description: One-time password, valid 7 days }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '422': { $ref: '#/components/responses/ValidationError' }
+  /auth/accounts/{id}/temporary-password:
+    post:
+      tags: [Auth]
+      summary: Issue a new one-time temporary password for an account (System Administrator only) — e.g. after a verified reset request
+      operationId: authIssueTemporaryPassword
+      security: [ { bearerAuth: [] } ]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: integer }
+      responses:
+        '200':
+          description: Temporary password issued, valid 7 days, shown once
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [temporary_password]
+                properties:
+                  temporary_password: { type: string }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+  /auth/change-password:
+    post:
+      tags: [Auth]
+      summary: Change password (forced on first login with a temporary password). Minimum 8 characters for everyone.
+      operationId: authChangePassword
+      security: [ { bearerAuth: [] } ]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [current_password, new_password]
+              properties:
+                current_password: { type: string, format: password }
+                new_password: { type: string, format: password, minLength: 8 }
+      responses:
+        '204': { description: Password changed; other sessions are invalidated }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '422': { $ref: '#/components/responses/ValidationError' }
+  /auth/reset-requests:
+    post:
+      tags: [Auth]
+      summary: Submit a password-reset request (username + full name + phone). The response never reveals whether the data matched.
+      operationId: authSubmitResetRequest
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [username, full_name, phone]
+              properties:
+                username: { type: string }
+                full_name: { type: string }
+                phone: { type: string }
+      responses:
+        '202':
+          description: Request received (same response whether the data matched or not)
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '423':
+          description: Too many failed reset attempts — 3 failed = 30-minute block, 6 failed = permanent block
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+    get:
+      tags: [Auth]
+      summary: List pending password-reset requests (System Administrator only)
+      operationId: authListResetRequests
+      security: [ { bearerAuth: [] } ]
+      responses:
+        '200':
+          description: Pending reset requests
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    type: array
+                    items: { $ref: '#/components/schemas/ResetRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
 components:
   securitySchemes:
     bearerAuth:
       type: http
       scheme: bearer
-      bearerFormat: JWT
+      bearerFormat: Sanctum personal access token
   schemas:
     User:
       type: object
-      required: [id, name, email, role, department_id]
+      required: [id, username, full_name, phone, role, department_id, clearance, status]
       properties:
         id: { type: integer }
-        name: { type: string }
-        email: { type: string, format: email }
+        username: { type: string, description: Employee number }
+        full_name: { type: string }
+        phone: { type: string }
         role:
           type: string
-          enum: [system_administrator, knowledge_manager, project_manager, contributor, reviewer, viewer]
+          enum: [system_administrator, knowledge_manager, contributor, viewer]
+        capabilities:
+          type: array
+          items:
+            type: string
+            enum: [manage_projects, review_approve]
         department_id: { type: integer }
+        clearance:
+          type: string
+          enum: [public, internal, confidential]
+        status:
+          type: string
+          enum: [pending, active, locked, disabled, archived]
+    ResetRequest:
+      type: object
+      required: [id, username, full_name, phone, status, created_at]
+      properties:
+        id: { type: integer }
+        username: { type: string }
+        full_name: { type: string }
+        phone: { type: string }
+        status:
+          type: string
+          enum: [pending, fulfilled, rejected]
+        created_at: { type: string, format: date-time }
     Error:
       type: object
       required: [code, message]
@@ -121,6 +262,16 @@ components:
   responses:
     Unauthorized:
       description: Not authenticated
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+    Forbidden:
+      description: Authenticated but not authorized for this action
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+    NotFound:
+      description: Not found
       content:
         application/json:
           schema: { $ref: '#/components/schemas/Error' }

@@ -8,10 +8,11 @@
 |---|---|
 | **University** | Sana'a University — Faculty of Computer & Information Technology, Computer Science |
 | **Project** | Graduation Project (Team of 5) |
-| **Repository** | Private — [AhmedAlasali/organizational-knowledge-platform](https://github.com/AhmedAlasali/organizational-knowledge-platform) |
+| **Repository** | Private — [ahmedsaeedalasali-a11y/organizational-knowledge-platform](https://github.com/ahmedsaeedalasali-a11y/organizational-knowledge-platform) (development repository; the original main repository `AhmedAlasali/organizational-knowledge-platform` is kept as reference) |
 | **Status** | Term 1 complete (analysis, requirements, design — see [`docs/documentation/`](docs/documentation/)). Term 2 in progress: implementation, organized in two teams — backend (Laravel API + database) and frontend (React), see [`docs/09-two-team-organization.md`](docs/09-two-team-organization.md). Implementation code is added slice by slice, starting with Module 1 Authentication |
-| **Proposed stack** | React (TypeScript) · Laravel (REST API) · PostgreSQL · Elasticsearch / OpenSearch |
-| **Languages** | English (LTR) · العربية (RTL) |
+| **Stack** | React 19 + TypeScript (TailAdmin v2.5.1 UI shell) · Laravel 12 REST API · PostgreSQL · MinIO · Meilisearch + Apache Tika · ClamAV · Docker Compose |
+| **Requirements** | Simplified Requirements (English full-format edition) — the authority for implementation. See [`docs/requirements/`](docs/requirements/). The original v1.0 requirements are superseded and must not be implemented. |
+| **Languages** | العربية (RTL, default) · English (LTR) |
 
 > **Important — what this repository is, and what it is not:**
 > This repository contains the project description, the roadmap, the team instructions, and the repository settings — plus the two-team setup for Term 2: the `backend/` and `frontend/` folders (with team guides, no app code yet) and the API contract in `docs/api/`.
@@ -21,26 +22,27 @@
 
 ```
 backend/    → Laravel REST API + database (backend team, 2 students)
-frontend/   → React + TypeScript app (frontend team, 2 students)
-docs/       → requirements, Term 1 documentation, API contract (docs/api/)
+frontend/   → React + TypeScript app, TailAdmin v2.5.1 shell (frontend team, 2 students)
+docs/       → simplified requirements, Term 1 documentation, API contract (docs/api/)
 ```
 
 Each team works only in its own folder. The API contract both teams agree on lives in [`docs/api/`](docs/api/).
 
 ---
 
-## What the project does
+## What the project does (simplified requirements)
 
-- **Knowledge Vault** — Obsidian-style Markdown notes, `[[links]]` + backlinks, tags, templates, drafts, versions, trash & recovery, secure export, promotion to formal documents.
-- **File Management** — Unified file & folder upload, security scanning before availability, text extraction, preview & download.
-- **Unified Search** — One search across notes, files and managed documents, under strict authorization — never leaking unauthorized content, not even in titles or counts.
-- **Knowledge Handover** — Department-scoped, one source → one recipient → one approver, atomic responsibility transfer.
-- **Document Lifecycle** — Formal documents only: `Draft → Review → Approved → Archived`, with one designated reviewer.
-- **Audit & Activity Logging** — Append-only audit records, retained ≥ 5 years.
-- **Knowledge Graph** — Read-only graph of one note and its directly connected authorized notes.
-- **Notifications** — In-system web notifications only (email is limited to account activation + password reset).
-- **Reporting & Analytics** — Read-only aggregate reports, no individual productivity measures.
-- **Access control** — 6 fixed roles, department scope, and 4 confidentiality levels: `Public < Internal < Confidential < Restricted`.
+- **Knowledge Vault** — Word-like WYSIWYG notes (TipTap; Markdown is storage-only and never shown to the user), `[[links]]` + backlinks, tags, 8 built-in templates, smart autosave drafts, versions, undo/redo, trash & recovery, secure export, one-button promotion to a formal document.
+- **File Management** — Unified file & folder upload, ClamAV security scanning before availability, Apache Tika text extraction, preview & download, 5 file states (Checking, Available, Archived, Trashed 30 days, Purged), whole-folder archive.
+- **Unified Search** — One search (Meilisearch + Apache Tika) across notes, files and managed documents, under strict authorization — never leaking unauthorized content, not even in titles or counts. PostgreSQL is the fallback (titles and tags only).
+- **Knowledge Handover** — Ownership transfer from one list: the Knowledge Manager chooses a successor per item or all at once, with a per-item clearance check. No handover package, no approver.
+- **Document Lifecycle** — Formal documents only: `Draft → In Review → Approved → Archived`, with a department reviewer pool — the first qualified reviewer to claim the review decides alone.
+- **Audit & Activity Logging** — Append-only audit records of change-events only (never reads or ordinary searches), retained 5 years.
+- **Knowledge Graph** — Read-only visual view built on demand from existing links, tags and projects (max 100 nodes per view), only authorized nodes shown.
+- **Notifications** — 6 in-system notification types only. No email, ever.
+- **Reporting & Analytics** — One manager Overview page with 6 cards, exportable to PDF or Excel. Aggregates only, never confidential content.
+- **Access control** — 4 base roles (System Administrator, Knowledge Manager, Contributor, Viewer) + 2 grantable capabilities (manage projects; review/approve), department scope, and 3 confidentiality levels: `Public < Internal < Confidential`.
+- **Authentication** — Username only (employee number). No email anywhere in the system: no email field, no activation or reset by email, no SMTP. Admin-issued one-time temporary password (valid 7 days), forced change on first login.
 
 Full description: [`docs/01-overview.md`](docs/01-overview.md) · Modules: [`docs/05-modules.md`](docs/05-modules.md) · Roadmap: [`ROADMAP.md`](ROADMAP.md)
 
@@ -64,21 +66,21 @@ Supervisors follow the work in this repository and in [`PROGRESS.md`](PROGRESS.m
 | Doc | What it covers |
 |---|---|
 | [`docs/01-overview.md`](docs/01-overview.md) | Goals, users, scope in / out of v1 |
-| [`docs/05-modules.md`](docs/05-modules.md) | The 12 modules & their requirements |
+| [`docs/05-modules.md`](docs/05-modules.md) | The 12 modules & their requirements (simplified edition) |
 | [`docs/06-auth-and-authorization.md`](docs/06-auth-and-authorization.md) | Roles, departments, confidentiality |
 | [`docs/08-team-workflow.md`](docs/08-team-workflow.md) | Clone, fork, branch, commit, push, Pull Request — step by step |
 | [`docs/09-two-team-organization.md`](docs/09-two-team-organization.md) | Two-team organization: backend & frontend teams, API contract, board, labels |
 | [`docs/api/README.md`](docs/api/README.md) | API contract rules + [`openapi.yaml`](docs/api/openapi.yaml) (Module 1 Auth draft) |
-| [`docs/api/postman/README.md`](docs/api/postman/README.md) | Postman — API documentation & testing (collection + Local environment) |
+| [`docs/api/postman/Local.postman_environment.json`](docs/api/postman/Local.postman_environment.json) | Postman Local environment (username-based test values; the collection is added in the Auth slice) |
 | [`backend/README.md`](backend/README.md) | Backend team guide (Laravel API + database) |
-| [`frontend/README.md`](frontend/README.md) | Frontend team guide (React + TypeScript) |
-| [`docs/glossary.md`](docs/glossary.md) | Terms exactly as defined in the Requirements Document |
-| [`docs/documentation/README.md`](docs/documentation/README.md) | Term 1 project documentation, Chapters 1–4 (Introduction, Literature Review, Requirements Analysis, Design) — Term 1 complete, Term 2 is implementation |
+| [`frontend/README.md`](frontend/README.md) | Frontend team guide (React + TypeScript, TailAdmin v2.5.1) |
+| [`docs/glossary.md`](docs/glossary.md) | Terms exactly as defined in the Simplified Requirements |
+| [`docs/documentation/README.md`](docs/documentation/README.md) | Term 1 project documentation, Chapters 1–4 (Introduction, Literature Review, Requirements Analysis, Design) — Term 1 complete, Term 2 is implementation. Note: the Term 1 document describes the original v1.0 requirements; the Simplified Requirements govern implementation. |
 | [`ROADMAP.md`](ROADMAP.md) | Roadmap: Term 1 (complete), Term 2 (implementation), milestones |
 | [`PROGRESS.md`](PROGRESS.md) | Daily progress log for supervisors |
 | [`CONTRIBUTING.md`](CONTRIBUTING.md) | Team rules — read before your first branch |
 
-Source requirements: `docs/requirements/` — keep the approved Requirements Document there. Do **not** edit it in place; changes go through a new version.
+Source requirements: `docs/requirements/` — keep the approved Simplified Requirements there. Do **not** edit them in place; changes go through a new version.
 
 ## License
 
