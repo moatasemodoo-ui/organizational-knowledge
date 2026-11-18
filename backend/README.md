@@ -23,6 +23,8 @@
 
 The Laravel 12 skeleton is in place: `app/`, `routes/api.php`, `config/`, `database/migrations/`, `tests/`. The only endpoint so far is `GET /api/health` → `{"status":"ok"}`. The central authorization check exists as a stub in `app/Services/AuthorizationService.php` (`can()` returns false until Phase 1 implements the rule). No users, roles, or tables exist yet — Phase 1 (Access) adds them.
 
+**Verified on the dev machine (2026-11-19):** PHP 8.3.6 + Composer 2.11.2, `composer install` clean (Laravel 12.73.0, Sanctum 4, PHPUnit 11.5.58), `php artisan test` → OK (3 tests, 4 assertions), `php artisan serve` + `curl /api/health` → `{"status":"ok"}` HTTP 200. Note: Laravel 12 removed the framework's built-in `test` command, so this project ships its own wrapper in `app/Console/Commands/RunTestsCommand.php` — `php artisan test` runs PHPUnit. The Docker Compose stack itself has not been started here (no Docker on this machine) and still needs the user's-machine check.
+
 ## Local setup
 
 ```bash

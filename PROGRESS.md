@@ -18,6 +18,13 @@
 
 ## Log
 
+### 2026-11-19 — PHP fixed on the dev machine: backend now runs and is tested through Artisan
+
+- **Done:** PHP 8.3.6 installed (with mbstring, xml, curl, zip, pgsql, sqlite3, bcmath, intl) and Composer 2.11.2 installed (downloaded with curl — PHP's own downloader does not use this machine's proxy). `composer install` ran clean in `backend/` (Laravel Framework 12.73.0, Sanctum 4, PHPUnit 11.5.58). **Finding:** Laravel 12 removed the framework's built-in `php artisan test` command (no `TestCommand` class in the installed framework), so the project now ships its own thin wrapper `app/Console/Commands/RunTestsCommand.php` — `php artisan test` runs `vendor/bin/phpunit` and streams the output. Also fixed the missing `tests/Unit/` directory (added `AuthorizationServiceTest.php`: the `can()` stub denies by default). **Verified here:** `php artisan test` → **OK (3 tests, 4 assertions)**; `php artisan serve` + `curl /api/health` → `{"status":"ok"}`, HTTP 200. This corrects the Phase 0 entry below, which said PHP could not be installed here — it now can, and the backend is verified. Docker still not installed here, so the Compose stack itself still needs the user's-machine check (`docker compose up -d --build`).
+- **Module / Requirements:** Phase 0 scaffold — no module requirements yet (Phase 1 starts UA-01–UA-07).
+- **Files:** `backend/app/Console/Commands/RunTestsCommand.php`, `backend/tests/Unit/AuthorizationServiceTest.php`, `backend/composer.lock`, `backend/README.md`, `PROGRESS.md`
+- **PR / Commit:** fix commit on `main` (development repository).
+
 ### 2026-11-19 — Phase 0 scaffold complete: running skeleton (frontend shell, Laravel API, Docker Compose)
 
 - **Done:**
