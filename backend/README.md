@@ -19,11 +19,39 @@
 4. **No secrets in this folder.** Real `.env` is never committed (see [`.gitignore`](../.gitignore)). Copy `.env.example` to `.env` locally and fill in your own local values.
 5. **One branch, one slice:** `backend/<module>-<short-name>`, e.g. `backend/auth-login`. See [`../CONTRIBUTING.md`](../CONTRIBUTING.md) and [`../docs/08-team-workflow.md`](../docs/08-team-workflow.md).
 
-## Status — Phase 0 scaffold (2026-11-19)
+## Status — Phase 1 done (2026-11-19): Access (Module 1)
 
-The Laravel 12 skeleton is in place: `app/`, `routes/api.php`, `config/`, `database/migrations/`, `tests/`. The only endpoint so far is `GET /api/health` → `{"status":"ok"}`. The central authorization check exists as a stub in `app/Services/AuthorizationService.php` (`can()` returns false until Phase 1 implements the rule). No users, roles, or tables exist yet — Phase 1 (Access) adds them.
+Username-only authentication is implemented and tested (see [`../docs/api/openapi.yaml`](../docs/api/openapi.yaml)):
 
-**Verified on the dev machine (2026-11-19):** PHP 8.3.6 + Composer 2.11.2, `composer install` clean (Laravel 12.73.0, Sanctum 4, PHPUnit 11.5.58), `php artisan test` → OK (3 tests, 4 assertions), `php artisan serve` + `curl /api/health` → `{"status":"ok"}` HTTP 200. Note: Laravel 12 removed the framework's built-in `test` command, so this project ships its own wrapper in `app/Console/Commands/RunTestsCommand.php` — `php artisan test` runs PHPUnit. The Docker Compose stack itself has not been started here (no Docker on this machine) and still needs the user's-machine check.
+- **Accounts** — username (employee number, unique), full name, phone (required), one base role (`system_administrator`, `knowledge_manager`, `contributor`, `viewer`) + 2 optional capabilities (`manage_projects`, `review_approve`), department, clearance (`public`, `internal`, `confidential`), status. No email column anywhere.
+- **Passwords** — Argon2id (`HASH_DRIVER=argon2id`), minimum 8 characters for everyone. Admin-issued one-time temporary password, valid 7 days, forced change on first login; returned once, only to the admin.
+- **Login rules** — 5 failed logins → 15-minute lock; maximum 5 sessions (a 6th login revokes the oldest token); password change invalidates other sessions.
+- **Offline reset** — user submits username + full name + phone; the API always answers the same generic 202. 3 failed attempts → 30-minute block; 6 → permanent block (Disabled), unlockable only by an admin in person, who issues a new temporary password.
+- **Authorization** — the real rule lives in `app/Services/AuthorizationService.php` (`can()`): role/capability + department (membership includes active sub-departments; archived departments are read-only history) + clearance + item state. Deny by default; every controller calls it.
+- **Departments** — tree (`GET /departments`), create + archive (Admin / Knowledge Manager); archiving is blocked while active sub-departments exist, and the blocker is returned in-screen.
+- **Audit** — append-only `audit_logs` table (change-events only: login success, login lockout, reset request, user creation, temp-password issue, block/unblock, department changes). No audit UI yet — that is Phase 5.
+- **Key files** — migrations `2026_11_19_000000`–`000005`, models `User` / `Department` / `UserCapability` / `PasswordResetRequest` / `AuditLog`, services `AuthService` / `AuthorizationService` / `AuditService`, controllers `AuthController` / `AccountController` / `DepartmentController` / `ResetRequestController`, seeders `DepartmentSeeder` / `UserSeeder`, tests `tests/Feature/AuthTest.php`, `ResetRequestTest.php`, `DepartmentTest.php`, `tests/Unit/AuthorizationServiceTest.php`.
+
+**Verified on the dev machine (2026-11-19):** `php artisan test` → **OK (39 tests, 152 assertions)**; `php artisan serve` (SQLite file DB) + live curl checks (login, me, provisioning, forced change, departments tree, reset flow) all pass; Newman run of the Postman collection → **32 requests, 41 assertions, 0 failures**. The Docker Compose stack itself has not been started here (containers cannot run in this sandbox) and still needs the user's-machine check (`docker compose up -d --build`).
+
+**Bugs fixed while building Phase 1 (worth knowing):**
+- Sanctum 4 does not load its own migrations — the project owns `personal_access_tokens` via migration `2026_11_19_000000`.
+- Phase 0 set `sanctum.guard` to `['api']` while the `api` guard itself uses the Sanctum driver — infinite guard recursion. Fixed: `sanctum.guard` is `['web']` (a session `web` guard exists only for Sanctum to check first).
+- `php artisan test` used to run PHPUnit against PostgreSQL: the wrapper boots Laravel (loading `.env`) before spawning PHPUnit, and Laravel 12 reads `$_SERVER` before `$_ENV`, so `phpunit.xml` values could not win. Fixed: `phpunit.xml` uses `force="true"` and the `RunTestsCommand` wrapper unsets the DB variables in the child process.
+- Unauthenticated API calls without an `Accept` header returned a 500: Laravel 12's auth middleware calls `route('login')` before throwing, and no `login` route exists in this API-only app. Fixed: global `ForceJsonResponse` middleware (group middleware runs after Authenticate due to priority sorting, so it must be global) + `redirectGuestsTo(fn () => null)` + a JSON 401 render for `AuthenticationException`.
+- The test app instance persists across HTTP calls in one test and the auth guard caches the first user — `tests/TestCase.php` now forgets guards before every request so each request re-authenticates from its own token, like production.
+- `mockery/mockery` was missing from dev dependencies (needed by `RefreshDatabase`); added to `composer.json` (dev).
+
+## Seeded accounts (development / demo ONLY — never real user data)
+
+`php artisan migrate:fresh --seed` creates 2 departments (الإدارة العامة, with sub-department الشؤون الإدارية) and 4 accounts. Every account starts with the one-time temporary password **`ChangeMe1`** (valid 7 days from seeding) and must change it on first login:
+
+| Username | Full name | Role | Department | Clearance | Phone |
+|---|---|---|---|---|---|
+| `admin` | مدير النظام | System Administrator | الإدارة العامة | confidential | 0500000000 |
+| `1001` | مدير المعرفة | Knowledge Manager | الإدارة العامة | confidential | 0500000001 |
+| `1002` | مساهم تجريبي | Contributor | الشؤون الإدارية | internal | 0500000002 |
+| `1003` | مشاهد تجريبي | Viewer | الشؤون الإدارية | public | 0500000003 |
 
 ## Local setup
 
@@ -34,14 +62,28 @@ composer install
 php artisan key:generate
 php artisan migrate
 php artisan serve          # API on http://localhost:8000
-php artisan test           # runs tests/Feature/HealthTest.php
+php artisan test           # runs the full suite (39 tests)
+```
+
+To verify against SQLite instead of PostgreSQL (no Docker needed):
+
+```bash
+DB_CONNECTION=sqlite DB_DATABASE=/tmp/okp-phase1.sqlite php artisan migrate:fresh --seed
+DB_CONNECTION=sqlite DB_DATABASE=/tmp/okp-phase1.sqlite php artisan serve   # API on http://localhost:8000
+```
+
+Postman (from the repo root, with the API running on a freshly seeded DB):
+
+```bash
+newman run docs/api/postman/Organizational-Knowledge-Platform.postman_collection.json \
+  -e docs/api/postman/Local.postman_environment.json
 ```
 
 Or run the whole stack with Docker Compose from the repo root
 (`docker compose up -d --build`) — see the root `README.md`.
 `vendor/` is never committed; run `composer install` after every clone.
 
-## First slice
+## First slice — done
 
 **Module 1 — Authentication & Authorization** (see [`../docs/05-modules.md`](../docs/05-modules.md) and [`../ROADMAP.md`](../ROADMAP.md)): username-only accounts (no email anywhere), admin-issued one-time temporary password (7 days), 4 base roles + 2 capabilities, department scope, 3 confidentiality levels. The matching frontend work is in `../frontend/` under the same slice name.
 

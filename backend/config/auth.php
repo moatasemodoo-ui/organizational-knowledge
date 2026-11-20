@@ -17,6 +17,12 @@ return [
     ],
 
     'guards' => [
+        // Session guard — exists only so Sanctum can check it first
+        // (see config/sanctum.php). The API never uses sessions.
+        'web' => [
+            'driver' => 'session',
+            'provider' => 'users',
+        ],
         'api' => [
             'driver' => 'sanctum',
             'provider' => 'users',

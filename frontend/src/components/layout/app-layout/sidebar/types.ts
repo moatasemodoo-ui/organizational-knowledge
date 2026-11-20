@@ -17,4 +17,6 @@ export interface NavItem {
   new?: boolean;
   target?: string;
   subItems?: SubItem[];
+  /** Base roles that may see this item; absent = every logged-in user. */
+  roles?: string[];
 }

@@ -20,7 +20,15 @@ return [
     | Sanctum Guards
     |--------------------------------------------------------------------------
     */
-    'guard' => ['api'],
+    /*
+    | Sanctum first checks these session guards, then falls back to the
+    | bearer token. This MUST NOT list the `api` guard: `api` itself uses
+    | the Sanctum driver, so listing it here recurses forever
+    | (Sanctum Guard -> api guard -> Sanctum Guard ...). The API is
+    | stateless and token-only; `web` exists only as the session guard
+    | Sanctum checks first (it never authenticates API requests).
+    */
+    'guard' => ['web'],
 
     /*
     |--------------------------------------------------------------------------

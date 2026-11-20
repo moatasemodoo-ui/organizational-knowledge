@@ -3,11 +3,14 @@ import {
   BoltIcon,
   CheckCircleIcon,
   FolderIcon,
+  KeyIcon,
+  LayerIcon,
   LayoutGridIcon,
   PageIcon,
   PieChartIcon,
   SearchIcon,
   TaskIcon,
+  UsersIcon,
 } from "@/icons";
 import type { NavItem } from "./types";
 
@@ -62,6 +65,24 @@ export const navItems: NavItem[] = [
     icon: <BoltIcon className="size-6" />,
     key: "settings",
     path: "/settings",
+  },
+  {
+    icon: <UsersIcon className="size-6" />,
+    key: "users",
+    path: "/admin/users",
+    roles: ["system_administrator"],
+  },
+  {
+    icon: <LayerIcon className="size-6" />,
+    key: "departments",
+    path: "/admin/departments",
+    roles: ["system_administrator", "knowledge_manager"],
+  },
+  {
+    icon: <KeyIcon className="size-6" />,
+    key: "resetRequests",
+    path: "/admin/reset-requests",
+    roles: ["system_administrator"],
   },
 ];
 

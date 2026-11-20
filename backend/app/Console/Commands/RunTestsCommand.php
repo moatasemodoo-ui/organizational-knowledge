@@ -33,7 +33,19 @@ class RunTestsCommand extends Command
             $command[] = '--testsuite='.$this->option('testsuite');
         }
 
-        $process = new Process($command, base_path());
+        // Unset the variables phpunit.xml controls before spawning PHPUnit.
+        // `php artisan test` boots Laravel first, so the .env values (e.g.
+        // DB_CONNECTION=pgsql) are already in this process's $_SERVER —
+        // and Laravel 12's Env reads $_SERVER before $_ENV/putenv, so
+        // PHPUnit's <env> values alone cannot override them. Removing them
+        // here lets phpunit.xml be the only source for the test run.
+        // (Symfony Process: a `false` value removes the variable.)
+        $env = [];
+        foreach (['APP_ENV', 'APP_KEY', 'BCRYPT_ROUNDS', 'CACHE_STORE', 'DB_CONNECTION', 'DB_HOST', 'DB_PORT', 'DB_DATABASE', 'DB_USERNAME', 'DB_PASSWORD', 'DB_URL', 'HASH_DRIVER', 'QUEUE_CONNECTION', 'SESSION_DRIVER'] as $key) {
+            $env[$key] = false;
+        }
+
+        $process = new Process($command, base_path(), $env);
         $process->setTimeout(null);
         $process->run(function ($type, $buffer): void {
             $this->output->write($buffer);

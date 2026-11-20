@@ -9,14 +9,14 @@
 | **University** | Sana'a University — Faculty of Computer & Information Technology, Computer Science |
 | **Project** | Graduation Project (Team of 5) |
 | **Repository** | Private — [ahmedsaeedalasali-a11y/organizational-knowledge-platform](https://github.com/ahmedsaeedalasali-a11y/organizational-knowledge-platform) (development repository; the original main repository `AhmedAlasali/organizational-knowledge-platform` is kept as reference) |
-| **Status** | Term 1 complete (analysis, requirements, design — see [`docs/documentation/`](docs/documentation/)). Term 2 in progress: implementation. Phase 0 (scaffold) is done — the repo now contains a running skeleton (TailAdmin frontend, Laravel API, Docker Compose); implementation continues phase by phase, see [`ROADMAP.md`](ROADMAP.md). |
+| **Status** | Term 1 complete (analysis, requirements, design — see [`docs/documentation/`](docs/documentation/)). Term 2 in progress: implementation. Phase 0 (scaffold) and Phase 1 (Access — username-only auth, roles, departments, offline reset) are done; implementation continues phase by phase, see [`ROADMAP.md`](ROADMAP.md). |
 | **Stack** | React 19 + TypeScript (TailAdmin v2.5.1 UI shell) · Laravel 12 REST API · PostgreSQL · MinIO · Meilisearch + Apache Tika · ClamAV · Docker Compose |
 | **Requirements** | Simplified Requirements (English full-format edition) — the authority for implementation. See [`docs/requirements/`](docs/requirements/). The original v1.0 requirements are superseded and must not be implemented. |
 | **Languages** | العربية (RTL, default) · English (LTR) |
 
 > **Important — what this repository is, and what it is not:**
 > This repository contains the project description, the roadmap, the team instructions, and the repository settings — plus the Term 2 implementation: the `backend/` Laravel API and the `frontend/` React app, the Docker Compose stack, and the API contract in `docs/api/`.
-> Phase 0 provides a **running skeleton only** (frontend shell, `GET /api/health`, empty database): no login, no modules yet. Phase 1 adds authentication.
+> Phase 0 provides a **running skeleton only** (frontend shell, `GET /api/health`, empty database). Phase 1 (Access) is done: username-only login, 4 base roles + 2 capabilities, department tree, 3 confidentiality levels, and the offline password-reset flow.
 
 ## Run it
 
@@ -41,7 +41,7 @@ Then open:
 
 Stop everything with `docker compose down`. Data (database, uploaded files, search index) is kept in Docker volumes, so it survives a restart.
 
-> **Login:** there is no login yet in Phase 0 — no users exist. Phase 1 (Access) adds username-only login and the first admin account, provisioned by the installer. Do not invent accounts before then.
+> **Login:** username only (employee number) — no email anywhere. Seeded accounts for local testing (all with temporary password `ChangeMe1`, must change on first login): `admin` (System Administrator), `1001` (Knowledge Manager), `1002` (Contributor), `1003` (Viewer). See [`backend/README.md`](backend/README.md) for the full list.
 
 To run the frontend on its own (development): `cd frontend && npm install && npm run dev` — it talks to the API at `VITE_API_URL` (default `http://localhost:8000`).
 
@@ -97,9 +97,9 @@ Supervisors follow the work in this repository and in [`PROGRESS.md`](PROGRESS.m
 | [`docs/06-auth-and-authorization.md`](docs/06-auth-and-authorization.md) | Roles, departments, confidentiality |
 | [`docs/08-team-workflow.md`](docs/08-team-workflow.md) | Clone, fork, branch, commit, push, Pull Request — step by step |
 | [`docs/09-two-team-organization.md`](docs/09-two-team-organization.md) | Two-team organization: backend & frontend teams, API contract, board, labels |
-| [`docs/api/README.md`](docs/api/README.md) | API contract rules + [`openapi.yaml`](docs/api/openapi.yaml) (Module 1 Auth draft) |
+| [`docs/api/README.md`](docs/api/README.md) | API contract rules + [`openapi.yaml`](docs/api/openapi.yaml) (Module 1 Auth implemented in Phase 1) |
 | [`docs/api/postman/Local.postman_environment.json`](docs/api/postman/Local.postman_environment.json) | Postman Local environment (username-based test values) |
-| [`docs/api/postman/Organizational-Knowledge-Platform.postman_collection.json`](docs/api/postman/Organizational-Knowledge-Platform.postman_collection.json) | Postman collection — Health works from Phase 0; other folders are placeholders until their phase |
+| [`docs/api/postman/Organizational-Knowledge-Platform.postman_collection.json`](docs/api/postman/Organizational-Knowledge-Platform.postman_collection.json) | Postman collection — Health + Auth (26 requests with tests) work from Phase 1; other folders are placeholders until their phase |
 | [`backend/README.md`](backend/README.md) | Backend team guide (Laravel API + database) |
 | [`frontend/README.md`](frontend/README.md) | Frontend team guide (React + TypeScript, TailAdmin v2.5.1) |
 | [`docs/glossary.md`](docs/glossary.md) | Terms exactly as defined in the Simplified Requirements |

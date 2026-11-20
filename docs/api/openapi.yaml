@@ -1,12 +1,11 @@
 # OpenAPI contract — Organizational Knowledge Platform
-# DRAFT for the first Term 2 slice: Module 1 — Authentication & Authorization.
+# Phase 1 (Module 1 — Authentication & Authorization) is IMPLEMENTED.
 # Follows the Simplified Requirements: username-only authentication, NO email anywhere.
-# Agree this contract with both teams before implementing it.
 # Later modules are added here slice by slice, in ROADMAP order.
 openapi: 3.1.0
 info:
   title: Organizational Knowledge Platform API
-  version: 0.2.0-draft
+  version: 0.3.0
   description: >
     Single-organization REST API. All endpoints require authentication
     unless marked otherwise. Authorization (base role / capability +
@@ -21,6 +20,8 @@ servers:
 tags:
   - name: Auth
     description: Module 1 — Authentication & Authorization
+  - name: Departments
+    description: Module 1 — Department tree
 paths:
   /auth/login:
     post:
@@ -49,9 +50,14 @@ paths:
                   token: { type: string, description: Sanctum personal access token }
                   user: { $ref: '#/components/schemas/User' }
         '401': { $ref: '#/components/responses/Unauthorized' }
+        '403':
+          description: Account disabled or archived — contact the administrator
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
         '422': { $ref: '#/components/responses/ValidationError' }
         '423':
-          description: Account temporarily locked — 5 failed login attempts (15 minutes), or 3 failed reset attempts (30 minutes)
+          description: Account temporarily locked — 5 failed login attempts (15 minutes). The response carries locked_until.
           content:
             application/json:
               schema: { $ref: '#/components/schemas/Error' }
@@ -78,6 +84,25 @@ paths:
               schema: { $ref: '#/components/schemas/User' }
         '401': { $ref: '#/components/responses/Unauthorized' }
   /auth/accounts:
+    get:
+      tags: [Auth]
+      summary: List all accounts (System Administrator only)
+      operationId: authListAccounts
+      security: [ { bearerAuth: [] } ]
+      responses:
+        '200':
+          description: Accounts
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    type: array
+                    items: { $ref: '#/components/schemas/User' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
     post:
       tags: [Auth]
       summary: Provision a new account (System Administrator only) — returns the one-time temporary password, shown once
@@ -145,10 +170,60 @@ paths:
         '401': { $ref: '#/components/responses/Unauthorized' }
         '403': { $ref: '#/components/responses/Forbidden' }
         '404': { $ref: '#/components/responses/NotFound' }
+  /auth/accounts/{id}/block:
+    post:
+      tags: [Auth]
+      summary: Block (disable) an account (System Administrator only). An admin cannot block their own account.
+      operationId: authBlockAccount
+      security: [ { bearerAuth: [] } ]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: integer }
+      responses:
+        '200':
+          description: Account blocked
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data: { $ref: '#/components/schemas/User' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '422': { $ref: '#/components/responses/ValidationError' }
+  /auth/accounts/{id}/unblock:
+    post:
+      tags: [Auth]
+      summary: Unblock a permanently-blocked account (System Administrator only, in person) — resets counters and issues a new one-time temporary password, returned once
+      operationId: authUnblockAccount
+      security: [ { bearerAuth: [] } ]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: integer }
+      responses:
+        '200':
+          description: Account unblocked — new temporary password valid 7 days, shown once
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [user, temporary_password]
+                properties:
+                  user: { $ref: '#/components/schemas/User' }
+                  temporary_password: { type: string }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
   /auth/change-password:
     post:
       tags: [Auth]
-      summary: Change password (forced on first login with a temporary password). Minimum 8 characters for everyone.
+      summary: Change password (forced on first login with a temporary password). Minimum 8 characters for everyone. Other sessions are invalidated.
       operationId: authChangePassword
       security: [ { bearerAuth: [] } ]
       requestBody:
@@ -168,7 +243,7 @@ paths:
   /auth/reset-requests:
     post:
       tags: [Auth]
-      summary: Submit a password-reset request (username + full name + phone). The response never reveals whether the data matched.
+      summary: Submit a password-reset request (username + full name + phone). The response is ALWAYS the same generic 202 — it never reveals whether the username exists, whether the data matched, or whether the account is blocked.
       operationId: authSubmitResetRequest
       requestBody:
         required: true
@@ -184,11 +259,6 @@ paths:
       responses:
         '202':
           description: Request received (same response whether the data matched or not)
-          content:
-            application/json:
-              schema: { $ref: '#/components/schemas/Error' }
-        '423':
-          description: Too many failed reset attempts — 3 failed = 30-minute block, 6 failed = permanent block
           content:
             application/json:
               schema: { $ref: '#/components/schemas/Error' }
@@ -211,6 +281,145 @@ paths:
                     items: { $ref: '#/components/schemas/ResetRequest' }
         '401': { $ref: '#/components/responses/Unauthorized' }
         '403': { $ref: '#/components/responses/Forbidden' }
+  /auth/reset-requests/{id}/approve:
+    post:
+      tags: [Auth]
+      summary: Approve a pending reset request (System Administrator only) — issues a one-time temporary password for that user, returned once to the admin
+      operationId: authApproveResetRequest
+      security: [ { bearerAuth: [] } ]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: integer }
+      responses:
+        '200':
+          description: Approved — temporary password valid 7 days, shown once
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [temporary_password]
+                properties:
+                  temporary_password: { type: string }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '422': { $ref: '#/components/responses/ValidationError' }
+  /auth/reset-requests/{id}/reject:
+    post:
+      tags: [Auth]
+      summary: Reject a pending reset request (System Administrator only)
+      operationId: authRejectResetRequest
+      security: [ { bearerAuth: [] } ]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: integer }
+      responses:
+        '200':
+          description: Rejected
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    type: object
+                    required: [id, status]
+                    properties:
+                      id: { type: integer }
+                      status: { type: string, enum: [rejected] }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '422': { $ref: '#/components/responses/ValidationError' }
+  /departments:
+    get:
+      tags: [Departments]
+      summary: Department tree (any authenticated user). Children are nested; archived departments carry archived_at.
+      operationId: listDepartments
+      security: [ { bearerAuth: [] } ]
+      responses:
+        '200':
+          description: Department tree (roots with nested children)
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    type: array
+                    items: { $ref: '#/components/schemas/Department' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+    post:
+      tags: [Departments]
+      summary: Create a department (System Administrator or Knowledge Manager)
+      operationId: createDepartment
+      security: [ { bearerAuth: [] } ]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [name]
+              properties:
+                name: { type: string }
+                parent_id: { type: integer, nullable: true, description: Parent department, or null for a root department }
+      responses:
+        '201':
+          description: Department created
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data: { $ref: '#/components/schemas/Department' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '422': { $ref: '#/components/responses/ValidationError' }
+  /departments/{id}/archive:
+    post:
+      tags: [Departments]
+      summary: Archive a department (System Administrator or Knowledge Manager). Blocked while it still has active sub-departments — the 422 response names them (blockers) so the screen can guide the fix.
+      operationId: archiveDepartment
+      security: [ { bearerAuth: [] } ]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: integer }
+      responses:
+        '200':
+          description: Department archived (read-only for people who had access)
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data: { $ref: '#/components/schemas/Department' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '422':
+          description: Blocked — e.g. has_active_sub_departments, with the blocking sub-department names in `blockers`
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [code, message]
+                properties:
+                  code: { type: string }
+                  message: { type: string }
+                  blockers:
+                    type: array
+                    items: { type: string }
 components:
   securitySchemes:
     bearerAuth:
@@ -235,12 +444,26 @@ components:
             type: string
             enum: [manage_projects, review_approve]
         department_id: { type: integer }
+        department_name: { type: string, nullable: true }
+        last_department_id: { type: integer, nullable: true, description: Last-used department, remembered automatically }
         clearance:
           type: string
           enum: [public, internal, confidential]
         status:
           type: string
           enum: [pending, active, locked, disabled, archived]
+        must_change_password: { type: boolean, description: True while the account still uses its one-time temporary password }
+    Department:
+      type: object
+      required: [id, name, parent_id, archived_at, children]
+      properties:
+        id: { type: integer }
+        name: { type: string }
+        parent_id: { type: integer, nullable: true }
+        archived_at: { type: string, format: date-time, nullable: true }
+        children:
+          type: array
+          items: { $ref: '#/components/schemas/Department' }
     ResetRequest:
       type: object
       required: [id, username, full_name, phone, status, created_at]
@@ -251,7 +474,7 @@ components:
         phone: { type: string }
         status:
           type: string
-          enum: [pending, fulfilled, rejected]
+          enum: [pending, approved, rejected]
         created_at: { type: string, format: date-time }
     Error:
       type: object

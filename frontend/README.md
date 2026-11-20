@@ -4,10 +4,7 @@ The web frontend of the Organizational Knowledge Platform, built on the
 [TailAdmin](https://tailadmin.com/) free React template **v2.5.1**
 (React 19 + TypeScript + Tailwind CSS v4 + Vite).
 
-> **Phase 0 — shell only.** This folder contains the application shell:
-> layout, sidebar, Arabic-first RTL with an English toggle, and placeholder
-> pages. There is **no backend connection, no authentication, and no real
-> data yet**. Phase 1 adds login (username-only, admin-provisioned accounts).
+> **Phase 1 — Access (Module 1) is done (2026-11-19).** Login (username-only) + forced password change, admin Users / Departments / Reset-requests pages, route guards, and the header showing the logged-in user with logout. The API client is `src/services/api.ts` (axios + Sanctum token interceptor), auth state lives in `src/contexts/auth-context.tsx`, data hooks in `src/hooks/use-admin.ts` (React Query). The API base URL comes from `VITE_API_URL` (default `http://localhost:8000/api`).
 
 ## How to run it
 
@@ -32,22 +29,28 @@ Requires Node.js 20+ and npm.
 - UI strings live in `src/messages/ar.json` and `src/messages/en.json`.
   User content is never auto-translated.
 
-## Pages (all placeholders in Phase 0)
+## Pages
 
-Each page is a simple Arabic placeholder in `src/pages/app/` explaining in
-plain Arabic what will live there. The sidebar has only these 9 items:
+Phase 1 (Access) pages are real; the rest are still placeholders in `src/pages/app/` (plain Arabic text explaining what will live there):
 
-| Route | Arabic label | What will live here |
+| Route | Arabic label | What lives here |
 | --- | --- | --- |
-| `/` | الرئيسية (Home) | Welcome summary, recent items, quick links |
-| `/my-tasks` | مهامي (My Tasks) | Reviews waiting for me, handovers received, my rejected documents |
-| `/notes` | الملاحظات (Notes) | Word-like notes editor with guided templates |
-| `/files` | الملفات (Files) | File/folder upload, browsing, archiving |
-| `/search` | البحث (Search) | Unified search across notes, files, and documents |
-| `/review` | المراجعة (Review) | Department review queue: claim, approve, reject |
-| `/handover` | التسليم (Handover) | Ownership transfer when someone leaves |
-| `/overview` | نظرة عامة (Overview) | Manager overview: counts, reviews in progress, handovers |
-| `/settings` | الإعدادات (Settings) | Organization, departments, content, security, backup |
+| `/login` | تسجيل الدخول | Username + password, lockout message with remaining time, forgot-password request form (username + full name + phone → generic answer) |
+| `/change-password` | تغيير كلمة المرور | Forced change screen (temporary password, min 8 characters) |
+| `/` | الرئيسية (Home) | Placeholder |
+| `/my-tasks` | مهامي (My Tasks) | Placeholder |
+| `/notes` | الملاحظات (Notes) | Placeholder |
+| `/files` | الملفات (Files) | Placeholder |
+| `/search` | البحث (Search) | Placeholder |
+| `/review` | المراجعة (Review) | Placeholder |
+| `/handover` | التسليم (Handover) | Placeholder |
+| `/overview` | نظرة عامة (Overview) | Placeholder |
+| `/settings` | الإعدادات (Settings) | Placeholder |
+| `/admin/users` | المستخدمون | Admin only: account list, create-account form (temporary password shown ONCE with copy button), issue temporary password, block / unblock |
+| `/admin/departments` | الأقسام | Admin / Knowledge Manager: department tree, create, archive (blockers shown in-screen) |
+| `/admin/reset-requests` | طلبات استعادة كلمة المرور | Admin only: pending reset requests, approve (issues a temporary password, shown once) / reject |
+
+Routes are guarded: no token → `/login`; a user still on a temporary password sees only `/change-password`; a wrong role sees a "no permission" page. The sidebar shows the admin entries only to the roles that may use them (the API enforces the same rule). There is no "My sessions" page — the 5-session limit is enforced server-side only.
 
 The Blank page (`/blank`, not in the sidebar) is kept as a layout
 reference. Everything else from the TailAdmin demo was removed: the

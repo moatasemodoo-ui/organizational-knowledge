@@ -1,0 +1,152 @@
+import { api } from "./api";
+
+/** Shapes from docs/api/openapi.yaml (Phase 1). */
+
+export type Role =
+  | "system_administrator"
+  | "knowledge_manager"
+  | "contributor"
+  | "viewer";
+
+export type Capability = "manage_projects" | "review_approve";
+
+export type Clearance = "public" | "internal" | "confidential";
+
+export type UserStatus = "pending" | "active" | "locked" | "disabled" | "archived";
+
+export interface User {
+  id: number;
+  username: string;
+  full_name: string;
+  phone: string;
+  role: Role;
+  capabilities: Capability[];
+  department_id: number | null;
+  department_name?: string | null;
+  last_department_id: number | null;
+  clearance: Clearance;
+  status: UserStatus;
+  must_change_password: boolean;
+}
+
+export interface DepartmentNode {
+  id: number;
+  name: string;
+  parent_id: number | null;
+  archived_at: string | null;
+  children: DepartmentNode[];
+}
+
+export interface ResetRequest {
+  id: number;
+  username: string;
+  full_name: string;
+  phone: string;
+  status: "pending" | "approved" | "rejected";
+  user_id: number | null;
+  created_at: string;
+}
+
+export interface ApiError {
+  code: string;
+  message: string;
+  locked_until?: string;
+  blockers?: string[];
+}
+
+export function apiErrorMessage(error: unknown): ApiError {
+  const data = (error as { response?: { data?: ApiError } })?.response?.data;
+  if (data?.code) {
+    return data;
+  }
+  return { code: "unknown", message: "حدث خطأ غير متوقع، حاول مرة أخرى." };
+}
+
+export async function login(username: string, password: string) {
+  const { data } = await api.post<{ token: string; user: User }>("/auth/login", {
+    username,
+    password,
+  });
+  return data;
+}
+
+export async function fetchMe(): Promise<User> {
+  const { data } = await api.get<User>("/auth/me");
+  return data;
+}
+
+export async function logout(): Promise<void> {
+  await api.post("/auth/logout");
+}
+
+export async function changePassword(current_password: string, new_password: string): Promise<void> {
+  await api.post("/auth/change-password", { current_password, new_password });
+}
+
+export async function submitResetRequest(username: string, full_name: string, phone: string): Promise<void> {
+  await api.post("/auth/reset-requests", { username, full_name, phone });
+}
+
+export async function listUsers(): Promise<User[]> {
+  const { data } = await api.get<{ data: User[] }>("/auth/accounts");
+  return data.data;
+}
+
+export interface CreateAccountInput {
+  username: string;
+  full_name: string;
+  phone: string;
+  role: Role;
+  capabilities: Capability[];
+  department_id: number;
+  clearance: Clearance;
+}
+
+export async function createAccount(input: CreateAccountInput): Promise<{ user: User; temporary_password: string }> {
+  const { data } = await api.post<{ user: User; temporary_password: string }>("/auth/accounts", input);
+  return data;
+}
+
+export async function issueTempPassword(userId: number): Promise<string> {
+  const { data } = await api.post<{ temporary_password: string }>(`/auth/accounts/${userId}/temporary-password`);
+  return data.temporary_password;
+}
+
+export async function blockAccount(userId: number): Promise<User> {
+  const { data } = await api.post<{ data: User }>(`/auth/accounts/${userId}/block`);
+  return data.data;
+}
+
+export async function unblockAccount(userId: number): Promise<{ user: User; temporary_password: string }> {
+  const { data } = await api.post<{ user: User; temporary_password: string }>(`/auth/accounts/${userId}/unblock`);
+  return data;
+}
+
+export async function listDepartments(): Promise<DepartmentNode[]> {
+  const { data } = await api.get<{ data: DepartmentNode[] }>("/departments");
+  return data.data;
+}
+
+export async function createDepartment(name: string, parent_id: number | null): Promise<DepartmentNode> {
+  const { data } = await api.post<{ data: DepartmentNode }>("/departments", { name, parent_id });
+  return data.data;
+}
+
+export async function archiveDepartment(id: number): Promise<DepartmentNode> {
+  const { data } = await api.post<{ data: DepartmentNode }>(`/departments/${id}/archive`);
+  return data.data;
+}
+
+export async function listResetRequests(): Promise<ResetRequest[]> {
+  const { data } = await api.get<{ data: ResetRequest[] }>("/auth/reset-requests");
+  return data.data;
+}
+
+export async function approveResetRequest(id: number): Promise<string> {
+  const { data } = await api.post<{ temporary_password: string }>(`/auth/reset-requests/${id}/approve`);
+  return data.temporary_password;
+}
+
+export async function rejectResetRequest(id: number): Promise<void> {
+  await api.post(`/auth/reset-requests/${id}/reject`);
+}

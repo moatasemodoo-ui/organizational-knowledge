@@ -29,8 +29,8 @@ Term 2 tasks are to **implement the project and the system**: establish the code
 Implementation order (phases):
 
 - **Phase 0 — Scaffold:** ✅ DONE (2026-11-19) — repository structure, TailAdmin v2.5.1 frontend cleaned up (Arabic RTL default), Laravel skeleton, Docker Compose stack (Laravel, PostgreSQL, MinIO, Meilisearch, Apache Tika, ClamAV), Postman collection skeleton.
-- **Phase 1 — Access (Module 1):** ▶️ IN PROGRESS — username-only login, admin-issued one-time temporary password (7 days), forced change on first login, reset by username + name + phone request (3/6 rule), 4 base roles + 2 capabilities, department scope, 3 confidentiality levels.
-- **Phase 2 — Content (Modules 2 + 3):** Notes (TipTap editor, 8 templates, smart autosave, versions) and Files (upload, 5 states, whole-folder archive).
+- **Phase 1 — Access (Module 1):** ✅ BUILT + VERIFIED (2026-11-19), push pending — username-only login, admin-issued one-time temporary password (7 days), forced change on first login, reset by username + name + phone request (3/6 rule), 4 base roles + 2 capabilities, department scope, 3 confidentiality levels. Verified: `php artisan test` OK (39 tests, 152 assertions); Newman 32 requests / 41 assertions / 0 failures; `npm run build` passes. Not yet on GitHub: the push needs Ahmed's approval (write card timed out while he was logged out).
+- **Phase 2 — Content (Modules 2 + 3):** ⏳ NEXT — starts after Phase 1 is pushed and Ahmed reviews it. Notes (TipTap editor, 8 templates, smart autosave, versions) and Files (upload, 5 states, whole-folder archive).
 - **Phase 3 — Workflow (Modules 6 + 5):** document lifecycle with reviewer pool + My Tasks, handover as ownership transfer.
 - **Phase 4 — Discovery (Modules 4 + 8):** unified authorized search (Meilisearch + Tika), knowledge graph view.
 - **Phase 5 — Platform (Modules 7 + 9 + 10 + 11 + 12):** audit (change-events only), 6 in-system notifications, manager Overview (6 cards), one settings page (5 sections), Arabic/English.

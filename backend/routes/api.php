@@ -1,16 +1,47 @@
 <?php
 
+use App\Http\Controllers\Api\AccountController;
+use App\Http\Controllers\Api\AuthController;
+use App\Http\Controllers\Api\DepartmentController;
 use App\Http\Controllers\Api\HealthController;
+use App\Http\Controllers\Api\ResetRequestController;
 use Illuminate\Support\Facades\Route;
 
 /*
 |--------------------------------------------------------------------------
 | API Routes
 |--------------------------------------------------------------------------
-| All routes are under /api. Phase 0 exposes only the health check.
-| Phase 1 adds /auth/* (username-only login) behind the same prefix.
-| Every future route must call AuthorizationService::can() — see
-| app/Services/AuthorizationService.php for the golden rule.
+| All routes are under /api. Every route (except the public login and
+| reset-request submission) requires a Sanctum token, and every
+| controller re-checks AuthorizationService::can() — the golden rule.
+| Username-only auth: there is no email anywhere in this system.
 */
 
 Route::get('/health', HealthController::class);
+
+// Public: login + offline password-reset request (generic 202 always).
+Route::post('/auth/login', [AuthController::class, 'login']);
+Route::post('/auth/reset-requests', [AuthController::class, 'submitResetRequest']);
+
+Route::middleware('auth:sanctum')->group(function () {
+    Route::post('/auth/logout', [AuthController::class, 'logout']);
+    Route::get('/auth/me', [AuthController::class, 'me']);
+    Route::post('/auth/change-password', [AuthController::class, 'changePassword']);
+
+    // Admin-only account management.
+    Route::get('/auth/accounts', [AccountController::class, 'index']);
+    Route::post('/auth/accounts', [AccountController::class, 'store']);
+    Route::post('/auth/accounts/{account}/temporary-password', [AccountController::class, 'issueTempPassword']);
+    Route::post('/auth/accounts/{account}/block', [AccountController::class, 'block']);
+    Route::post('/auth/accounts/{account}/unblock', [AccountController::class, 'unblock']);
+
+    // Admin-only reset-request review.
+    Route::get('/auth/reset-requests', [ResetRequestController::class, 'index']);
+    Route::post('/auth/reset-requests/{resetRequest}/approve', [ResetRequestController::class, 'approve']);
+    Route::post('/auth/reset-requests/{resetRequest}/reject', [ResetRequestController::class, 'reject']);
+
+    // Departments: tree for everyone, create/archive for Admin / KM.
+    Route::get('/departments', [DepartmentController::class, 'index']);
+    Route::post('/departments', [DepartmentController::class, 'store']);
+    Route::post('/departments/{department}/archive', [DepartmentController::class, 'archive']);
+});

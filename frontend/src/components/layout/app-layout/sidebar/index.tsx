@@ -1,4 +1,5 @@
 import { Sidebar, SidebarContent, useSidebar } from "@/components/ui/sidebar";
+import { useAuth } from "@/contexts/auth-context";
 import { useState } from "react";
 import { useLocation } from "react-router";
 import { navItems, othersItems, supportItems } from "./data";
@@ -6,14 +7,11 @@ import AppSidebarHeader from "./sidebar-header";
 import SidebarNavGroup from "./sidebar-nav-group";
 import type { MenuType, NavItem } from "./types";
 
-const menuSections: { type: MenuType; labelKey: string; items: NavItem[] }[] = [
-  { type: "main", labelKey: "groups.menu", items: navItems },
-  { type: "support", labelKey: "groups.support", items: supportItems },
-  { type: "others", labelKey: "groups.others", items: othersItems },
-];
-
-const findMatchingSubmenu = (path: string) => {
-  for (const section of menuSections) {
+const findMatchingSubmenu = (
+  sections: { type: MenuType; labelKey: string; items: NavItem[] }[],
+  path: string,
+) => {
+  for (const section of sections) {
     for (let index = 0; index < section.items.length; index++) {
       const nav = section.items[index];
       if (nav.subItems?.some((subItem) => subItem.path === path)) {
@@ -27,18 +25,30 @@ const findMatchingSubmenu = (path: string) => {
 export default function AppSidebar() {
   const { open, isMobile, isHovered } = useSidebar();
   const { pathname } = useLocation();
+  const { user } = useAuth();
+
+  // Items with `roles` are shown only to those base roles (the API
+  // enforces the same rule — the sidebar only hides the link).
+  const visible = (items: NavItem[]) =>
+    items.filter((item) => !item.roles || (user && item.roles.includes(user.role)));
+
+  const menuSections: { type: MenuType; labelKey: string; items: NavItem[] }[] = [
+    { type: "main", labelKey: "groups.menu", items: visible(navItems) },
+    { type: "support", labelKey: "groups.support", items: visible(supportItems) },
+    { type: "others", labelKey: "groups.others", items: visible(othersItems) },
+  ];
 
   const showContent = open || isHovered || isMobile;
 
   const [openSubmenu, setOpenSubmenu] = useState<{
     type: MenuType;
     index: number;
-  } | null>(() => findMatchingSubmenu(pathname));
+  } | null>(() => findMatchingSubmenu(menuSections, pathname));
 
   const [prevPathname, setPrevPathname] = useState(pathname);
   if (prevPathname !== pathname) {
     setPrevPathname(pathname);
-    setOpenSubmenu(findMatchingSubmenu(pathname));
+    setOpenSubmenu(findMatchingSubmenu(menuSections, pathname));
   }
 
   const handleSubmenuToggle = (index: number, menuType: MenuType) => {

@@ -10,6 +10,7 @@ import {
   DropdownMenuSubTrigger,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown";
+import { useAuth } from "@/contexts/auth-context";
 import { useChangeLocale, useLocale, useTranslations } from "@/i18n";
 import { getLanguage, languages } from "@/i18n/languages";
 import type { Locale } from "@/i18n/routing";
@@ -32,6 +33,13 @@ export default function UserDropdown() {
   const changeLocale = useChangeLocale();
   const { pathname } = useLocation();
   const [isOpen, setIsOpen] = useState(false);
+  const { user, logout } = useAuth();
+
+  const handleSignOut = async () => {
+    setIsOpen(false);
+    await logout();
+    navigate("/login", { replace: true });
+  };
 
   const currentLang = getLanguage(locale);
   const CurrentFlagIcon = currentLang.FlagIcon;
@@ -45,10 +53,12 @@ export default function UserDropdown() {
     <DropdownMenu open={isOpen} onOpenChange={setIsOpen}>
       <DropdownMenuTrigger className="dropdown-toggle flex items-center text-gray-700 dark:text-gray-400">
         <span className="me-3 h-11 w-11 overflow-hidden rounded-lg">
-          <span className="flex size-11 items-center justify-center rounded-lg bg-brand-500 text-lg font-semibold text-white">م</span>
+          <span className="flex size-11 items-center justify-center rounded-lg bg-brand-500 text-lg font-semibold text-white">
+            {user?.full_name?.charAt(0) ?? "؟"}
+          </span>
         </span>
 
-        <span className="me-1 block text-sm font-medium">مستخدم</span>
+        <span className="me-1 block text-sm font-medium">{user?.full_name ?? t("guest")}</span>
 
         <ChevronDownIcon
           className={cn(
@@ -61,10 +71,10 @@ export default function UserDropdown() {
       <DropdownMenuContent align="end" sideOffset={12} className="w-65 p-3">
         <div className="px-3 py-2">
           <span className="block text-sm font-medium text-gray-700 dark:text-gray-400">
-            مستخدم تجريبي
+            {user?.full_name ?? t("guest")}
           </span>
           <span className="mt-0.5 block text-xs text-gray-500 dark:text-gray-400">
-            اسم المستخدم: 1001
+            {t("usernameLabel")}: {user?.username ?? "—"}
           </span>
         </div>
 
@@ -147,7 +157,7 @@ export default function UserDropdown() {
 
         <DropdownMenuSeparator />
 
-        <DropdownMenuItem variant="destructive" render={<Link to="/signin" />}>
+        <DropdownMenuItem variant="destructive" onClick={handleSignOut}>
           <LogOutIcon />
           {t("signOut")}
         </DropdownMenuItem>

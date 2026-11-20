@@ -1,1 +1,1033 @@
-{"auth":{"bearer":[{"key":"token","type":"string","value":"{{token}}"}],"type":"bearer"},"info":{"description":"API collection for the Organizational Knowledge Platform (Simplified Requirements). Auth is username-only — there is no email anywhere in this system. Run the Health request first; each folder grows as its phase lands. Phase 0 only: Health works. Everything else is a placeholder until its phase.","name":"Organizational Knowledge Platform","schema":"https://schema.getpostman.com/json/collection/v2.1.0/collection.json"},"item":[{"description":"Phase 0 — the only working endpoint so far.","item":[{"event":[{"listen":"test","script":{"exec":["pm.test('Status is 200', function () {","    pm.response.to.have.status(200);","});","","pm.test('Body status is ok', function () {","    var json = pm.response.json();","    pm.expect(json.status).to.eql('ok');","});"],"type":"text/javascript"}}],"name":"GET Health","request":{"method":"GET","url":"{{base_url}}/api/health"},"response":[]}],"name":"Health"},{"description":"Phase 1 (Access) — username-only login, no email. Placeholder until Phase 1.","item":[{"name":"POST Login (Phase 1 — to be implemented)","request":{"body":{"mode":"raw","options":{"raw":{"language":"json"}},"raw":"{\n  \"username\": \"1001\",\n  \"password\": \"change-me\"\n}"},"method":"POST","url":"{{base_url}}/api/auth/login"},"response":[]}],"name":"Auth"},{"description":"Phase 2 (Content) — notes, versions, templates. Placeholder until Phase 2.","item":[{"name":"GET Notes (Phase 2 — to be implemented)","request":{"method":"GET","url":"{{base_url}}/api/notes"},"response":[]}],"name":"Notes"},{"description":"Phase 2 (Content) — file upload, states, archive. Placeholder until Phase 2.","item":[{"name":"GET Files (Phase 2 — to be implemented)","request":{"method":"GET","url":"{{base_url}}/api/files"},"response":[]}],"name":"Files"},{"description":"Phase 4 (Discovery) — unified search, knowledge graph. Placeholder until Phase 4.","item":[{"name":"GET Search (Phase 4 — to be implemented)","request":{"method":"GET","url":"{{base_url}}/api/search?q="},"response":[]}],"name":"Search"},{"description":"Phase 3 (Workflow) — document lifecycle, reviewer pool, handover, My Tasks. Placeholder until Phase 3.","item":[{"name":"GET My Tasks (Phase 3 — to be implemented)","request":{"method":"GET","url":"{{base_url}}/api/my-tasks"},"response":[]}],"name":"Workflow"},{"description":"Phase 5 (Platform) — audit, notifications, overview, settings, backup. Placeholder until Phase 5.","item":[{"name":"GET Overview (Phase 5 — to be implemented)","request":{"method":"GET","url":"{{base_url}}/api/overview"},"response":[]}],"name":"Platform"}],"variable":[{"key":"base_url","value":"http://localhost:8000"},{"key":"token","value":""}]}
+{
+  "auth": {
+    "bearer": [
+      {
+        "key": "token",
+        "type": "string",
+        "value": "{{token}}"
+      }
+    ],
+    "type": "bearer"
+  },
+  "info": {
+    "description": "API collection for the Organizational Knowledge Platform (Simplified Requirements). Auth is username-only — there is no email anywhere in this system.\n\nRun the Health request first, then the Auth folder in order. The Auth requests depend on a FRESHLY SEEDED database (usernames 2001/2002 must not exist yet):\n  DB_CONNECTION=sqlite DB_DATABASE=/tmp/okp-phase1.sqlite php artisan migrate:fresh --seed\n  php artisan serve  (in another terminal)\n  newman run docs/api/postman/Organizational-Knowledge-Platform.postman_collection.json -e docs/api/postman/Local.postman_environment.json\n\nPhase 1 (Access) is implemented: login, lockout, sessions, temporary passwords, forced change, provisioning, departments, offline reset flow. Other folders hold one placeholder request each until their phase lands.",
+    "name": "Organizational Knowledge Platform",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "description": "Phase 0 — the only working endpoint so far.",
+      "item": [
+        {
+          "name": "GET Health",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/api/health",
+            "response": []
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status is 200', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "pm.test('Body status is ok', function () {",
+                  "    var json = pm.response.json();",
+                  "    pm.expect(json.status).to.eql('ok');",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ]
+        }
+      ],
+      "name": "Health"
+    },
+    {
+      "description": "Phase 1 (Access) — username-only login, no email. Run in order on a freshly seeded database.",
+      "item": [
+        {
+          "name": "POST Login - admin",
+          "request": {
+            "method": "POST",
+            "url": "{{base_url}}/api/auth/login",
+            "response": [],
+            "body": {
+              "mode": "raw",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              },
+              "raw": "{\n  \"username\": \"admin\",\n  \"password\": \"ChangeMe1\"\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status is 200', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test('Returns token and admin user who must change password', function () {",
+                  "    var json = pm.response.json();",
+                  "    pm.expect(json.token).to.be.a('string').and.not.empty;",
+                  "    pm.expect(json.user.username).to.eql('admin');",
+                  "    pm.expect(json.user.role).to.eql('system_administrator');",
+                  "    pm.expect(json.user.must_change_password).to.eql(true);",
+                  "    pm.environment.set('admin_token', json.token);",
+                  "    pm.environment.set('token', json.token);",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ]
+        },
+        {
+          "name": "GET Me - admin",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/api/auth/me",
+            "response": [],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "type": "string",
+                  "value": "{{admin_token}}"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status is 200', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test('Me returns the admin user', function () {",
+                  "    pm.expect(pm.response.json().username).to.eql('admin');",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ]
+        },
+        {
+          "name": "GET Me - no token",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/api/auth/me",
+            "response": [],
+            "auth": {
+              "type": "noauth",
+              "noauth": {}
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status is 401 without a token', function () {",
+                  "    pm.response.to.have.status(401);",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ]
+        },
+        {
+          "name": "POST Login - wrong password",
+          "request": {
+            "method": "POST",
+            "url": "{{base_url}}/api/auth/login",
+            "response": [],
+            "body": {
+              "mode": "raw",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              },
+              "raw": "{\n  \"username\": \"admin\",\n  \"password\": \"wrong-password\"\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status is 401', function () {",
+                  "    pm.response.to.have.status(401);",
+                  "});",
+                  "pm.test('Generic error, never says which field was wrong', function () {",
+                  "    pm.expect(pm.response.json().code).to.eql('invalid_credentials');",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ]
+        },
+        {
+          "name": "POST Create account 2001",
+          "request": {
+            "method": "POST",
+            "url": "{{base_url}}/api/auth/accounts",
+            "response": [],
+            "body": {
+              "mode": "raw",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              },
+              "raw": "{\n  \"username\": \"2001\",\n  \"full_name\": \"موظف جديد\",\n  \"phone\": \"0500000009\",\n  \"role\": \"contributor\",\n  \"capabilities\": [\n    \"manage_projects\"\n  ],\n  \"department_id\": 2,\n  \"clearance\": \"internal\"\n}"
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "type": "string",
+                  "value": "{{admin_token}}"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status is 201', function () {",
+                  "    pm.response.to.have.status(201);",
+                  "});",
+                  "pm.test('Returns the one-time temporary password once', function () {",
+                  "    var json = pm.response.json();",
+                  "    pm.expect(json.temporary_password).to.be.a('string').and.not.empty;",
+                  "    pm.expect(json.user.username).to.eql('2001');",
+                  "    pm.expect(json.user.capabilities).to.eql(['manage_projects']);",
+                  "    pm.environment.set('user_temp_password', json.temporary_password);",
+                  "    pm.environment.set('new_user_id', json.user.id);",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ]
+        },
+        {
+          "name": "POST Login - new user with temp password",
+          "request": {
+            "method": "POST",
+            "url": "{{base_url}}/api/auth/login",
+            "response": [],
+            "body": {
+              "mode": "raw",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              },
+              "raw": "{\n  \"username\": \"2001\",\n  \"password\": \"{{user_temp_password}}\"\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status is 200', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test('New user must change the temporary password', function () {",
+                  "    var json = pm.response.json();",
+                  "    pm.expect(json.user.must_change_password).to.eql(true);",
+                  "    pm.environment.set('user_token', json.token);",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ]
+        },
+        {
+          "name": "POST Change password - too short is rejected",
+          "request": {
+            "method": "POST",
+            "url": "{{base_url}}/api/auth/change-password",
+            "response": [],
+            "body": {
+              "mode": "raw",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              },
+              "raw": "{\n  \"current_password\": \"{{user_temp_password}}\",\n  \"new_password\": \"short\"\n}"
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "type": "string",
+                  "value": "{{user_token}}"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status is 422 for a password under 8 characters', function () {",
+                  "    pm.response.to.have.status(422);",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ]
+        },
+        {
+          "name": "POST Change password - success",
+          "request": {
+            "method": "POST",
+            "url": "{{base_url}}/api/auth/change-password",
+            "response": [],
+            "body": {
+              "mode": "raw",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              },
+              "raw": "{\n  \"current_password\": \"{{user_temp_password}}\",\n  \"new_password\": \"Newpass123\"\n}"
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "type": "string",
+                  "value": "{{user_token}}"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status is 204', function () {",
+                  "    pm.response.to.have.status(204);",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ]
+        },
+        {
+          "name": "POST Login - new user with new password",
+          "request": {
+            "method": "POST",
+            "url": "{{base_url}}/api/auth/login",
+            "response": [],
+            "body": {
+              "mode": "raw",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              },
+              "raw": "{\n  \"username\": \"2001\",\n  \"password\": \"Newpass123\"\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status is 200', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test('Must-change flag is cleared after the change', function () {",
+                  "    var json = pm.response.json();",
+                  "    pm.expect(json.user.must_change_password).to.eql(false);",
+                  "    pm.environment.set('user_token', json.token);",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ]
+        },
+        {
+          "name": "POST Create account 2002 (lockout test user)",
+          "request": {
+            "method": "POST",
+            "url": "{{base_url}}/api/auth/accounts",
+            "response": [],
+            "body": {
+              "mode": "raw",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              },
+              "raw": "{\n  \"username\": \"2002\",\n  \"full_name\": \"موظف اختبار القفل\",\n  \"phone\": \"0500000010\",\n  \"role\": \"viewer\",\n  \"department_id\": 2,\n  \"clearance\": \"public\"\n}"
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "type": "string",
+                  "value": "{{admin_token}}"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status is 201', function () {",
+                  "    pm.response.to.have.status(201);",
+                  "});",
+                  "pm.test('Save the lockout test user temp password', function () {",
+                  "    pm.environment.set('lockout_temp_password', pm.response.json().temporary_password);",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ]
+        },
+        {
+          "name": "POST Login - wrong password attempt 1 of 5",
+          "request": {
+            "method": "POST",
+            "url": "{{base_url}}/api/auth/login",
+            "response": [],
+            "body": {
+              "mode": "raw",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              },
+              "raw": "{\n  \"username\": \"2002\",\n  \"password\": \"wrong-password\"\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status is 401 (failed attempt 1 of 5)', function () {",
+                  "    pm.response.to.have.status(401);",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ]
+        },
+        {
+          "name": "POST Login - wrong password attempt 2 of 5",
+          "request": {
+            "method": "POST",
+            "url": "{{base_url}}/api/auth/login",
+            "response": [],
+            "body": {
+              "mode": "raw",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              },
+              "raw": "{\n  \"username\": \"2002\",\n  \"password\": \"wrong-password\"\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status is 401 (failed attempt 2 of 5)', function () {",
+                  "    pm.response.to.have.status(401);",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ]
+        },
+        {
+          "name": "POST Login - wrong password attempt 3 of 5",
+          "request": {
+            "method": "POST",
+            "url": "{{base_url}}/api/auth/login",
+            "response": [],
+            "body": {
+              "mode": "raw",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              },
+              "raw": "{\n  \"username\": \"2002\",\n  \"password\": \"wrong-password\"\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status is 401 (failed attempt 3 of 5)', function () {",
+                  "    pm.response.to.have.status(401);",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ]
+        },
+        {
+          "name": "POST Login - wrong password attempt 4 of 5",
+          "request": {
+            "method": "POST",
+            "url": "{{base_url}}/api/auth/login",
+            "response": [],
+            "body": {
+              "mode": "raw",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              },
+              "raw": "{\n  \"username\": \"2002\",\n  \"password\": \"wrong-password\"\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status is 401 (failed attempt 4 of 5)', function () {",
+                  "    pm.response.to.have.status(401);",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ]
+        },
+        {
+          "name": "POST Login - wrong password attempt 5 of 5",
+          "request": {
+            "method": "POST",
+            "url": "{{base_url}}/api/auth/login",
+            "response": [],
+            "body": {
+              "mode": "raw",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              },
+              "raw": "{\n  \"username\": \"2002\",\n  \"password\": \"wrong-password\"\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status is 401 (failed attempt 5 of 5)', function () {",
+                  "    pm.response.to.have.status(401);",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ]
+        },
+        {
+          "name": "POST Login - locked account (correct password still refused)",
+          "request": {
+            "method": "POST",
+            "url": "{{base_url}}/api/auth/login",
+            "response": [],
+            "body": {
+              "mode": "raw",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              },
+              "raw": "{\n  \"username\": \"2002\",\n  \"password\": \"{{lockout_temp_password}}\"\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status is 423 while locked', function () {",
+                  "    pm.response.to.have.status(423);",
+                  "});",
+                  "pm.test('Response carries the lock expiry', function () {",
+                  "    var json = pm.response.json();",
+                  "    pm.expect(json.code).to.eql('account_locked');",
+                  "    pm.expect(json.locked_until).to.be.a('string');",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ]
+        },
+        {
+          "name": "POST Submit reset request - correct data",
+          "request": {
+            "method": "POST",
+            "url": "{{base_url}}/api/auth/reset-requests",
+            "response": [],
+            "body": {
+              "mode": "raw",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              },
+              "raw": "{\n  \"username\": \"1002\",\n  \"full_name\": \"مساهم تجريبي\",\n  \"phone\": \"0500000002\"\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status is 202', function () {",
+                  "    pm.response.to.have.status(202);",
+                  "});",
+                  "pm.test('Generic message, nothing leaks', function () {",
+                  "    pm.expect(pm.response.json().code).to.eql('reset_request_received');",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ]
+        },
+        {
+          "name": "POST Submit reset request - wrong phone",
+          "request": {
+            "method": "POST",
+            "url": "{{base_url}}/api/auth/reset-requests",
+            "response": [],
+            "body": {
+              "mode": "raw",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              },
+              "raw": "{\n  \"username\": \"1002\",\n  \"full_name\": \"مساهم تجريبي\",\n  \"phone\": \"0500000000\"\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status is still 202 - same answer as a matching request', function () {",
+                  "    pm.response.to.have.status(202);",
+                  "});",
+                  "pm.test('Same generic message as the matching request', function () {",
+                  "    pm.expect(pm.response.json().code).to.eql('reset_request_received');",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ]
+        },
+        {
+          "name": "GET List pending reset requests - admin",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/api/auth/reset-requests",
+            "response": [],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "type": "string",
+                  "value": "{{admin_token}}"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status is 200', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test('The matching request for 1002 is pending', function () {",
+                  "    var data = pm.response.json().data;",
+                  "    var found = data.find(function (r) { return r.username === '1002'; });",
+                  "    pm.expect(found).to.not.be.undefined;",
+                  "    pm.expect(found.status).to.eql('pending');",
+                  "    pm.environment.set('reset_request_id', found.id);",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ]
+        },
+        {
+          "name": "GET List pending reset requests - non-admin is forbidden",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/api/auth/reset-requests",
+            "response": [],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "type": "string",
+                  "value": "{{user_token}}"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status is 403 for a non-admin', function () {",
+                  "    pm.response.to.have.status(403);",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ]
+        },
+        {
+          "name": "POST Approve reset request",
+          "request": {
+            "method": "POST",
+            "url": "{{base_url}}/api/auth/reset-requests/{{reset_request_id}}/approve",
+            "response": [],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "type": "string",
+                  "value": "{{admin_token}}"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status is 200', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test('Approving issues a one-time temporary password', function () {",
+                  "    var json = pm.response.json();",
+                  "    pm.expect(json.temporary_password).to.be.a('string').and.not.empty;",
+                  "    pm.environment.set('approved_temp_password', json.temporary_password);",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ]
+        },
+        {
+          "name": "POST Login - 1002 with approved temp password",
+          "request": {
+            "method": "POST",
+            "url": "{{base_url}}/api/auth/login",
+            "response": [],
+            "body": {
+              "mode": "raw",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              },
+              "raw": "{\n  \"username\": \"1002\",\n  \"password\": \"{{approved_temp_password}}\"\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status is 200', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ]
+        },
+        {
+          "name": "POST Create account - non-admin is forbidden",
+          "request": {
+            "method": "POST",
+            "url": "{{base_url}}/api/auth/accounts",
+            "response": [],
+            "body": {
+              "mode": "raw",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              },
+              "raw": "{\n  \"username\": \"2003\",\n  \"full_name\": \"x\",\n  \"phone\": \"0500\",\n  \"role\": \"viewer\",\n  \"department_id\": 2,\n  \"clearance\": \"public\"\n}"
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "type": "string",
+                  "value": "{{user_token}}"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status is 403 for a contributor', function () {",
+                  "    pm.response.to.have.status(403);",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ]
+        },
+        {
+          "name": "GET Departments tree",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/api/departments",
+            "response": [],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "type": "string",
+                  "value": "{{admin_token}}"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status is 200', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test('Tree has the root with its sub-department', function () {",
+                  "    var data = pm.response.json().data;",
+                  "    pm.expect(data[0].name).to.eql('الإدارة العامة');",
+                  "    pm.expect(data[0].children[0].name).to.eql('الشؤون الإدارية');",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ]
+        },
+        {
+          "name": "POST Logout - admin",
+          "request": {
+            "method": "POST",
+            "url": "{{base_url}}/api/auth/logout",
+            "response": [],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "type": "string",
+                  "value": "{{admin_token}}"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status is 204', function () {",
+                  "    pm.response.to.have.status(204);",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ]
+        },
+        {
+          "name": "GET Me - after logout the token is dead",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/api/auth/me",
+            "response": [],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "type": "string",
+                  "value": "{{admin_token}}"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status is 401 after logout', function () {",
+                  "    pm.response.to.have.status(401);",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ]
+        }
+      ],
+      "name": "Auth"
+    },
+    {
+      "description": "Placeholder until its phase.",
+      "item": [
+        {
+          "name": "GET Notes (Phase 2 — to be implemented)",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/api/notes",
+            "response": []
+          }
+        }
+      ],
+      "name": "Notes"
+    },
+    {
+      "description": "Placeholder until its phase.",
+      "item": [
+        {
+          "name": "GET Files (Phase 2 — to be implemented)",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/api/files",
+            "response": []
+          }
+        }
+      ],
+      "name": "Files"
+    },
+    {
+      "description": "Placeholder until its phase.",
+      "item": [
+        {
+          "name": "GET Search (Phase 4 — to be implemented)",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/api/search?q=",
+            "response": []
+          }
+        }
+      ],
+      "name": "Search"
+    },
+    {
+      "description": "Placeholder until its phase.",
+      "item": [
+        {
+          "name": "GET My Tasks (Phase 3 — to be implemented)",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/api/my-tasks",
+            "response": []
+          }
+        }
+      ],
+      "name": "Workflow"
+    },
+    {
+      "description": "Placeholder until its phase.",
+      "item": [
+        {
+          "name": "GET Overview (Phase 5 — to be implemented)",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/api/overview",
+            "response": []
+          }
+        }
+      ],
+      "name": "Platform"
+    }
+  ],
+  "variable": [
+    {
+      "key": "base_url",
+      "value": "http://localhost:8000"
+    },
+    {
+      "key": "token",
+      "value": ""
+    }
+  ]
+}
