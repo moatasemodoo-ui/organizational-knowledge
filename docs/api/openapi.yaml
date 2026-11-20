@@ -1,13 +1,14 @@
 # OpenAPI contract — Organizational Knowledge Platform
 # Phase 1 (Module 1 — Authentication & Authorization), Phase 2
-# (Module 2 — Notes, Module 3 — Files) and Phase 3 (Module 6 —
-# Documents + reviewer pool, Module 5 — Handover) are IMPLEMENTED.
+# (Module 2 — Notes, Module 3 — Files), Phase 3 (Module 6 —
+# Documents + reviewer pool, Module 5 — Handover) and Phase 4
+# (Module 4 — Search, Module 8 — Knowledge Graph) are IMPLEMENTED.
 # Follows the Simplified Requirements: username-only authentication, NO email anywhere.
 # Later modules are added here slice by slice, in ROADMAP order.
 openapi: 3.1.0
 info:
   title: Organizational Knowledge Platform API
-  version: 0.5.0
+  version: 0.6.0
   description: >
     Single-organization REST API. All endpoints require authentication
     unless marked otherwise. Authorization (base role / capability +
@@ -34,6 +35,10 @@ tags:
     description: DL-07 My Tasks + Module 9 notifications (in-system only)
   - name: Handover
     description: Module 5 — Handover as ownership transfer
+  - name: Search
+    description: Module 4 — Unified authorized search (Meilisearch + Tika, PostgreSQL fallback)
+  - name: Graph
+    description: Module 8 — Knowledge graph built on demand (authorized nodes only, max 100)
 paths:
   /auth/login:
     post:
@@ -626,7 +631,7 @@ paths:
         "403": { description: Not allowed }
   /files/{file}:
     get:
-      summary: Show one file's details
+      summary: "Show one file's details (Phase 4 adds extraction_status — pending|done|no_text|failed|unsupported — and extraction_note: the message key file_scanned_no_text when the file has no searchable text layer, i.e. a scanned image; null otherwise)" 
       security: [{ bearerAuth: [] }]
       parameters: [{ name: file, in: path, required: true, schema: { type: integer } }]
       responses:
@@ -826,6 +831,44 @@ paths:
       security: [{ bearerAuth: [] }]
       responses:
         "200": { description: Done (unread_count 0) }
+  /search:
+    get:
+      tags: [Search]
+      summary: "Unified search over notes (saved versions only), files (Available/Archived, incl. Tika-extracted inner text) and documents (Approved/Archived). AUTHORIZATION IS APPLIED TO EVERY QUERY server-side (caller's department scope + clearance rank in the Meilisearch filter; the PostgreSQL fallback applies the same filter in SQL and answers degraded=true). An unauthorized item never appears — no title, no snippet, no count. Empty q returns an empty result set."
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - { name: q, in: query, required: true, schema: { type: string }, description: Search words (Arabic-aware, typo-tolerant) }
+        - { name: type, in: query, schema: { type: string, enum: [note, file, document] } }
+        - { name: department_id, in: query, schema: { type: integer } }
+        - { name: project_id, in: query, schema: { type: integer } }
+        - { name: tag, in: query, schema: { type: string } }
+        - { name: author_id, in: query, schema: { type: integer } }
+        - { name: from, in: query, schema: { type: string, format: date }, description: Updated on/after }
+        - { name: to, in: query, schema: { type: string, format: date }, description: Updated on/before }
+        - { name: page, in: query, schema: { type: integer, minimum: 1 } }
+      responses:
+        "200":
+          description: "data (SearchResultItem[]), total (authorized hits only), page, per_page, degraded"
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/SearchResponse' }
+        "403": { description: Not allowed }
+  /graph:
+    get:
+      tags: [Graph]
+      summary: "Knowledge graph around one focus item, built on demand from note [[links]], document→note, shared project and shared tag edges (BFS, depth 1 default, max 2). EVERY node passes the central can() read check for the caller — unauthorized neighbours are dropped with their edges. Hard cap 100 nodes; truncated=true when the cap stopped the walk."
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - { name: focus_type, in: query, required: true, schema: { type: string, enum: [note, file, document] } }
+        - { name: focus_id, in: query, required: true, schema: { type: integer } }
+        - { name: depth, in: query, schema: { type: integer, enum: [1, 2] } }
+      responses:
+        "200":
+          description: "data { nodes, edges, truncated }"
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/GraphResponse' }
+        "404": { description: Focus not available (generic — missing OR unauthorized) }
   /handovers/directory:
     get:
       tags: [Handover]
@@ -923,6 +966,56 @@ components:
         children:
           type: array
           items: { $ref: '#/components/schemas/Department' }
+    SearchResultItem:
+      type: object
+      required: [type, id, title, snippet, department_id, project_id, author_id, confidentiality_level, updated_at, extraction_note]
+      properties:
+        type: { type: string, enum: [note, file, document] }
+        id: { type: integer }
+        title: { type: string }
+        snippet: { type: string, description: "Highlighted excerpt; matched words are wrapped in <em> (plain excerpt without markup in degraded fallback mode)" }
+        department_id: { type: integer }
+        project_id: { type: integer, nullable: true }
+        author_id: { type: integer }
+        confidentiality_level: { type: string, enum: [public, internal, confidential] }
+        updated_at: { type: string, format: date-time, nullable: true }
+        extraction_note: { type: string, nullable: true, description: "file_scanned_no_text for files whose inner text cannot be searched (scanned images); null otherwise" }
+    SearchResponse:
+      type: object
+      required: [data, total, page, per_page, degraded]
+      properties:
+        data:
+          type: array
+          items: { $ref: '#/components/schemas/SearchResultItem' }
+        total: { type: integer, description: Authorized hits only — unauthorized items are never counted }
+        page: { type: integer }
+        per_page: { type: integer }
+        degraded: { type: boolean, description: "true when Meilisearch was unreachable and PostgreSQL answered (basic search notice)" }
+    GraphNode:
+      type: object
+      required: [id, type, title]
+      properties:
+        id: { type: string, description: 'Composite id — "note:3", "file:5" or "document:2"' }
+        type: { type: string, enum: [note, file, document] }
+        title: { type: string }
+    GraphEdge:
+      type: object
+      required: [source, target, kind]
+      properties:
+        source: { type: string }
+        target: { type: string }
+        kind: { type: string, enum: [link, document_of, project, tag] }
+    GraphResponse:
+      type: object
+      required: [nodes, edges, truncated]
+      properties:
+        nodes:
+          type: array
+          items: { $ref: '#/components/schemas/GraphNode' }
+        edges:
+          type: array
+          items: { $ref: '#/components/schemas/GraphEdge' }
+        truncated: { type: boolean, description: true when the 100-node cap stopped the walk }
     ResetRequest:
       type: object
       required: [id, username, full_name, phone, status, created_at]

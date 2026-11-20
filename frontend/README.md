@@ -4,6 +4,8 @@ The web frontend of the Organizational Knowledge Platform, built on the
 [TailAdmin](https://tailadmin.com/) free React template **v2.5.1**
 (React 19 + TypeScript + Tailwind CSS v4 + Vite).
 
+> **Phase 4 — Discovery (Modules 4 + 8) is done (2026-11-20).** The header search box now works on every page (submit → `/search?q=…`). The Search page is real: type chips, department/project/tag/date filters, results with safely-rendered highlighted snippets, confidentiality chips, the scanned-file note, a degraded-mode notice when the API answers `degraded: true`, empty-state guidance, and pagination. The Knowledge Graph page (`/graph`, vis-network) renders the authorized neighbourhood of a focus item — linked from every search result and from the note/document pages ("عرض في الخريطة") — with depth 1/2, click-to-refocus, colour by type, and the 100-node cap notice. API client: `src/services/discovery.ts`, hooks: `src/hooks/use-discovery.ts`, strings under the `search` and `graph` namespaces in both message files. (The author filter exists in the API; the page has no author picker because regular users have no user directory to pick from.)
+>
 > **Phase 3 — Workflow (Modules 6 + 5) is done (2026-11-20).** Documents list (state colour chips: grey draft, orange in review, green approved, blue archived) + document detail (server-computed plain-language status banner, version lineage v1/v2, TipTap content — editable only for my drafts — and the state/role actions: submit, claim, approve, reject with a required reason, return-to-queue, new version, archive), the Review queue page, a real My Tasks page (review queue with waiting days / handovers received / my rejected documents with reasons), the Handover page (Admin / Knowledge Manager: departing picker, suggested successors first, "apply to all" + per-item recipient, live green/red preview from the dry-run endpoint, execute with a results summary), and the one-button "تحويل إلى وثيقة رسمية" on the Notes list (explainer confirm dialog; on success it opens the new document). API client: `src/services/workflow.ts`, hooks: `src/hooks/use-workflow.ts`, strings under the `workflow` namespace in both message files.
 >
 > **Phase 2 — Content (Modules 2 + 3) is done (2026-11-20).** Notes list + TipTap editor (Arabic labelled toolbar, 100-step undo, smart autosave with a status indicator, rule-based format assistant, version history with restore/compare, export), Templates page (suggest for everyone; manage for Admin / Knowledge Manager), and the Files page (folder tree, drag-drop + whole-folder upload with per-file progress and a same-name conflict dialog, state badges, trash view, preview). Frontend unit tests: `npm test` (vitest, 20 tests — the format-assistant rules and the template-structure conversion).
@@ -36,7 +38,7 @@ Requires Node.js 20+ and npm.
 
 ## Pages
 
-Phases 1–3 pages are real; Search / Overview / Settings are still placeholders in `src/pages/app/` (plain Arabic text explaining what will live there):
+Phases 1–4 pages are real; Overview / Settings are still placeholders in `src/pages/app/` (plain Arabic text explaining what will live there):
 
 | Route | Arabic label | What lives here |
 | --- | --- | --- |
@@ -49,7 +51,8 @@ Phases 1–3 pages are real; Search / Overview / Settings are still placeholders
 | `/notes/:id` | محرر الملاحظة | TipTap editor: Arabic labelled toolbar, undo/redo (100 steps), link-to-note / web-link / table / image dialogs, paste-from-Word cleaned, smart autosave (instant local save, sync after 10 s pause / every 30 s / on blur) with status indicator, format-assistant panel (15 rules, one-click تطبيق), save-version, version history (restore + compare), export PDF / text file |
 | `/files` | الملفات (Files) | Real: folder tree (view-only — stated on the page), drag-drop + whole-folder upload with per-file progress, same-name conflict dialog (replace / keep both / cancel), state badges, 7 categories, whole-folder archive (Admin / KM), trash view (restore / delete for good), preview for images/PDF/text |
 | `/admin/templates` | القوالب | Everyone: template list + suggest-a-template form. Admin / Knowledge Manager: create/edit template definitions (fields + structure text), retire, suggestions list |
-| `/search` | البحث (Search) | Placeholder |
+| `/search` | البحث (Search) | Real: unified authorized search — query box (also fed by the header search box on every page), type chips, department / project / tag / date filters, highlighted snippets (rendered safely, never raw HTML), confidentiality chip, scanned-file note, degraded-mode notice, empty-state guidance, pagination, "view in knowledge map" per result |
+| `/graph` | خريطة المعرفة (Knowledge Graph) | Real: vis-network graph around a focus item (from search results or the note/document pages), colour by type, depth 1/2 toggle, click a node to refocus, truncated notice at the 100-node cap |
 | `/documents` | المستندات (Documents) | Real: official documents with state colour chips and filters (status, department, mine, search) |
 | `/documents/:id` | المستند (Document) | Status banner (plain language from the server), version lineage, TipTap content (editable only while my draft), lifecycle actions per state + role (submit / claim / approve / reject with reason / return to queue / new version / archive) |
 | `/review` | المراجعة (Review) | Real: the shared department review queue for eligible reviewers — claim button, waiting days, claimed-by-me section via the document page |

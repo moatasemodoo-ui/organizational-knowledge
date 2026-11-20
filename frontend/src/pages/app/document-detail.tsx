@@ -59,6 +59,7 @@ export default function DocumentDetailPage() {
 
 function Detail({ doc }: { doc: DocumentDetail }) {
   const t = useTranslations("workflow");
+  const tGraph = useTranslations("graph");
   const { user } = useAuth();
   const navigate = useNavigate();
 
@@ -106,9 +107,17 @@ function Detail({ doc }: { doc: DocumentDetail }) {
 
   return (
     <div className="mx-auto max-w-3xl p-4 md:p-6">
-      <Link to="/documents" className="text-sm text-brand-600 hover:underline">
-        ← {t("detail.backToList")}
-      </Link>
+      <div className="flex items-center justify-between gap-3">
+        <Link to="/documents" className="text-sm text-brand-600 hover:underline">
+          ← {t("detail.backToList")}
+        </Link>
+        <Link
+          to={`/graph?type=document&id=${doc.id}`}
+          className="text-sm text-brand-600 hover:underline"
+        >
+          {tGraph("title")}
+        </Link>
+      </div>
 
       <div className="mt-3 flex flex-wrap items-start gap-3">
         <div className="min-w-0 flex-1">

@@ -41,7 +41,7 @@ class RunTestsCommand extends Command
         // here lets phpunit.xml be the only source for the test run.
         // (Symfony Process: a `false` value removes the variable.)
         $env = [];
-        foreach (['APP_ENV', 'APP_KEY', 'BCRYPT_ROUNDS', 'CACHE_STORE', 'DB_CONNECTION', 'DB_HOST', 'DB_PORT', 'DB_DATABASE', 'DB_USERNAME', 'DB_PASSWORD', 'DB_URL', 'HASH_DRIVER', 'QUEUE_CONNECTION', 'SESSION_DRIVER'] as $key) {
+        foreach (['APP_ENV', 'APP_KEY', 'BCRYPT_ROUNDS', 'CACHE_STORE', 'DB_CONNECTION', 'DB_HOST', 'DB_PORT', 'DB_DATABASE', 'DB_USERNAME', 'DB_PASSWORD', 'DB_URL', 'HASH_DRIVER', 'QUEUE_CONNECTION', 'SESSION_DRIVER', 'FILESYSTEM_DISK', 'MEILISEARCH_URL', 'MEILISEARCH_HOST', 'MEILISEARCH_KEY', 'MEILISEARCH_INDEX', 'TIKA_URL', 'TIKA_HOST'] as $key) {
             $env[$key] = false;
         }
 

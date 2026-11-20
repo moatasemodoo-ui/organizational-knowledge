@@ -336,5 +336,10 @@ class HandoverService
             HandoverTransfer::TYPE_PROJECT => Project::whereKey($entry['item_id'])->update(['owner_id' => $successorId]),
             default => null,
         };
+
+        // Phase 4: the author/owner shown in search follows the item.
+        if (in_array($entry['item_type'], [HandoverTransfer::TYPE_NOTE, HandoverTransfer::TYPE_FILE, HandoverTransfer::TYPE_DOCUMENT], true)) {
+            \App\Jobs\SyncSearchIndexJob::dispatch($entry['item_type'], (int) $entry['item_id']);
+        }
     }
 }

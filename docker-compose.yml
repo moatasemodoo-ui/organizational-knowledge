@@ -37,9 +37,10 @@ services:
       AWS_SECRET_ACCESS_KEY: ${MINIO_ROOT_PASSWORD:-minioadmin_change_me}
       AWS_BUCKET: ${MINIO_BUCKET:-okp-files}
       AWS_USE_PATH_STYLE_ENDPOINT: "true"
-      MEILISEARCH_HOST: http://meilisearch:7700
+      MEILISEARCH_URL: http://meilisearch:7700
       MEILISEARCH_KEY: ${MEILISEARCH_KEY:-}
-      TIKA_HOST: http://tika:9998
+      MEILISEARCH_INDEX: ${MEILISEARCH_INDEX:-content}
+      TIKA_URL: http://tika:8102
       CLAMAV_HOST: clamav
       CLAMAV_PORT: 3310
     volumes:
@@ -84,9 +85,10 @@ services:
       AWS_SECRET_ACCESS_KEY: ${MINIO_ROOT_PASSWORD:-minioadmin_change_me}
       AWS_BUCKET: ${MINIO_BUCKET:-okp-files}
       AWS_USE_PATH_STYLE_ENDPOINT: "true"
-      MEILISEARCH_HOST: http://meilisearch:7700
+      MEILISEARCH_URL: http://meilisearch:7700
       MEILISEARCH_KEY: ${MEILISEARCH_KEY:-}
-      TIKA_HOST: http://tika:9998
+      MEILISEARCH_INDEX: ${MEILISEARCH_INDEX:-content}
+      TIKA_URL: http://tika:8102
       CLAMAV_HOST: clamav
       CLAMAV_PORT: 3310
     volumes:
@@ -177,6 +179,9 @@ services:
     image: apache/tika:latest
     container_name: okp-tika
     restart: unless-stopped
+    # The app expects Tika on 8102 (TIKA_URL); the image's default is
+    # 9998, so the server is started on 8102 explicitly.
+    command: ["-p", "8102"]
     networks:
       - okp
 

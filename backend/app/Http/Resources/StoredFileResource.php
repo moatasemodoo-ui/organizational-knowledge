@@ -25,6 +25,13 @@ class StoredFileResource extends JsonResource
             'extension' => $this->extension,
             'state' => $this->state,
             'preview_class' => $this->preview_class,
+            // Phase 4: Tika extraction state; extraction_note carries
+            // the message key the UI translates for no-text files
+            // ("هذا الملف صورة، لا يمكن البحث داخل نصه").
+            'extraction_status' => $this->extraction_status,
+            'extraction_note' => $this->extraction_status === \App\Models\StoredFile::EXTRACTION_NO_TEXT
+                ? \App\Models\StoredFile::NO_TEXT_MESSAGE_KEY
+                : null,
             'versions_count' => $this->when(isset($this->versions_count), fn () => (int) $this->versions_count),
             'trashed_at' => $this->trashed_at?->toISOString(),
             'archived_at' => $this->archived_at?->toISOString(),

@@ -1365,5 +1365,59 @@
       "markAllRead": "Mark all as read",
       "unread": "Unread"
     }
+  },
+  "search": {
+    "title": "Search",
+    "placeholder": "Search notes, files and documents…",
+    "button": "Search",
+    "guidance": "Type a word or more to search everything you may access: notes, files and official documents. Search always respects your permissions — you only ever see items you are allowed to open.",
+    "noResults": "No matching results. Try different words or widen the filters.",
+    "resultsCount": "results",
+    "degraded": "Basic search only right now — the advanced search engine is temporarily unavailable, so results may be less precise.",
+    "types": {
+      "all": "All",
+      "note": "Note",
+      "file": "File",
+      "document": "Official document"
+    },
+    "filters": {
+      "department": "Department",
+      "allDepartments": "All departments",
+      "project": "Project",
+      "allProjects": "All projects",
+      "tag": "Tag",
+      "tagPlaceholder": "Tag name…",
+      "from": "From date",
+      "to": "To date",
+      "clear": "Clear filters"
+    },
+    "fileScannedNoText": "This file is an image; its inner text cannot be searched",
+    "previous": "Previous",
+    "next": "Next",
+    "page": "Page",
+    "viewOnGraph": "View on the map"
+  },
+  "graph": {
+    "title": "Knowledge map",
+    "subtitle": "Items connected to this one: note links, documents promoted from it, and whatever shares its project or tag.",
+    "focusMissing": "Pick an item from the search results or from its page to see its map.",
+    "truncated": "This map is large: only the first 100 items are shown. Refocus on another item to explore further.",
+    "depth": "Depth",
+    "depth1": "Direct only",
+    "depth2": "Two levels",
+    "open": "Open item",
+    "refocusHint": "Click any item to make it the centre of the map.",
+    "kinds": {
+      "link": "Link",
+      "document_of": "Promoted document",
+      "project": "Same project",
+      "tag": "Same tag"
+    },
+    "types": {
+      "note": "Note",
+      "file": "File",
+      "document": "Official document"
+    },
+    "notAvailable": "This item is not available to you."
   }
 }

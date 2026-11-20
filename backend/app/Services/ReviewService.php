@@ -230,6 +230,13 @@ class ReviewService
             'version_number' => $document->version_number,
         ], $request);
 
+        // Phase 4: an approved document becomes searchable; the
+        // superseded version (now archived) stays searchable too.
+        \App\Jobs\SyncSearchIndexJob::dispatch('document', $document->id);
+        if ($document->supersedes_id !== null) {
+            \App\Jobs\SyncSearchIndexJob::dispatch('document', (int) $document->supersedes_id);
+        }
+
         return $document;
     }
 

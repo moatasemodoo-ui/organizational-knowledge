@@ -178,6 +178,9 @@ class DocumentService
             'reason' => 'manual',
         ], $request);
 
+        // Phase 4: archived documents stay searchable (read-only).
+        \App\Jobs\SyncSearchIndexJob::dispatch('document', $document->id);
+
         return $document;
     }
 

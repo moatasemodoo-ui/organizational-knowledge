@@ -15,6 +15,7 @@ import DepartmentsPage from "@/pages/app/admin/departments";
 import TemplatesPage from "@/pages/app/admin/templates";
 import DocumentDetailPage from "@/pages/app/document-detail";
 import DocumentsPage from "@/pages/app/documents";
+import GraphPage from "@/pages/app/graph";
 import NoteEditorPage, { NoteCreatePage } from "@/pages/app/note-editor";
 import ResetRequestsPage from "@/pages/app/admin/reset-requests";
 import UsersPage from "@/pages/app/admin/users";
@@ -89,6 +90,7 @@ export default function App() {
         <Route path="/admin/templates" element={<TemplatesPage />} />
         <Route path="/files" element={<FilesPage />} />
         <Route path="/search" element={<SearchPage />} />
+        <Route path="/graph" element={<GraphPage />} />
         <Route path="/documents" element={<DocumentsPage />} />
         <Route path="/documents/:id" element={<DocumentDetailPage />} />
         <Route path="/review" element={<ReviewPage />} />

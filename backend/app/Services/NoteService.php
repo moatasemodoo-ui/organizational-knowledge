@@ -123,6 +123,10 @@ class NoteService
             $this->syncTags($note, $data['tags']);
         }
 
+        // Phase 4: title / tags / level / project changes affect the
+        // search index entry (the job re-checks eligibility).
+        \App\Jobs\SyncSearchIndexJob::dispatch('note', $note->id);
+
         return $note;
     }
 
@@ -167,6 +171,10 @@ class NoteService
 
         $this->syncLinks($note, $content);
         $draft?->delete();
+
+        // Phase 4: a saved version is what makes a note searchable
+        // (drafts are never indexed).
+        \App\Jobs\SyncSearchIndexJob::dispatch('note', $note->id);
 
         return $version;
     }

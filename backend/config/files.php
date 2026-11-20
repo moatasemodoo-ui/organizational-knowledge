@@ -42,6 +42,21 @@ return [
         'zip', 'csv', 'rtf', 'mp3', 'mp4', 'wav',
     ],
 
+    /*
+    | Phase 4 — extensions Apache Tika extracts text from when a file
+    | becomes Available: office documents, PDFs and plain-text formats,
+    | plus images (Tika reads an image's embedded text/metadata; a pure
+    | photo or scanned page yields NO text → extraction_status no_text —
+    | OCR is never used, by product decision). Anything else (archives,
+    | audio, video) is extraction_status unsupported and skipped.
+    */
+    'extractable_extensions' => [
+        'pdf',
+        'doc', 'docx', 'xls', 'xlsx', 'ppt', 'pptx',
+        'odt', 'ods', 'odp', 'rtf', 'csv', 'txt', 'md', 'html', 'htm',
+        'png', 'jpg', 'jpeg', 'gif', 'webp',
+    ],
+
     /* Business categories — a fixed list of 7 (Module 3). */
     'categories' => ['report', 'contract', 'guide', 'form', 'image', 'code', 'other'],
 

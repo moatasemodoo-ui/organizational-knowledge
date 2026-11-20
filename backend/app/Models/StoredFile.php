@@ -30,11 +30,25 @@ class StoredFile extends Model
     public const PREVIEW_CLASS_PREVIEW = 'preview';
     public const PREVIEW_CLASS_DOWNLOAD = 'download';
 
+    /** Phase 4 — Apache Tika extraction states (see the migration). */
+    public const EXTRACTION_PENDING = 'pending';
+    public const EXTRACTION_DONE = 'done';
+    public const EXTRACTION_NO_TEXT = 'no_text';
+    public const EXTRACTION_FAILED = 'failed';
+    public const EXTRACTION_UNSUPPORTED = 'unsupported';
+
+    /**
+     * Message key the UI translates when a file has no searchable text
+     * (a scanned image / photo): "هذا الملف صورة، لا يمكن البحث داخل نصه".
+     */
+    public const NO_TEXT_MESSAGE_KEY = 'file_scanned_no_text';
+
     protected $fillable = [
         'original_name', 'stored_name', 'disk', 'folder_path',
         'department_id', 'project_id', 'owner_id', 'confidentiality_level',
         'category', 'size', 'mime_type', 'extension', 'state',
-        'preview_class', 'extracted_text', 'trashed_at', 'archived_at',
+        'preview_class', 'extracted_text', 'extraction_status',
+        'trashed_at', 'archived_at',
     ];
 
     protected function casts(): array

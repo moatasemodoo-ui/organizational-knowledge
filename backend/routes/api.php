@@ -5,6 +5,7 @@ use App\Http\Controllers\Api\AuthController;
 use App\Http\Controllers\Api\DepartmentController;
 use App\Http\Controllers\Api\DocumentController;
 use App\Http\Controllers\Api\FileController;
+use App\Http\Controllers\Api\GraphController;
 use App\Http\Controllers\Api\HandoverController;
 use App\Http\Controllers\Api\HealthController;
 use App\Http\Controllers\Api\MyTasksController;
@@ -12,6 +13,7 @@ use App\Http\Controllers\Api\NoteController;
 use App\Http\Controllers\Api\NotificationController;
 use App\Http\Controllers\Api\ProjectController;
 use App\Http\Controllers\Api\ResetRequestController;
+use App\Http\Controllers\Api\SearchController;
 use App\Http\Controllers\Api\TemplateController;
 use Illuminate\Support\Facades\Route;
 
@@ -111,6 +113,10 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::get('/handovers/{user}/suggest', [HandoverController::class, 'suggest']);
     Route::post('/handovers/preview', [HandoverController::class, 'preview']);
     Route::post('/handovers', [HandoverController::class, 'execute']);
+
+    // Discovery (Module 4 — Search, Module 8 — Knowledge Graph).
+    Route::get('/search', SearchController::class);
+    Route::get('/graph', GraphController::class);
 
     // Files (Module 3).
     Route::get('/files', [FileController::class, 'index']);

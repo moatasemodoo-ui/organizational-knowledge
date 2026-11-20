@@ -1,2647 +1,3010 @@
 {
-  "auth": {
-    "bearer": [
-      {
-        "key": "token",
-        "type": "string",
-        "value": "{{token}}"
-      }
-    ],
-    "type": "bearer"
-  },
-  "info": {
-    "description": "API collection for the Organizational Knowledge Platform (Simplified Requirements). Auth is username-only — there is no email anywhere in this system.\n\nRun the Health request first, then the Auth folder in order. The Auth requests depend on a FRESHLY SEEDED database (usernames 2001/2002 must not exist yet):\n  DB_CONNECTION=sqlite DB_DATABASE=/tmp/okp-phase1.sqlite php artisan migrate:fresh --seed\n  php artisan serve  (in another terminal)\n  newman run docs/api/postman/Organizational-Knowledge-Platform.postman_collection.json -e docs/api/postman/Local.postman_environment.json\n\nPhase 1 (Access) is implemented: login, lockout, sessions, temporary passwords, forced change, provisioning, departments, offline reset flow. Other folders hold one placeholder request each until their phase lands.",
-    "name": "Organizational Knowledge Platform",
-    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
-  },
-  "item": [
-    {
-      "description": "Phase 0 — the only working endpoint so far.",
-      "item": [
-        {
-          "name": "GET Health",
-          "request": {
-            "method": "GET",
-            "url": "{{base_url}}/api/health",
-            "response": []
-          },
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "exec": [
-                  "pm.test('Status is 200', function () {",
-                  "    pm.response.to.have.status(200);",
-                  "});",
-                  "",
-                  "pm.test('Body status is ok', function () {",
-                  "    var json = pm.response.json();",
-                  "    pm.expect(json.status).to.eql('ok');",
-                  "});"
-                ],
-                "type": "text/javascript"
-              }
-            }
-          ]
-        }
-      ],
-      "name": "Health"
-    },
-    {
-      "description": "Phase 1 (Access) — username-only login, no email. Run in order on a freshly seeded database.",
-      "item": [
-        {
-          "name": "POST Login - admin",
-          "request": {
-            "method": "POST",
-            "url": "{{base_url}}/api/auth/login",
-            "response": [],
-            "body": {
-              "mode": "raw",
-              "options": {
-                "raw": {
-                  "language": "json"
-                }
-              },
-              "raw": "{\n  \"username\": \"admin\",\n  \"password\": \"ChangeMe1\"\n}"
-            }
-          },
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "exec": [
-                  "pm.test('Status is 200', function () {",
-                  "    pm.response.to.have.status(200);",
-                  "});",
-                  "pm.test('Returns token and admin user who must change password', function () {",
-                  "    var json = pm.response.json();",
-                  "    pm.expect(json.token).to.be.a('string').and.not.empty;",
-                  "    pm.expect(json.user.username).to.eql('admin');",
-                  "    pm.expect(json.user.role).to.eql('system_administrator');",
-                  "    pm.expect(json.user.must_change_password).to.eql(true);",
-                  "    pm.environment.set('admin_token', json.token);",
-                  "    pm.environment.set('token', json.token);",
-                  "});"
-                ],
-                "type": "text/javascript"
-              }
-            }
-          ]
-        },
-        {
-          "name": "GET Me - admin",
-          "request": {
-            "method": "GET",
-            "url": "{{base_url}}/api/auth/me",
-            "response": [],
-            "auth": {
-              "type": "bearer",
-              "bearer": [
-                {
-                  "key": "token",
-                  "type": "string",
-                  "value": "{{admin_token}}"
-                }
-              ]
-            }
-          },
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "exec": [
-                  "pm.test('Status is 200', function () {",
-                  "    pm.response.to.have.status(200);",
-                  "});",
-                  "pm.test('Me returns the admin user', function () {",
-                  "    pm.expect(pm.response.json().username).to.eql('admin');",
-                  "});"
-                ],
-                "type": "text/javascript"
-              }
-            }
-          ]
-        },
-        {
-          "name": "GET Me - no token",
-          "request": {
-            "method": "GET",
-            "url": "{{base_url}}/api/auth/me",
-            "response": [],
-            "auth": {
-              "type": "noauth",
-              "noauth": {}
-            }
-          },
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "exec": [
-                  "pm.test('Status is 401 without a token', function () {",
-                  "    pm.response.to.have.status(401);",
-                  "});"
-                ],
-                "type": "text/javascript"
-              }
-            }
-          ]
-        },
-        {
-          "name": "POST Login - wrong password",
-          "request": {
-            "method": "POST",
-            "url": "{{base_url}}/api/auth/login",
-            "response": [],
-            "body": {
-              "mode": "raw",
-              "options": {
-                "raw": {
-                  "language": "json"
-                }
-              },
-              "raw": "{\n  \"username\": \"admin\",\n  \"password\": \"wrong-password\"\n}"
-            }
-          },
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "exec": [
-                  "pm.test('Status is 401', function () {",
-                  "    pm.response.to.have.status(401);",
-                  "});",
-                  "pm.test('Generic error, never says which field was wrong', function () {",
-                  "    pm.expect(pm.response.json().code).to.eql('invalid_credentials');",
-                  "});"
-                ],
-                "type": "text/javascript"
-              }
-            }
-          ]
-        },
-        {
-          "name": "POST Create account 2001",
-          "request": {
-            "method": "POST",
-            "url": "{{base_url}}/api/auth/accounts",
-            "response": [],
-            "body": {
-              "mode": "raw",
-              "options": {
-                "raw": {
-                  "language": "json"
-                }
-              },
-              "raw": "{\n  \"username\": \"2001\",\n  \"full_name\": \"موظف جديد\",\n  \"phone\": \"0500000009\",\n  \"role\": \"contributor\",\n  \"capabilities\": [\n    \"manage_projects\"\n  ],\n  \"department_id\": 2,\n  \"clearance\": \"internal\"\n}"
-            },
-            "auth": {
-              "type": "bearer",
-              "bearer": [
-                {
-                  "key": "token",
-                  "type": "string",
-                  "value": "{{admin_token}}"
-                }
-              ]
-            }
-          },
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "exec": [
-                  "pm.test('Status is 201', function () {",
-                  "    pm.response.to.have.status(201);",
-                  "});",
-                  "pm.test('Returns the one-time temporary password once', function () {",
-                  "    var json = pm.response.json();",
-                  "    pm.expect(json.temporary_password).to.be.a('string').and.not.empty;",
-                  "    pm.expect(json.user.username).to.eql('2001');",
-                  "    pm.expect(json.user.capabilities).to.eql(['manage_projects']);",
-                  "    pm.environment.set('user_temp_password', json.temporary_password);",
-                  "    pm.environment.set('new_user_id', json.user.id);",
-                  "});"
-                ],
-                "type": "text/javascript"
-              }
-            }
-          ]
-        },
-        {
-          "name": "POST Login - new user with temp password",
-          "request": {
-            "method": "POST",
-            "url": "{{base_url}}/api/auth/login",
-            "response": [],
-            "body": {
-              "mode": "raw",
-              "options": {
-                "raw": {
-                  "language": "json"
-                }
-              },
-              "raw": "{\n  \"username\": \"2001\",\n  \"password\": \"{{user_temp_password}}\"\n}"
-            }
-          },
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "exec": [
-                  "pm.test('Status is 200', function () {",
-                  "    pm.response.to.have.status(200);",
-                  "});",
-                  "pm.test('New user must change the temporary password', function () {",
-                  "    var json = pm.response.json();",
-                  "    pm.expect(json.user.must_change_password).to.eql(true);",
-                  "    pm.environment.set('user_token', json.token);",
-                  "});"
-                ],
-                "type": "text/javascript"
-              }
-            }
-          ]
-        },
-        {
-          "name": "POST Change password - too short is rejected",
-          "request": {
-            "method": "POST",
-            "url": "{{base_url}}/api/auth/change-password",
-            "response": [],
-            "body": {
-              "mode": "raw",
-              "options": {
-                "raw": {
-                  "language": "json"
-                }
-              },
-              "raw": "{\n  \"current_password\": \"{{user_temp_password}}\",\n  \"new_password\": \"short\"\n}"
-            },
-            "auth": {
-              "type": "bearer",
-              "bearer": [
-                {
-                  "key": "token",
-                  "type": "string",
-                  "value": "{{user_token}}"
-                }
-              ]
-            }
-          },
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "exec": [
-                  "pm.test('Status is 422 for a password under 8 characters', function () {",
-                  "    pm.response.to.have.status(422);",
-                  "});"
-                ],
-                "type": "text/javascript"
-              }
-            }
-          ]
-        },
-        {
-          "name": "POST Change password - success",
-          "request": {
-            "method": "POST",
-            "url": "{{base_url}}/api/auth/change-password",
-            "response": [],
-            "body": {
-              "mode": "raw",
-              "options": {
-                "raw": {
-                  "language": "json"
-                }
-              },
-              "raw": "{\n  \"current_password\": \"{{user_temp_password}}\",\n  \"new_password\": \"Newpass123\"\n}"
-            },
-            "auth": {
-              "type": "bearer",
-              "bearer": [
-                {
-                  "key": "token",
-                  "type": "string",
-                  "value": "{{user_token}}"
-                }
-              ]
-            }
-          },
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "exec": [
-                  "pm.test('Status is 204', function () {",
-                  "    pm.response.to.have.status(204);",
-                  "});"
-                ],
-                "type": "text/javascript"
-              }
-            }
-          ]
-        },
-        {
-          "name": "POST Login - new user with new password",
-          "request": {
-            "method": "POST",
-            "url": "{{base_url}}/api/auth/login",
-            "response": [],
-            "body": {
-              "mode": "raw",
-              "options": {
-                "raw": {
-                  "language": "json"
-                }
-              },
-              "raw": "{\n  \"username\": \"2001\",\n  \"password\": \"Newpass123\"\n}"
-            }
-          },
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "exec": [
-                  "pm.test('Status is 200', function () {",
-                  "    pm.response.to.have.status(200);",
-                  "});",
-                  "pm.test('Must-change flag is cleared after the change', function () {",
-                  "    var json = pm.response.json();",
-                  "    pm.expect(json.user.must_change_password).to.eql(false);",
-                  "    pm.environment.set('user_token', json.token);",
-                  "});"
-                ],
-                "type": "text/javascript"
-              }
-            }
-          ]
-        },
-        {
-          "name": "POST Create account 2002 (lockout test user)",
-          "request": {
-            "method": "POST",
-            "url": "{{base_url}}/api/auth/accounts",
-            "response": [],
-            "body": {
-              "mode": "raw",
-              "options": {
-                "raw": {
-                  "language": "json"
-                }
-              },
-              "raw": "{\n  \"username\": \"2002\",\n  \"full_name\": \"موظف اختبار القفل\",\n  \"phone\": \"0500000010\",\n  \"role\": \"viewer\",\n  \"department_id\": 2,\n  \"clearance\": \"public\"\n}"
-            },
-            "auth": {
-              "type": "bearer",
-              "bearer": [
-                {
-                  "key": "token",
-                  "type": "string",
-                  "value": "{{admin_token}}"
-                }
-              ]
-            }
-          },
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "exec": [
-                  "pm.test('Status is 201', function () {",
-                  "    pm.response.to.have.status(201);",
-                  "});",
-                  "pm.test('Save the lockout test user temp password', function () {",
-                  "    pm.environment.set('lockout_temp_password', pm.response.json().temporary_password);",
-                  "});"
-                ],
-                "type": "text/javascript"
-              }
-            }
-          ]
-        },
-        {
-          "name": "POST Login - wrong password attempt 1 of 5",
-          "request": {
-            "method": "POST",
-            "url": "{{base_url}}/api/auth/login",
-            "response": [],
-            "body": {
-              "mode": "raw",
-              "options": {
-                "raw": {
-                  "language": "json"
-                }
-              },
-              "raw": "{\n  \"username\": \"2002\",\n  \"password\": \"wrong-password\"\n}"
-            }
-          },
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "exec": [
-                  "pm.test('Status is 401 (failed attempt 1 of 5)', function () {",
-                  "    pm.response.to.have.status(401);",
-                  "});"
-                ],
-                "type": "text/javascript"
-              }
-            }
-          ]
-        },
-        {
-          "name": "POST Login - wrong password attempt 2 of 5",
-          "request": {
-            "method": "POST",
-            "url": "{{base_url}}/api/auth/login",
-            "response": [],
-            "body": {
-              "mode": "raw",
-              "options": {
-                "raw": {
-                  "language": "json"
-                }
-              },
-              "raw": "{\n  \"username\": \"2002\",\n  \"password\": \"wrong-password\"\n}"
-            }
-          },
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "exec": [
-                  "pm.test('Status is 401 (failed attempt 2 of 5)', function () {",
-                  "    pm.response.to.have.status(401);",
-                  "});"
-                ],
-                "type": "text/javascript"
-              }
-            }
-          ]
-        },
-        {
-          "name": "POST Login - wrong password attempt 3 of 5",
-          "request": {
-            "method": "POST",
-            "url": "{{base_url}}/api/auth/login",
-            "response": [],
-            "body": {
-              "mode": "raw",
-              "options": {
-                "raw": {
-                  "language": "json"
-                }
-              },
-              "raw": "{\n  \"username\": \"2002\",\n  \"password\": \"wrong-password\"\n}"
-            }
-          },
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "exec": [
-                  "pm.test('Status is 401 (failed attempt 3 of 5)', function () {",
-                  "    pm.response.to.have.status(401);",
-                  "});"
-                ],
-                "type": "text/javascript"
-              }
-            }
-          ]
-        },
-        {
-          "name": "POST Login - wrong password attempt 4 of 5",
-          "request": {
-            "method": "POST",
-            "url": "{{base_url}}/api/auth/login",
-            "response": [],
-            "body": {
-              "mode": "raw",
-              "options": {
-                "raw": {
-                  "language": "json"
-                }
-              },
-              "raw": "{\n  \"username\": \"2002\",\n  \"password\": \"wrong-password\"\n}"
-            }
-          },
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "exec": [
-                  "pm.test('Status is 401 (failed attempt 4 of 5)', function () {",
-                  "    pm.response.to.have.status(401);",
-                  "});"
-                ],
-                "type": "text/javascript"
-              }
-            }
-          ]
-        },
-        {
-          "name": "POST Login - wrong password attempt 5 of 5",
-          "request": {
-            "method": "POST",
-            "url": "{{base_url}}/api/auth/login",
-            "response": [],
-            "body": {
-              "mode": "raw",
-              "options": {
-                "raw": {
-                  "language": "json"
-                }
-              },
-              "raw": "{\n  \"username\": \"2002\",\n  \"password\": \"wrong-password\"\n}"
-            }
-          },
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "exec": [
-                  "pm.test('Status is 401 (failed attempt 5 of 5)', function () {",
-                  "    pm.response.to.have.status(401);",
-                  "});"
-                ],
-                "type": "text/javascript"
-              }
-            }
-          ]
-        },
-        {
-          "name": "POST Login - locked account (correct password still refused)",
-          "request": {
-            "method": "POST",
-            "url": "{{base_url}}/api/auth/login",
-            "response": [],
-            "body": {
-              "mode": "raw",
-              "options": {
-                "raw": {
-                  "language": "json"
-                }
-              },
-              "raw": "{\n  \"username\": \"2002\",\n  \"password\": \"{{lockout_temp_password}}\"\n}"
-            }
-          },
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "exec": [
-                  "pm.test('Status is 423 while locked', function () {",
-                  "    pm.response.to.have.status(423);",
-                  "});",
-                  "pm.test('Response carries the lock expiry', function () {",
-                  "    var json = pm.response.json();",
-                  "    pm.expect(json.code).to.eql('account_locked');",
-                  "    pm.expect(json.locked_until).to.be.a('string');",
-                  "});"
-                ],
-                "type": "text/javascript"
-              }
-            }
-          ]
-        },
-        {
-          "name": "POST Submit reset request - correct data",
-          "request": {
-            "method": "POST",
-            "url": "{{base_url}}/api/auth/reset-requests",
-            "response": [],
-            "body": {
-              "mode": "raw",
-              "options": {
-                "raw": {
-                  "language": "json"
-                }
-              },
-              "raw": "{\n  \"username\": \"1002\",\n  \"full_name\": \"مساهم تجريبي\",\n  \"phone\": \"0500000002\"\n}"
-            }
-          },
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "exec": [
-                  "pm.test('Status is 202', function () {",
-                  "    pm.response.to.have.status(202);",
-                  "});",
-                  "pm.test('Generic message, nothing leaks', function () {",
-                  "    pm.expect(pm.response.json().code).to.eql('reset_request_received');",
-                  "});"
-                ],
-                "type": "text/javascript"
-              }
-            }
-          ]
-        },
-        {
-          "name": "POST Submit reset request - wrong phone",
-          "request": {
-            "method": "POST",
-            "url": "{{base_url}}/api/auth/reset-requests",
-            "response": [],
-            "body": {
-              "mode": "raw",
-              "options": {
-                "raw": {
-                  "language": "json"
-                }
-              },
-              "raw": "{\n  \"username\": \"1002\",\n  \"full_name\": \"مساهم تجريبي\",\n  \"phone\": \"0500000000\"\n}"
-            }
-          },
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "exec": [
-                  "pm.test('Status is still 202 - same answer as a matching request', function () {",
-                  "    pm.response.to.have.status(202);",
-                  "});",
-                  "pm.test('Same generic message as the matching request', function () {",
-                  "    pm.expect(pm.response.json().code).to.eql('reset_request_received');",
-                  "});"
-                ],
-                "type": "text/javascript"
-              }
-            }
-          ]
-        },
-        {
-          "name": "GET List pending reset requests - admin",
-          "request": {
-            "method": "GET",
-            "url": "{{base_url}}/api/auth/reset-requests",
-            "response": [],
-            "auth": {
-              "type": "bearer",
-              "bearer": [
-                {
-                  "key": "token",
-                  "type": "string",
-                  "value": "{{admin_token}}"
-                }
-              ]
-            }
-          },
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "exec": [
-                  "pm.test('Status is 200', function () {",
-                  "    pm.response.to.have.status(200);",
-                  "});",
-                  "pm.test('The matching request for 1002 is pending', function () {",
-                  "    var data = pm.response.json().data;",
-                  "    var found = data.find(function (r) { return r.username === '1002'; });",
-                  "    pm.expect(found).to.not.be.undefined;",
-                  "    pm.expect(found.status).to.eql('pending');",
-                  "    pm.environment.set('reset_request_id', found.id);",
-                  "});"
-                ],
-                "type": "text/javascript"
-              }
-            }
-          ]
-        },
-        {
-          "name": "GET List pending reset requests - non-admin is forbidden",
-          "request": {
-            "method": "GET",
-            "url": "{{base_url}}/api/auth/reset-requests",
-            "response": [],
-            "auth": {
-              "type": "bearer",
-              "bearer": [
-                {
-                  "key": "token",
-                  "type": "string",
-                  "value": "{{user_token}}"
-                }
-              ]
-            }
-          },
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "exec": [
-                  "pm.test('Status is 403 for a non-admin', function () {",
-                  "    pm.response.to.have.status(403);",
-                  "});"
-                ],
-                "type": "text/javascript"
-              }
-            }
-          ]
-        },
-        {
-          "name": "POST Approve reset request",
-          "request": {
-            "method": "POST",
-            "url": "{{base_url}}/api/auth/reset-requests/{{reset_request_id}}/approve",
-            "response": [],
-            "auth": {
-              "type": "bearer",
-              "bearer": [
-                {
-                  "key": "token",
-                  "type": "string",
-                  "value": "{{admin_token}}"
-                }
-              ]
-            }
-          },
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "exec": [
-                  "pm.test('Status is 200', function () {",
-                  "    pm.response.to.have.status(200);",
-                  "});",
-                  "pm.test('Approving issues a one-time temporary password', function () {",
-                  "    var json = pm.response.json();",
-                  "    pm.expect(json.temporary_password).to.be.a('string').and.not.empty;",
-                  "    pm.environment.set('approved_temp_password', json.temporary_password);",
-                  "});"
-                ],
-                "type": "text/javascript"
-              }
-            }
-          ]
-        },
-        {
-          "name": "POST Login - 1002 with approved temp password",
-          "request": {
-            "method": "POST",
-            "url": "{{base_url}}/api/auth/login",
-            "response": [],
-            "body": {
-              "mode": "raw",
-              "options": {
-                "raw": {
-                  "language": "json"
-                }
-              },
-              "raw": "{\n  \"username\": \"1002\",\n  \"password\": \"{{approved_temp_password}}\"\n}"
-            }
-          },
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "exec": [
-                  "pm.test('Status is 200', function () {",
-                  "    pm.response.to.have.status(200);",
-                  "});"
-                ],
-                "type": "text/javascript"
-              }
-            }
-          ]
-        },
-        {
-          "name": "POST Create account - non-admin is forbidden",
-          "request": {
-            "method": "POST",
-            "url": "{{base_url}}/api/auth/accounts",
-            "response": [],
-            "body": {
-              "mode": "raw",
-              "options": {
-                "raw": {
-                  "language": "json"
-                }
-              },
-              "raw": "{\n  \"username\": \"2003\",\n  \"full_name\": \"x\",\n  \"phone\": \"0500\",\n  \"role\": \"viewer\",\n  \"department_id\": 2,\n  \"clearance\": \"public\"\n}"
-            },
-            "auth": {
-              "type": "bearer",
-              "bearer": [
-                {
-                  "key": "token",
-                  "type": "string",
-                  "value": "{{user_token}}"
-                }
-              ]
-            }
-          },
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "exec": [
-                  "pm.test('Status is 403 for a contributor', function () {",
-                  "    pm.response.to.have.status(403);",
-                  "});"
-                ],
-                "type": "text/javascript"
-              }
-            }
-          ]
-        },
-        {
-          "name": "GET Departments tree",
-          "request": {
-            "method": "GET",
-            "url": "{{base_url}}/api/departments",
-            "response": [],
-            "auth": {
-              "type": "bearer",
-              "bearer": [
-                {
-                  "key": "token",
-                  "type": "string",
-                  "value": "{{admin_token}}"
-                }
-              ]
-            }
-          },
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "exec": [
-                  "pm.test('Status is 200', function () {",
-                  "    pm.response.to.have.status(200);",
-                  "});",
-                  "pm.test('Tree has the root with its sub-department', function () {",
-                  "    var data = pm.response.json().data;",
-                  "    pm.expect(data[0].name).to.eql('الإدارة العامة');",
-                  "    pm.expect(data[0].children[0].name).to.eql('الشؤون الإدارية');",
-                  "});"
-                ],
-                "type": "text/javascript"
-              }
-            }
-          ]
-        },
-        {
-          "name": "POST Logout - admin",
-          "request": {
-            "method": "POST",
-            "url": "{{base_url}}/api/auth/logout",
-            "response": [],
-            "auth": {
-              "type": "bearer",
-              "bearer": [
-                {
-                  "key": "token",
-                  "type": "string",
-                  "value": "{{admin_token}}"
-                }
-              ]
-            }
-          },
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "exec": [
-                  "pm.test('Status is 204', function () {",
-                  "    pm.response.to.have.status(204);",
-                  "});"
-                ],
-                "type": "text/javascript"
-              }
-            }
-          ]
-        },
-        {
-          "name": "GET Me - after logout the token is dead",
-          "request": {
-            "method": "GET",
-            "url": "{{base_url}}/api/auth/me",
-            "response": [],
-            "auth": {
-              "type": "bearer",
-              "bearer": [
-                {
-                  "key": "token",
-                  "type": "string",
-                  "value": "{{admin_token}}"
-                }
-              ]
-            }
-          },
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "exec": [
-                  "pm.test('Status is 401 after logout', function () {",
-                  "    pm.response.to.have.status(401);",
-                  "});"
-                ],
-                "type": "text/javascript"
-              }
-            }
-          ]
-        }
-      ],
-      "name": "Auth"
-    },
-    {
-      "name": "Notes",
-      "description": "Module 2 — Notes: templates, drafts (autosave), versions, title conflicts, export. Run after the Auth folder, against a freshly seeded database. Uses the seeded knowledge-manager account 1001 (the Auth folder changes user 1002's password during its reset-flow test, so 1002 cannot be reused here).",
-      "item": [
-        {
-          "name": "POST Login - knowledge manager (1001)",
-          "request": {
-            "method": "POST",
-            "url": "{{base_url}}/api/auth/login",
-            "response": [],
-            "body": {
-              "mode": "raw",
-              "options": {
-                "raw": {
-                  "language": "json"
-                }
-              },
-              "raw": "{\n  \"username\": \"1001\",\n  \"password\": \"ChangeMe1\"\n}"
-            }
-          },
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "exec": [
-                  "pm.test('Status is 200', function () { pm.response.to.have.status(200); });",
-                  "pm.test('Knowledge manager token saved', function () {",
-                  "    var json = pm.response.json();",
-                  "    pm.expect(json.user.role).to.eql('knowledge_manager');",
-                  "    pm.environment.set('contributor_token', json.token);",
-                  "});"
-                ],
-                "type": "text/javascript"
-              }
-            }
-          ]
-        },
-        {
-          "name": "GET Templates - 8 built-in",
-          "request": {
-            "method": "GET",
-            "url": "{{base_url}}/api/templates",
-            "response": [],
-            "auth": {
-              "type": "bearer",
-              "bearer": [
-                {
-                  "key": "token",
-                  "type": "string",
-                  "value": "{{contributor_token}}"
-                }
-              ]
-            }
-          },
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "exec": [
-                  "pm.test('Status is 200', function () { pm.response.to.have.status(200); });",
-                  "pm.test('Eight built-in templates', function () {",
-                  "    var json = pm.response.json();",
-                  "    pm.expect(json.data.length).to.eql(8);",
-                  "    var meeting = json.data.find(function (t) { return t.key === 'meeting-minutes'; });",
-                  "    pm.expect(meeting, 'meeting-minutes template').to.exist;",
-                  "    pm.environment.set('template_id', meeting.id);",
-                  "});"
-                ],
-                "type": "text/javascript"
-              }
-            }
-          ]
-        },
-        {
-          "name": "POST Create note from template",
-          "request": {
-            "method": "POST",
-            "url": "{{base_url}}/api/notes/from-template",
-            "response": [],
-            "auth": {
-              "type": "bearer",
-              "bearer": [
-                {
-                  "key": "token",
-                  "type": "string",
-                  "value": "{{contributor_token}}"
-                }
-              ]
-            },
-            "body": {
-              "mode": "raw",
-              "options": {
-                "raw": {
-                  "language": "json"
-                }
-              },
-              "raw": "{\n  \"template_id\": \"{{template_id}}\",\n  \"title\": \"محضر اجتماع الاثنين\",\n  \"department_id\": 2,\n  \"fields\": {\n    \"attendees\": \"أحمد وسارة\",\n    \"decisions\": \"اعتماد الخطة\"\n  }\n}"
-            }
-          },
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "exec": [
-                  "pm.test('Status is 201', function () { pm.response.to.have.status(201); });",
-                  "pm.test('Placeholders were filled', function () {",
-                  "    var json = pm.response.json();",
-                  "    pm.expect(json.data.plain_text).to.include('أحمد وسارة');",
-                  "    pm.expect(json.data.plain_text).to.include('اعتماد الخطة');",
-                  "    pm.expect(json.data.plain_text).to.not.include('{field:');",
-                  "    pm.environment.set('note_id', json.data.id);",
-                  "});"
-                ],
-                "type": "text/javascript"
-              }
-            }
-          ]
-        },
-        {
-          "name": "PUT Save draft (autosave)",
-          "request": {
-            "method": "PUT",
-            "url": "{{base_url}}/api/notes/{{note_id}}/draft",
-            "response": [],
-            "auth": {
-              "type": "bearer",
-              "bearer": [
-                {
-                  "key": "token",
-                  "type": "string",
-                  "value": "{{contributor_token}}"
-                }
-              ]
-            },
-            "body": {
-              "mode": "raw",
-              "options": {
-                "raw": {
-                  "language": "json"
-                }
-              },
-              "raw": "{\n  \"content\": {\n    \"type\": \"doc\",\n    \"content\": [\n      {\n        \"type\": \"paragraph\",\n        \"content\": [\n          {\n            \"type\": \"text\",\n            \"text\": \"نص المسودة\"\n          }\n        ]\n      }\n    ]\n  }\n}"
-            }
-          },
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "exec": [
-                  "pm.test('Status is 200', function () { pm.response.to.have.status(200); });"
-                ],
-                "type": "text/javascript"
-              }
-            }
-          ]
-        },
-        {
-          "name": "GET Versions - draft created none",
-          "request": {
-            "method": "GET",
-            "url": "{{base_url}}/api/notes/{{note_id}}/versions",
-            "response": [],
-            "auth": {
-              "type": "bearer",
-              "bearer": [
-                {
-                  "key": "token",
-                  "type": "string",
-                  "value": "{{contributor_token}}"
-                }
-              ]
-            }
-          },
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "exec": [
-                  "pm.test('Still exactly one version (autosave never versions)', function () {",
-                  "    var json = pm.response.json();",
-                  "    pm.expect(json.data.length).to.eql(1);",
-                  "});"
-                ],
-                "type": "text/javascript"
-              }
-            }
-          ]
-        },
-        {
-          "name": "POST Save version",
-          "request": {
-            "method": "POST",
-            "url": "{{base_url}}/api/notes/{{note_id}}/versions",
-            "response": [],
-            "auth": {
-              "type": "bearer",
-              "bearer": [
-                {
-                  "key": "token",
-                  "type": "string",
-                  "value": "{{contributor_token}}"
-                }
-              ]
-            },
-            "body": {
-              "mode": "raw",
-              "options": {
-                "raw": {
-                  "language": "json"
-                }
-              },
-              "raw": "{\n  \"change_note\": \"حفظ من بوستمان\"\n}"
-            }
-          },
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "exec": [
-                  "pm.test('Status is 201 and version number is 2', function () {",
-                  "    pm.response.to.have.status(201);",
-                  "    var json = pm.response.json();",
-                  "    pm.expect(json.data.version_number).to.eql(2);",
-                  "    pm.expect(json.data.plain_text).to.include('نص المسودة');",
-                  "});"
-                ],
-                "type": "text/javascript"
-              }
-            }
-          ]
-        },
-        {
-          "name": "POST Create note - duplicate title conflicts with suggestion",
-          "request": {
-            "method": "POST",
-            "url": "{{base_url}}/api/notes",
-            "response": [],
-            "auth": {
-              "type": "bearer",
-              "bearer": [
-                {
-                  "key": "token",
-                  "type": "string",
-                  "value": "{{contributor_token}}"
-                }
-              ]
-            },
-            "body": {
-              "mode": "raw",
-              "options": {
-                "raw": {
-                  "language": "json"
-                }
-              },
-              "raw": "{\n  \"title\": \"محضر اجتماع الاثنين\",\n  \"department_id\": 2,\n  \"content\": {\n    \"type\": \"doc\",\n    \"content\": [\n      {\n        \"type\": \"paragraph\",\n        \"content\": []\n      }\n    ]\n  }\n}"
-            }
-          },
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "exec": [
-                  "pm.test('Status is 409 with a suggested title', function () {",
-                  "    pm.response.to.have.status(409);",
-                  "    var json = pm.response.json();",
-                  "    pm.expect(json.code).to.eql('title_taken');",
-                  "    pm.expect(json.suggested_title).to.include('(2)');",
-                  "});"
-                ],
-                "type": "text/javascript"
-              }
-            }
-          ]
-        },
-        {
-          "name": "GET Export note (Markdown)",
-          "request": {
-            "method": "GET",
-            "url": "{{base_url}}/api/notes/{{note_id}}/export?format=md",
-            "response": [],
-            "auth": {
-              "type": "bearer",
-              "bearer": [
-                {
-                  "key": "token",
-                  "type": "string",
-                  "value": "{{contributor_token}}"
-                }
-              ]
-            }
-          },
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "exec": [
-                  "pm.test('Status is 200', function () { pm.response.to.have.status(200); });",
-                  "pm.test('Export contains the note title and content', function () {",
-                  "    pm.expect(pm.response.text()).to.include('محضر اجتماع الاثنين');",
-                  "    pm.expect(pm.response.text()).to.include('نص المسودة');",
-                  "});"
-                ],
-                "type": "text/javascript"
-              }
-            }
-          ]
-        },
-        {
-          "name": "DELETE Trash note",
-          "request": {
-            "method": "DELETE",
-            "url": "{{base_url}}/api/notes/{{note_id}}",
-            "response": [],
-            "auth": {
-              "type": "bearer",
-              "bearer": [
-                {
-                  "key": "token",
-                  "type": "string",
-                  "value": "{{contributor_token}}"
-                }
-              ]
-            }
-          },
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "exec": [
-                  "pm.test('Status is 200', function () { pm.response.to.have.status(200); });"
-                ],
-                "type": "text/javascript"
-              }
-            }
-          ]
-        },
-        {
-          "name": "POST Restore note",
-          "request": {
-            "method": "POST",
-            "url": "{{base_url}}/api/notes/{{note_id}}/restore",
-            "response": [],
-            "auth": {
-              "type": "bearer",
-              "bearer": [
-                {
-                  "key": "token",
-                  "type": "string",
-                  "value": "{{contributor_token}}"
-                }
-              ]
-            }
-          },
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "exec": [
-                  "pm.test('Status is 200', function () { pm.response.to.have.status(200); });"
-                ],
-                "type": "text/javascript"
-              }
-            }
-          ]
-        }
-      ]
-    },
-    {
-      "name": "Files",
-      "description": "Module 3 — Files: upload (the fixture file is fixtures/hello.txt, resolved relative to this folder — run Newman from docs/api/postman), same-name conflicts, download, trash/restore. The local server for this run uses FILES_SCAN_REQUIRED=false (no ClamAV daemon here); scan behaviour itself is covered by the PHPUnit suite against a fake clamd and by real clamd verification.",
-      "item": [
-        {
-          "name": "POST Upload file",
-          "request": {
-            "method": "POST",
-            "url": "{{base_url}}/api/files",
-            "response": [],
-            "auth": {
-              "type": "bearer",
-              "bearer": [
-                {
-                  "key": "token",
-                  "type": "string",
-                  "value": "{{contributor_token}}"
-                }
-              ]
-            },
-            "body": {
-              "mode": "formdata",
-              "formdata": [
-                {
-                  "key": "file",
-                  "type": "file",
-                  "src": "fixtures/hello.txt"
-                },
-                {
-                  "key": "department_id",
-                  "type": "text",
-                  "value": "2"
-                },
-                {
-                  "key": "folder_path",
-                  "type": "text",
-                  "value": "newman"
-                },
-                {
-                  "key": "category",
-                  "type": "text",
-                  "value": "report"
-                }
-              ]
-            }
-          },
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "exec": [
-                  "pm.test('Status is 201 and file is available', function () {",
-                  "    pm.response.to.have.status(201);",
-                  "    var json = pm.response.json();",
-                  "    pm.expect(json.data.state).to.eql('available');",
-                  "    pm.expect(json.data.original_name).to.eql('hello.txt');",
-                  "    pm.environment.set('file_id', json.data.id);",
-                  "});"
-                ],
-                "type": "text/javascript"
-              }
-            }
-          ]
-        },
-        {
-          "name": "POST Upload same name - conflict",
-          "request": {
-            "method": "POST",
-            "url": "{{base_url}}/api/files",
-            "response": [],
-            "auth": {
-              "type": "bearer",
-              "bearer": [
-                {
-                  "key": "token",
-                  "type": "string",
-                  "value": "{{contributor_token}}"
-                }
-              ]
-            },
-            "body": {
-              "mode": "formdata",
-              "formdata": [
-                {
-                  "key": "file",
-                  "type": "file",
-                  "src": "fixtures/hello.txt"
-                },
-                {
-                  "key": "department_id",
-                  "type": "text",
-                  "value": "2"
-                },
-                {
-                  "key": "folder_path",
-                  "type": "text",
-                  "value": "newman"
-                },
-                {
-                  "key": "category",
-                  "type": "text",
-                  "value": "report"
-                }
-              ]
-            }
-          },
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "exec": [
-                  "pm.test('Status is 409 name_conflict', function () {",
-                  "    pm.response.to.have.status(409);",
-                  "    pm.expect(pm.response.json().code).to.eql('name_conflict');",
-                  "});"
-                ],
-                "type": "text/javascript"
-              }
-            }
-          ]
-        },
-        {
-          "name": "POST Upload same name - keep both",
-          "request": {
-            "method": "POST",
-            "url": "{{base_url}}/api/files",
-            "response": [],
-            "auth": {
-              "type": "bearer",
-              "bearer": [
-                {
-                  "key": "token",
-                  "type": "string",
-                  "value": "{{contributor_token}}"
-                }
-              ]
-            },
-            "body": {
-              "mode": "formdata",
-              "formdata": [
-                {
-                  "key": "file",
-                  "type": "file",
-                  "src": "fixtures/hello.txt"
-                },
-                {
-                  "key": "department_id",
-                  "type": "text",
-                  "value": "2"
-                },
-                {
-                  "key": "folder_path",
-                  "type": "text",
-                  "value": "newman"
-                },
-                {
-                  "key": "category",
-                  "type": "text",
-                  "value": "report"
-                },
-                {
-                  "key": "conflict",
-                  "type": "text",
-                  "value": "keep_both"
-                }
-              ]
-            }
-          },
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "exec": [
-                  "pm.test('Status is 201 with numbered name', function () {",
-                  "    pm.response.to.have.status(201);",
-                  "    pm.expect(pm.response.json().data.original_name).to.eql('hello (2).txt');",
-                  "});"
-                ],
-                "type": "text/javascript"
-              }
-            }
-          ]
-        },
-        {
-          "name": "GET Files in folder",
-          "request": {
-            "method": "GET",
-            "url": "{{base_url}}/api/files?folder_path=newman",
-            "response": [],
-            "auth": {
-              "type": "bearer",
-              "bearer": [
-                {
-                  "key": "token",
-                  "type": "string",
-                  "value": "{{contributor_token}}"
-                }
-              ]
-            }
-          },
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "exec": [
-                  "pm.test('Two files in the folder', function () {",
-                  "    pm.response.to.have.status(200);",
-                  "    pm.expect(pm.response.json().data.length).to.eql(2);",
-                  "});"
-                ],
-                "type": "text/javascript"
-              }
-            }
-          ]
-        },
-        {
-          "name": "GET Download file",
-          "request": {
-            "method": "GET",
-            "url": "{{base_url}}/api/files/{{file_id}}/download",
-            "response": [],
-            "auth": {
-              "type": "bearer",
-              "bearer": [
-                {
-                  "key": "token",
-                  "type": "string",
-                  "value": "{{contributor_token}}"
-                }
-              ]
-            }
-          },
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "exec": [
-                  "pm.test('Status is 200 with fixture content', function () {",
-                  "    pm.response.to.have.status(200);",
-                  "    pm.expect(pm.response.text()).to.include('Hello from the Phase 2 Newman fixture.');",
-                  "});"
-                ],
-                "type": "text/javascript"
-              }
-            }
-          ]
-        },
-        {
-          "name": "POST Trash file",
-          "request": {
-            "method": "POST",
-            "url": "{{base_url}}/api/files/{{file_id}}/trash",
-            "response": [],
-            "auth": {
-              "type": "bearer",
-              "bearer": [
-                {
-                  "key": "token",
-                  "type": "string",
-                  "value": "{{contributor_token}}"
-                }
-              ]
-            }
-          },
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "exec": [
-                  "pm.test('File is trashed', function () {",
-                  "    pm.response.to.have.status(200);",
-                  "    pm.expect(pm.response.json().data.state).to.eql('trashed');",
-                  "});"
-                ],
-                "type": "text/javascript"
-              }
-            }
-          ]
-        },
-        {
-          "name": "POST Restore file",
-          "request": {
-            "method": "POST",
-            "url": "{{base_url}}/api/files/{{file_id}}/restore",
-            "response": [],
-            "auth": {
-              "type": "bearer",
-              "bearer": [
-                {
-                  "key": "token",
-                  "type": "string",
-                  "value": "{{contributor_token}}"
-                }
-              ]
-            }
-          },
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "exec": [
-                  "pm.test('File is available again', function () {",
-                  "    pm.response.to.have.status(200);",
-                  "    pm.expect(pm.response.json().data.state).to.eql('available');",
-                  "});"
-                ],
-                "type": "text/javascript"
-              }
-            }
-          ]
-        }
-      ]
-    },
-    {
-      "description": "Placeholder until its phase.",
-      "item": [
-        {
-          "name": "GET Search (Phase 4 — to be implemented)",
-          "request": {
-            "method": "GET",
-            "url": "{{base_url}}/api/search?q=",
-            "response": []
-          }
-        }
-      ],
-      "name": "Search"
-    },
-    {
-      "description": "Placeholder until its phase.",
-      "item": [
-        {
-          "name": "POST Login - workflow knowledge manager (1001)",
-          "request": {
-            "method": "POST",
-            "url": "{{base_url}}/api/auth/login",
-            "response": [],
-            "body": {
-              "mode": "raw",
-              "options": {
-                "raw": {
-                  "language": "json"
-                }
-              },
-              "raw": "{\n  \"username\": \"1001\",\n  \"password\": \"ChangeMe1\"\n}"
-            }
-          },
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "exec": [
-                  "pm.test('Status is 200', function () { pm.response.to.have.status(200); });",
-                  "pm.test('KM token saved, KM can review', function () {",
-                  "    var json = pm.response.json();",
-                  "    pm.expect(json.user.role).to.eql('knowledge_manager');",
-                  "    pm.expect(json.user.capabilities).to.include('review_approve');",
-                  "    pm.environment.set('wf_km_token', json.token);",
-                  "    pm.environment.set('wf_km_id', json.user.id);",
-                  "});"
-                ],
-                "type": "text/javascript"
-              }
-            }
-          ]
-        },
-        {
-          "name": "POST Login - workflow author (1002)",
-          "request": {
-            "method": "POST",
-            "url": "{{base_url}}/api/auth/login",
-            "response": [],
-            "body": {
-              "mode": "raw",
-              "options": {
-                "raw": {
-                  "language": "json"
-                }
-              },
-              "raw": "{\n  \"username\": \"1002\",\n  \"password\": \"{{approved_temp_password}}\"\n}"
-            }
-          },
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "exec": [
-                  "pm.test('Status is 200', function () { pm.response.to.have.status(200); });",
-                  "pm.test('Author token saved', function () {",
-                  "    var json = pm.response.json();",
-                  "    pm.environment.set('wf_author_token', json.token);",
-                  "    pm.environment.set('wf_author_id', json.user.id);",
-                  "});"
-                ],
-                "type": "text/javascript"
-              }
-            }
-          ]
-        },
-        {
-          "name": "POST Create note for workflow (author)",
-          "request": {
-            "method": "POST",
-            "url": "{{base_url}}/api/notes",
-            "response": [],
-            "auth": {
-              "type": "bearer",
-              "bearer": [
-                {
-                  "key": "token",
-                  "type": "string",
-                  "value": "{{wf_author_token}}"
-                }
-              ]
-            },
-            "body": {
-              "mode": "raw",
-              "options": {
-                "raw": {
-                  "language": "json"
-                }
-              },
-              "raw": "{\n  \"title\": \"دليل إجراءات الاستقبال\",\n  \"department_id\": 2,\n  \"content\": {\n    \"type\": \"doc\",\n    \"content\": [\n      {\n        \"type\": \"paragraph\",\n        \"content\": [\n          {\n            \"type\": \"text\",\n            \"text\": \"خطوات استقبال المراجعين\"\n          }\n        ]\n      }\n    ]\n  }\n}"
-            }
-          },
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "exec": [
-                  "pm.test('Status is 201', function () { pm.response.to.have.status(201); });",
-                  "pm.test('Note id saved', function () {",
-                  "    pm.environment.set('wf_note_id', pm.response.json().data.id);",
-                  "});"
-                ],
-                "type": "text/javascript"
-              }
-            }
-          ]
-        },
-        {
-          "name": "POST Promote note - creates and submits (author)",
-          "request": {
-            "method": "POST",
-            "url": "{{base_url}}/api/notes/{{wf_note_id}}/promote",
-            "response": [],
-            "auth": {
-              "type": "bearer",
-              "bearer": [
-                {
-                  "key": "token",
-                  "type": "string",
-                  "value": "{{wf_author_token}}"
-                }
-              ]
-            }
-          },
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "exec": [
-                  "pm.test('Status is 201', function () { pm.response.to.have.status(201); });",
-                  "pm.test('Document created already in review', function () {",
-                  "    var json = pm.response.json();",
-                  "    pm.expect(json.data.status).to.eql('in_review');",
-                  "    pm.expect(json.data.version_number).to.eql(1);",
-                  "    pm.environment.set('wf_doc_id', json.data.id);",
-                  "});"
-                ],
-                "type": "text/javascript"
-              }
-            }
-          ]
-        },
-        {
-          "name": "GET Review queue contains the document (KM)",
-          "request": {
-            "method": "GET",
-            "url": "{{base_url}}/api/review-queue",
-            "response": [],
-            "auth": {
-              "type": "bearer",
-              "bearer": [
-                {
-                  "key": "token",
-                  "type": "string",
-                  "value": "{{wf_km_token}}"
-                }
-              ]
-            }
-          },
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "exec": [
-                  "pm.test('Status is 200', function () { pm.response.to.have.status(200); });",
-                  "pm.test('Queue contains the promoted document', function () {",
-                  "    var ids = pm.response.json().data.map(function (d) { return d.id; });",
-                  "    pm.expect(ids).to.include(Number(pm.environment.get('wf_doc_id')));",
-                  "});"
-                ],
-                "type": "text/javascript"
-              }
-            }
-          ]
-        },
-        {
-          "name": "GET My Tasks - review queue section (KM)",
-          "request": {
-            "method": "GET",
-            "url": "{{base_url}}/api/my-tasks",
-            "response": [],
-            "auth": {
-              "type": "bearer",
-              "bearer": [
-                {
-                  "key": "token",
-                  "type": "string",
-                  "value": "{{wf_km_token}}"
-                }
-              ]
-            }
-          },
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "exec": [
-                  "pm.test('Status is 200', function () { pm.response.to.have.status(200); });",
-                  "pm.test('My Tasks has the document waiting', function () {",
-                  "    var q = pm.response.json().data.review_queue;",
-                  "    var found = q.find(function (d) { return d.document_id === Number(pm.environment.get('wf_doc_id')); });",
-                  "    pm.expect(found, 'document in review_queue').to.exist;",
-                  "    pm.expect(found.days_waiting).to.eql(0);",
-                  "});"
-                ],
-                "type": "text/javascript"
-              }
-            }
-          ]
-        },
-        {
-          "name": "POST Claim document (KM)",
-          "request": {
-            "method": "POST",
-            "url": "{{base_url}}/api/documents/{{wf_doc_id}}/claim",
-            "response": [],
-            "auth": {
-              "type": "bearer",
-              "bearer": [
-                {
-                  "key": "token",
-                  "type": "string",
-                  "value": "{{wf_km_token}}"
-                }
-              ]
-            }
-          },
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "exec": [
-                  "pm.test('Status is 200', function () { pm.response.to.have.status(200); });",
-                  "pm.test('Claimed by the KM', function () {",
-                  "    pm.expect(pm.response.json().data.claimed_by).to.eql(Number(pm.environment.get('wf_km_id')));",
-                  "});"
-                ],
-                "type": "text/javascript"
-              }
-            }
-          ]
-        },
-        {
-          "name": "POST Approve document (KM)",
-          "request": {
-            "method": "POST",
-            "url": "{{base_url}}/api/documents/{{wf_doc_id}}/approve",
-            "response": [],
-            "auth": {
-              "type": "bearer",
-              "bearer": [
-                {
-                  "key": "token",
-                  "type": "string",
-                  "value": "{{wf_km_token}}"
-                }
-              ]
-            }
-          },
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "exec": [
-                  "pm.test('Status is 200', function () { pm.response.to.have.status(200); });",
-                  "pm.test('Document approved', function () {",
-                  "    pm.expect(pm.response.json().data.status).to.eql('approved');",
-                  "});"
-                ],
-                "type": "text/javascript"
-              }
-            }
-          ]
-        },
-        {
-          "name": "GET Document shows approved banner (author)",
-          "request": {
-            "method": "GET",
-            "url": "{{base_url}}/api/documents/{{wf_doc_id}}",
-            "response": [],
-            "auth": {
-              "type": "bearer",
-              "bearer": [
-                {
-                  "key": "token",
-                  "type": "string",
-                  "value": "{{wf_author_token}}"
-                }
-              ]
-            }
-          },
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "exec": [
-                  "pm.test('Status is 200', function () { pm.response.to.have.status(200); });",
-                  "pm.test('Approved with a plain-language banner', function () {",
-                  "    var json = pm.response.json();",
-                  "    pm.expect(json.data.status).to.eql('approved');",
-                  "    pm.expect(json.data.status_banner.state).to.eql('approved');",
-                  "});"
-                ],
-                "type": "text/javascript"
-              }
-            }
-          ]
-        },
-        {
-          "name": "POST New version v2 draft (author)",
-          "request": {
-            "method": "POST",
-            "url": "{{base_url}}/api/documents/{{wf_doc_id}}/new-version",
-            "response": [],
-            "auth": {
-              "type": "bearer",
-              "bearer": [
-                {
-                  "key": "token",
-                  "type": "string",
-                  "value": "{{wf_author_token}}"
-                }
-              ]
-            }
-          },
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "exec": [
-                  "pm.test('Status is 201', function () { pm.response.to.have.status(201); });",
-                  "pm.test('V2 is a draft successor, v1 stays approved', function () {",
-                  "    var json = pm.response.json();",
-                  "    pm.expect(json.data.status).to.eql('draft');",
-                  "    pm.expect(json.data.version_number).to.eql(2);",
-                  "    pm.environment.set('wf_doc2_id', json.data.id);",
-                  "});"
-                ],
-                "type": "text/javascript"
-              }
-            }
-          ]
-        },
-        {
-          "name": "POST Submit v2 (author)",
-          "request": {
-            "method": "POST",
-            "url": "{{base_url}}/api/documents/{{wf_doc2_id}}/submit",
-            "response": [],
-            "auth": {
-              "type": "bearer",
-              "bearer": [
-                {
-                  "key": "token",
-                  "type": "string",
-                  "value": "{{wf_author_token}}"
-                }
-              ]
-            }
-          },
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "exec": [
-                  "pm.test('Status is 200', function () { pm.response.to.have.status(200); });",
-                  "pm.test('V2 in review', function () {",
-                  "    pm.expect(pm.response.json().data.status).to.eql('in_review');",
-                  "});"
-                ],
-                "type": "text/javascript"
-              }
-            }
-          ]
-        },
-        {
-          "name": "POST Claim v2 (KM)",
-          "request": {
-            "method": "POST",
-            "url": "{{base_url}}/api/documents/{{wf_doc2_id}}/claim",
-            "response": [],
-            "auth": {
-              "type": "bearer",
-              "bearer": [
-                {
-                  "key": "token",
-                  "type": "string",
-                  "value": "{{wf_km_token}}"
-                }
-              ]
-            }
-          },
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "exec": [
-                  "pm.test('Status is 200', function () { pm.response.to.have.status(200); });"
-                ],
-                "type": "text/javascript"
-              }
-            }
-          ]
-        },
-        {
-          "name": "POST Reject v2 without reason is refused (KM)",
-          "request": {
-            "method": "POST",
-            "url": "{{base_url}}/api/documents/{{wf_doc2_id}}/reject",
-            "response": [],
-            "auth": {
-              "type": "bearer",
-              "bearer": [
-                {
-                  "key": "token",
-                  "type": "string",
-                  "value": "{{wf_km_token}}"
-                }
-              ]
-            },
-            "body": {
-              "mode": "raw",
-              "options": {
-                "raw": {
-                  "language": "json"
-                }
-              },
-              "raw": "{}"
-            }
-          },
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "exec": [
-                  "pm.test('Status is 422', function () { pm.response.to.have.status(422); });",
-                  "pm.test('Rejection needs a written reason', function () {",
-                  "    pm.expect(pm.response.json().errors.reason).to.exist;",
-                  "});"
-                ],
-                "type": "text/javascript"
-              }
-            }
-          ]
-        },
-        {
-          "name": "POST Reject v2 with reason (KM)",
-          "request": {
-            "method": "POST",
-            "url": "{{base_url}}/api/documents/{{wf_doc2_id}}/reject",
-            "response": [],
-            "auth": {
-              "type": "bearer",
-              "bearer": [
-                {
-                  "key": "token",
-                  "type": "string",
-                  "value": "{{wf_km_token}}"
-                }
-              ]
-            },
-            "body": {
-              "mode": "raw",
-              "options": {
-                "raw": {
-                  "language": "json"
-                }
-              },
-              "raw": "{\n  \"reason\": \"حدّث أرقام الجدول الأخير\"\n}"
-            }
-          },
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "exec": [
-                  "pm.test('Status is 200', function () { pm.response.to.have.status(200); });",
-                  "pm.test('Back to draft with the reason', function () {",
-                  "    var json = pm.response.json();",
-                  "    pm.expect(json.data.status).to.eql('draft');",
-                  "    pm.expect(json.data.rejection_reason).to.eql('حدّث أرقام الجدول الأخير');",
-                  "});"
-                ],
-                "type": "text/javascript"
-              }
-            }
-          ]
-        },
-        {
-          "name": "GET My Tasks - my rejected section (author)",
-          "request": {
-            "method": "GET",
-            "url": "{{base_url}}/api/my-tasks",
-            "response": [],
-            "auth": {
-              "type": "bearer",
-              "bearer": [
-                {
-                  "key": "token",
-                  "type": "string",
-                  "value": "{{wf_author_token}}"
-                }
-              ]
-            }
-          },
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "exec": [
-                  "pm.test('Status is 200', function () { pm.response.to.have.status(200); });",
-                  "pm.test('Rejected v2 listed with its reason', function () {",
-                  "    var r = pm.response.json().data.my_rejected;",
-                  "    var found = r.find(function (d) { return d.document_id === Number(pm.environment.get('wf_doc2_id')); });",
-                  "    pm.expect(found, 'v2 in my_rejected').to.exist;",
-                  "    pm.expect(found.rejection_reason).to.eql('حدّث أرقام الجدول الأخير');",
-                  "});"
-                ],
-                "type": "text/javascript"
-              }
-            }
-          ]
-        },
-        {
-          "name": "GET Notifications (author)",
-          "request": {
-            "method": "GET",
-            "url": "{{base_url}}/api/notifications",
-            "response": [],
-            "auth": {
-              "type": "bearer",
-              "bearer": [
-                {
-                  "key": "token",
-                  "type": "string",
-                  "value": "{{wf_author_token}}"
-                }
-              ]
-            }
-          },
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "exec": [
-                  "pm.test('Status is 200', function () { pm.response.to.have.status(200); });",
-                  "pm.test('Author was notified of approval and rejection', function () {",
-                  "    var types = pm.response.json().data.map(function (n) { return n.type; });",
-                  "    pm.expect(types).to.include('document_approved');",
-                  "    pm.expect(types).to.include('document_rejected');",
-                  "});"
-                ],
-                "type": "text/javascript"
-              }
-            }
-          ]
-        },
-        {
-          "name": "POST Login - workflow admin",
-          "request": {
-            "method": "POST",
-            "url": "{{base_url}}/api/auth/login",
-            "response": [],
-            "body": {
-              "mode": "raw",
-              "options": {
-                "raw": {
-                  "language": "json"
-                }
-              },
-              "raw": "{\n  \"username\": \"admin\",\n  \"password\": \"ChangeMe1\"\n}"
-            }
-          },
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "exec": [
-                  "pm.test('Status is 200', function () { pm.response.to.have.status(200); });",
-                  "pm.test('Admin token saved', function () {",
-                  "    pm.environment.set('wf_admin_token', pm.response.json().token);",
-                  "});"
-                ],
-                "type": "text/javascript"
-              }
-            }
-          ]
-        },
-        {
-          "name": "POST Create successor account 2003 (admin)",
-          "request": {
-            "method": "POST",
-            "url": "{{base_url}}/api/auth/accounts",
-            "response": [],
-            "auth": {
-              "type": "bearer",
-              "bearer": [
-                {
-                  "key": "token",
-                  "type": "string",
-                  "value": "{{wf_admin_token}}"
-                }
-              ]
-            },
-            "body": {
-              "mode": "raw",
-              "options": {
-                "raw": {
-                  "language": "json"
-                }
-              },
-              "raw": "{\n  \"username\": \"2003\",\n  \"full_name\": \"المستلم الجديد\",\n  \"phone\": \"0500000011\",\n  \"role\": \"contributor\",\n  \"capabilities\": [],\n  \"department_id\": 2,\n  \"clearance\": \"internal\"\n}"
-            }
-          },
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "exec": [
-                  "pm.test('Status is 201', function () { pm.response.to.have.status(201); });",
-                  "pm.test('Successor account saved', function () {",
-                  "    var json = pm.response.json();",
-                  "    pm.environment.set('wf_successor_id', json.user.id);",
-                  "    pm.environment.set('wf_successor_temp', json.temporary_password);",
-                  "});"
-                ],
-                "type": "text/javascript"
-              }
-            }
-          ]
-        },
-        {
-          "name": "POST Create low-clearance account 2004 (admin)",
-          "request": {
-            "method": "POST",
-            "url": "{{base_url}}/api/auth/accounts",
-            "response": [],
-            "auth": {
-              "type": "bearer",
-              "bearer": [
-                {
-                  "key": "token",
-                  "type": "string",
-                  "value": "{{wf_admin_token}}"
-                }
-              ]
-            },
-            "body": {
-              "mode": "raw",
-              "options": {
-                "raw": {
-                  "language": "json"
-                }
-              },
-              "raw": "{\n  \"username\": \"2004\",\n  \"full_name\": \"مستلم بتصريح منخفض\",\n  \"phone\": \"0500000012\",\n  \"role\": \"contributor\",\n  \"capabilities\": [],\n  \"department_id\": 2,\n  \"clearance\": \"public\"\n}"
-            }
-          },
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "exec": [
-                  "pm.test('Status is 201', function () { pm.response.to.have.status(201); });",
-                  "pm.test('Low-clearance account saved', function () {",
-                  "    pm.environment.set('wf_low_id', pm.response.json().user.id);",
-                  "});"
-                ],
-                "type": "text/javascript"
-              }
-            }
-          ]
-        },
-        {
-          "name": "GET Handover items of the author (admin)",
-          "request": {
-            "method": "GET",
-            "url": "{{base_url}}/api/handovers/{{wf_author_id}}/items",
-            "response": [],
-            "auth": {
-              "type": "bearer",
-              "bearer": [
-                {
-                  "key": "token",
-                  "type": "string",
-                  "value": "{{wf_admin_token}}"
-                }
-              ]
-            }
-          },
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "exec": [
-                  "pm.test('Status is 200', function () { pm.response.to.have.status(200); });",
-                  "pm.test('Author owns the note and both documents', function () {",
-                  "    var items = pm.response.json().data.items;",
-                  "    pm.expect(items.length).to.be.at.least(3);",
-                  "    var types = items.map(function (i) { return i.item_type; });",
-                  "    pm.expect(types).to.include('note');",
-                  "    pm.expect(types).to.include('document');",
-                  "});"
-                ],
-                "type": "text/javascript"
-              }
-            }
-          ]
-        },
-        {
-          "name": "POST Block author - refused while owning items (admin)",
-          "request": {
-            "method": "POST",
-            "url": "{{base_url}}/api/auth/accounts/{{wf_author_id}}/block",
-            "response": [],
-            "auth": {
-              "type": "bearer",
-              "bearer": [
-                {
-                  "key": "token",
-                  "type": "string",
-                  "value": "{{wf_admin_token}}"
-                }
-              ]
-            }
-          },
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "exec": [
-                  "pm.test('Status is 409', function () { pm.response.to.have.status(409); });",
-                  "pm.test('Block refused with owns_items', function () {",
-                  "    var json = pm.response.json();",
-                  "    pm.expect(json.code).to.eql('owns_items');",
-                  "    pm.expect(json.count).to.be.at.least(3);",
-                  "});"
-                ],
-                "type": "text/javascript"
-              }
-            }
-          ]
-        },
-        {
-          "name": "POST Handover preview - low clearance blocks everything (admin)",
-          "request": {
-            "method": "POST",
-            "url": "{{base_url}}/api/handovers/preview",
-            "response": [],
-            "auth": {
-              "type": "bearer",
-              "bearer": [
-                {
-                  "key": "token",
-                  "type": "string",
-                  "value": "{{wf_admin_token}}"
-                }
-              ]
-            },
-            "body": {
-              "mode": "raw",
-              "options": {
-                "raw": {
-                  "language": "json"
-                }
-              },
-              "raw": "{\n  \"from_user_id\": \"{{wf_author_id}}\",\n  \"successor_id\": \"{{wf_low_id}}\"\n}"
-            }
-          },
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "exec": [
-                  "pm.test('Status is 200', function () { pm.response.to.have.status(200); });",
-                  "pm.test('Nothing transfers to a public-clearance successor', function () {",
-                  "    var json = pm.response.json();",
-                  "    pm.expect(json.data.transferred.length).to.eql(0);",
-                  "    pm.expect(json.data.blocked.length).to.be.at.least(3);",
-                  "    pm.expect(json.data.blocked[0].reason).to.be.a('string').and.not.empty;",
-                  "});"
-                ],
-                "type": "text/javascript"
-              }
-            }
-          ]
-        },
-        {
-          "name": "POST Handover preview - eligible successor (admin)",
-          "request": {
-            "method": "POST",
-            "url": "{{base_url}}/api/handovers/preview",
-            "response": [],
-            "auth": {
-              "type": "bearer",
-              "bearer": [
-                {
-                  "key": "token",
-                  "type": "string",
-                  "value": "{{wf_admin_token}}"
-                }
-              ]
-            },
-            "body": {
-              "mode": "raw",
-              "options": {
-                "raw": {
-                  "language": "json"
-                }
-              },
-              "raw": "{\n  \"from_user_id\": \"{{wf_author_id}}\",\n  \"successor_id\": \"{{wf_successor_id}}\"\n}"
-            }
-          },
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "exec": [
-                  "pm.test('Status is 200', function () { pm.response.to.have.status(200); });",
-                  "pm.test('Everything can transfer, nothing blocked', function () {",
-                  "    var json = pm.response.json();",
-                  "    pm.expect(json.data.blocked.length).to.eql(0);",
-                  "    pm.expect(json.data.transferred.length).to.be.at.least(3);",
-                  "});"
-                ],
-                "type": "text/javascript"
-              }
-            }
-          ]
-        },
-        {
-          "name": "POST Handover execute (admin)",
-          "request": {
-            "method": "POST",
-            "url": "{{base_url}}/api/handovers",
-            "response": [],
-            "auth": {
-              "type": "bearer",
-              "bearer": [
-                {
-                  "key": "token",
-                  "type": "string",
-                  "value": "{{wf_admin_token}}"
-                }
-              ]
-            },
-            "body": {
-              "mode": "raw",
-              "options": {
-                "raw": {
-                  "language": "json"
-                }
-              },
-              "raw": "{\n  \"from_user_id\": \"{{wf_author_id}}\",\n  \"successor_id\": \"{{wf_successor_id}}\"\n}"
-            }
-          },
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "exec": [
-                  "pm.test('Status is 200', function () { pm.response.to.have.status(200); });",
-                  "pm.test('Transferred with no blocks', function () {",
-                  "    var json = pm.response.json();",
-                  "    pm.expect(json.data.blocked.length).to.eql(0);",
-                  "    pm.expect(json.data.transferred.length).to.be.at.least(3);",
-                  "});"
-                ],
-                "type": "text/javascript"
-              }
-            }
-          ]
-        },
-        {
-          "name": "POST Login - successor 2003",
-          "request": {
-            "method": "POST",
-            "url": "{{base_url}}/api/auth/login",
-            "response": [],
-            "body": {
-              "mode": "raw",
-              "options": {
-                "raw": {
-                  "language": "json"
-                }
-              },
-              "raw": "{\n  \"username\": \"2003\",\n  \"password\": \"{{wf_successor_temp}}\"\n}"
-            }
-          },
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "exec": [
-                  "pm.test('Status is 200', function () { pm.response.to.have.status(200); });",
-                  "pm.test('Successor token saved', function () {",
-                  "    pm.environment.set('wf_successor_token', pm.response.json().token);",
-                  "});"
-                ],
-                "type": "text/javascript"
-              }
-            }
-          ]
-        },
-        {
-          "name": "GET My Tasks - handovers received (successor)",
-          "request": {
-            "method": "GET",
-            "url": "{{base_url}}/api/my-tasks",
-            "response": [],
-            "auth": {
-              "type": "bearer",
-              "bearer": [
-                {
-                  "key": "token",
-                  "type": "string",
-                  "value": "{{wf_successor_token}}"
-                }
-              ]
-            }
-          },
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "exec": [
-                  "pm.test('Status is 200', function () { pm.response.to.have.status(200); });",
-                  "pm.test('Successor received the items', function () {",
-                  "    var received = pm.response.json().data.handovers_received;",
-                  "    pm.expect(received.length).to.be.at.least(3);",
-                  "});"
-                ],
-                "type": "text/javascript"
-              }
-            }
-          ]
-        },
-        {
-          "name": "POST Block author - succeeds after handover (admin)",
-          "request": {
-            "method": "POST",
-            "url": "{{base_url}}/api/auth/accounts/{{wf_author_id}}/block",
-            "response": [],
-            "auth": {
-              "type": "bearer",
-              "bearer": [
-                {
-                  "key": "token",
-                  "type": "string",
-                  "value": "{{wf_admin_token}}"
-                }
-              ]
-            }
-          },
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "exec": [
-                  "pm.test('Status is 200', function () { pm.response.to.have.status(200); });",
-                  "pm.test('Author account now disabled', function () {",
-                  "    pm.expect(pm.response.json().data.status).to.eql('disabled');",
-                  "});"
-                ],
-                "type": "text/javascript"
-              }
-            }
-          ]
-        }
-      ],
-      "name": "Workflow"
-    },
-    {
-      "description": "Placeholder until its phase.",
-      "item": [
-        {
-          "name": "GET Overview (Phase 5 — to be implemented)",
-          "request": {
-            "method": "GET",
-            "url": "{{base_url}}/api/overview",
-            "response": []
-          }
-        }
-      ],
-      "name": "Platform"
-    }
+ "auth": {
+  "bearer": [
+   {
+    "key": "token",
+    "type": "string",
+    "value": "{{token}}"
+   }
   ],
-  "variable": [
+  "type": "bearer"
+ },
+ "info": {
+  "description": "API collection for the Organizational Knowledge Platform (Simplified Requirements). Auth is username-only — there is no email anywhere in this system.\n\nRun the Health request first, then the Auth folder in order. The Auth requests depend on a FRESHLY SEEDED database (usernames 2001/2002 must not exist yet):\n  DB_CONNECTION=sqlite DB_DATABASE=/tmp/okp-phase1.sqlite php artisan migrate:fresh --seed\n  php artisan serve  (in another terminal)\n  newman run docs/api/postman/Organizational-Knowledge-Platform.postman_collection.json -e docs/api/postman/Local.postman_environment.json\n\nPhase 1 (Access) is implemented: login, lockout, sessions, temporary passwords, forced change, provisioning, departments, offline reset flow. Other folders hold one placeholder request each until their phase lands.",
+  "name": "Organizational Knowledge Platform",
+  "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+ },
+ "item": [
+  {
+   "description": "Phase 0 — the only working endpoint so far.",
+   "item": [
     {
-      "key": "base_url",
-      "value": "http://localhost:8000"
+     "name": "GET Health",
+     "request": {
+      "method": "GET",
+      "url": "{{base_url}}/api/health",
+      "response": []
+     },
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "exec": [
+         "pm.test('Status is 200', function () {",
+         "    pm.response.to.have.status(200);",
+         "});",
+         "",
+         "pm.test('Body status is ok', function () {",
+         "    var json = pm.response.json();",
+         "    pm.expect(json.status).to.eql('ok');",
+         "});"
+        ],
+        "type": "text/javascript"
+       }
+      }
+     ]
+    }
+   ],
+   "name": "Health"
+  },
+  {
+   "description": "Phase 1 (Access) — username-only login, no email. Run in order on a freshly seeded database.",
+   "item": [
+    {
+     "name": "POST Login - admin",
+     "request": {
+      "method": "POST",
+      "url": "{{base_url}}/api/auth/login",
+      "response": [],
+      "body": {
+       "mode": "raw",
+       "options": {
+        "raw": {
+         "language": "json"
+        }
+       },
+       "raw": "{\n  \"username\": \"admin\",\n  \"password\": \"ChangeMe1\"\n}"
+      }
+     },
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "exec": [
+         "pm.test('Status is 200', function () {",
+         "    pm.response.to.have.status(200);",
+         "});",
+         "pm.test('Returns token and admin user who must change password', function () {",
+         "    var json = pm.response.json();",
+         "    pm.expect(json.token).to.be.a('string').and.not.empty;",
+         "    pm.expect(json.user.username).to.eql('admin');",
+         "    pm.expect(json.user.role).to.eql('system_administrator');",
+         "    pm.expect(json.user.must_change_password).to.eql(true);",
+         "    pm.environment.set('admin_token', json.token);",
+         "    pm.environment.set('token', json.token);",
+         "});"
+        ],
+        "type": "text/javascript"
+       }
+      }
+     ]
     },
     {
-      "key": "token",
-      "value": ""
+     "name": "GET Me - admin",
+     "request": {
+      "method": "GET",
+      "url": "{{base_url}}/api/auth/me",
+      "response": [],
+      "auth": {
+       "type": "bearer",
+       "bearer": [
+        {
+         "key": "token",
+         "type": "string",
+         "value": "{{admin_token}}"
+        }
+       ]
+      }
+     },
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "exec": [
+         "pm.test('Status is 200', function () {",
+         "    pm.response.to.have.status(200);",
+         "});",
+         "pm.test('Me returns the admin user', function () {",
+         "    pm.expect(pm.response.json().username).to.eql('admin');",
+         "});"
+        ],
+        "type": "text/javascript"
+       }
+      }
+     ]
+    },
+    {
+     "name": "GET Me - no token",
+     "request": {
+      "method": "GET",
+      "url": "{{base_url}}/api/auth/me",
+      "response": [],
+      "auth": {
+       "type": "noauth",
+       "noauth": {}
+      }
+     },
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "exec": [
+         "pm.test('Status is 401 without a token', function () {",
+         "    pm.response.to.have.status(401);",
+         "});"
+        ],
+        "type": "text/javascript"
+       }
+      }
+     ]
+    },
+    {
+     "name": "POST Login - wrong password",
+     "request": {
+      "method": "POST",
+      "url": "{{base_url}}/api/auth/login",
+      "response": [],
+      "body": {
+       "mode": "raw",
+       "options": {
+        "raw": {
+         "language": "json"
+        }
+       },
+       "raw": "{\n  \"username\": \"admin\",\n  \"password\": \"wrong-password\"\n}"
+      }
+     },
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "exec": [
+         "pm.test('Status is 401', function () {",
+         "    pm.response.to.have.status(401);",
+         "});",
+         "pm.test('Generic error, never says which field was wrong', function () {",
+         "    pm.expect(pm.response.json().code).to.eql('invalid_credentials');",
+         "});"
+        ],
+        "type": "text/javascript"
+       }
+      }
+     ]
+    },
+    {
+     "name": "POST Create account 2001",
+     "request": {
+      "method": "POST",
+      "url": "{{base_url}}/api/auth/accounts",
+      "response": [],
+      "body": {
+       "mode": "raw",
+       "options": {
+        "raw": {
+         "language": "json"
+        }
+       },
+       "raw": "{\n  \"username\": \"2001\",\n  \"full_name\": \"موظف جديد\",\n  \"phone\": \"0500000009\",\n  \"role\": \"contributor\",\n  \"capabilities\": [\n    \"manage_projects\"\n  ],\n  \"department_id\": 2,\n  \"clearance\": \"internal\"\n}"
+      },
+      "auth": {
+       "type": "bearer",
+       "bearer": [
+        {
+         "key": "token",
+         "type": "string",
+         "value": "{{admin_token}}"
+        }
+       ]
+      }
+     },
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "exec": [
+         "pm.test('Status is 201', function () {",
+         "    pm.response.to.have.status(201);",
+         "});",
+         "pm.test('Returns the one-time temporary password once', function () {",
+         "    var json = pm.response.json();",
+         "    pm.expect(json.temporary_password).to.be.a('string').and.not.empty;",
+         "    pm.expect(json.user.username).to.eql('2001');",
+         "    pm.expect(json.user.capabilities).to.eql(['manage_projects']);",
+         "    pm.environment.set('user_temp_password', json.temporary_password);",
+         "    pm.environment.set('new_user_id', json.user.id);",
+         "});"
+        ],
+        "type": "text/javascript"
+       }
+      }
+     ]
+    },
+    {
+     "name": "POST Login - new user with temp password",
+     "request": {
+      "method": "POST",
+      "url": "{{base_url}}/api/auth/login",
+      "response": [],
+      "body": {
+       "mode": "raw",
+       "options": {
+        "raw": {
+         "language": "json"
+        }
+       },
+       "raw": "{\n  \"username\": \"2001\",\n  \"password\": \"{{user_temp_password}}\"\n}"
+      }
+     },
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "exec": [
+         "pm.test('Status is 200', function () {",
+         "    pm.response.to.have.status(200);",
+         "});",
+         "pm.test('New user must change the temporary password', function () {",
+         "    var json = pm.response.json();",
+         "    pm.expect(json.user.must_change_password).to.eql(true);",
+         "    pm.environment.set('user_token', json.token);",
+         "});"
+        ],
+        "type": "text/javascript"
+       }
+      }
+     ]
+    },
+    {
+     "name": "POST Change password - too short is rejected",
+     "request": {
+      "method": "POST",
+      "url": "{{base_url}}/api/auth/change-password",
+      "response": [],
+      "body": {
+       "mode": "raw",
+       "options": {
+        "raw": {
+         "language": "json"
+        }
+       },
+       "raw": "{\n  \"current_password\": \"{{user_temp_password}}\",\n  \"new_password\": \"short\"\n}"
+      },
+      "auth": {
+       "type": "bearer",
+       "bearer": [
+        {
+         "key": "token",
+         "type": "string",
+         "value": "{{user_token}}"
+        }
+       ]
+      }
+     },
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "exec": [
+         "pm.test('Status is 422 for a password under 8 characters', function () {",
+         "    pm.response.to.have.status(422);",
+         "});"
+        ],
+        "type": "text/javascript"
+       }
+      }
+     ]
+    },
+    {
+     "name": "POST Change password - success",
+     "request": {
+      "method": "POST",
+      "url": "{{base_url}}/api/auth/change-password",
+      "response": [],
+      "body": {
+       "mode": "raw",
+       "options": {
+        "raw": {
+         "language": "json"
+        }
+       },
+       "raw": "{\n  \"current_password\": \"{{user_temp_password}}\",\n  \"new_password\": \"Newpass123\"\n}"
+      },
+      "auth": {
+       "type": "bearer",
+       "bearer": [
+        {
+         "key": "token",
+         "type": "string",
+         "value": "{{user_token}}"
+        }
+       ]
+      }
+     },
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "exec": [
+         "pm.test('Status is 204', function () {",
+         "    pm.response.to.have.status(204);",
+         "});"
+        ],
+        "type": "text/javascript"
+       }
+      }
+     ]
+    },
+    {
+     "name": "POST Login - new user with new password",
+     "request": {
+      "method": "POST",
+      "url": "{{base_url}}/api/auth/login",
+      "response": [],
+      "body": {
+       "mode": "raw",
+       "options": {
+        "raw": {
+         "language": "json"
+        }
+       },
+       "raw": "{\n  \"username\": \"2001\",\n  \"password\": \"Newpass123\"\n}"
+      }
+     },
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "exec": [
+         "pm.test('Status is 200', function () {",
+         "    pm.response.to.have.status(200);",
+         "});",
+         "pm.test('Must-change flag is cleared after the change', function () {",
+         "    var json = pm.response.json();",
+         "    pm.expect(json.user.must_change_password).to.eql(false);",
+         "    pm.environment.set('user_token', json.token);",
+         "});"
+        ],
+        "type": "text/javascript"
+       }
+      }
+     ]
+    },
+    {
+     "name": "POST Create account 2002 (lockout test user)",
+     "request": {
+      "method": "POST",
+      "url": "{{base_url}}/api/auth/accounts",
+      "response": [],
+      "body": {
+       "mode": "raw",
+       "options": {
+        "raw": {
+         "language": "json"
+        }
+       },
+       "raw": "{\n  \"username\": \"2002\",\n  \"full_name\": \"موظف اختبار القفل\",\n  \"phone\": \"0500000010\",\n  \"role\": \"viewer\",\n  \"department_id\": 2,\n  \"clearance\": \"public\"\n}"
+      },
+      "auth": {
+       "type": "bearer",
+       "bearer": [
+        {
+         "key": "token",
+         "type": "string",
+         "value": "{{admin_token}}"
+        }
+       ]
+      }
+     },
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "exec": [
+         "pm.test('Status is 201', function () {",
+         "    pm.response.to.have.status(201);",
+         "});",
+         "pm.test('Save the lockout test user temp password', function () {",
+         "    pm.environment.set('lockout_temp_password', pm.response.json().temporary_password);",
+         "});"
+        ],
+        "type": "text/javascript"
+       }
+      }
+     ]
+    },
+    {
+     "name": "POST Login - wrong password attempt 1 of 5",
+     "request": {
+      "method": "POST",
+      "url": "{{base_url}}/api/auth/login",
+      "response": [],
+      "body": {
+       "mode": "raw",
+       "options": {
+        "raw": {
+         "language": "json"
+        }
+       },
+       "raw": "{\n  \"username\": \"2002\",\n  \"password\": \"wrong-password\"\n}"
+      }
+     },
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "exec": [
+         "pm.test('Status is 401 (failed attempt 1 of 5)', function () {",
+         "    pm.response.to.have.status(401);",
+         "});"
+        ],
+        "type": "text/javascript"
+       }
+      }
+     ]
+    },
+    {
+     "name": "POST Login - wrong password attempt 2 of 5",
+     "request": {
+      "method": "POST",
+      "url": "{{base_url}}/api/auth/login",
+      "response": [],
+      "body": {
+       "mode": "raw",
+       "options": {
+        "raw": {
+         "language": "json"
+        }
+       },
+       "raw": "{\n  \"username\": \"2002\",\n  \"password\": \"wrong-password\"\n}"
+      }
+     },
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "exec": [
+         "pm.test('Status is 401 (failed attempt 2 of 5)', function () {",
+         "    pm.response.to.have.status(401);",
+         "});"
+        ],
+        "type": "text/javascript"
+       }
+      }
+     ]
+    },
+    {
+     "name": "POST Login - wrong password attempt 3 of 5",
+     "request": {
+      "method": "POST",
+      "url": "{{base_url}}/api/auth/login",
+      "response": [],
+      "body": {
+       "mode": "raw",
+       "options": {
+        "raw": {
+         "language": "json"
+        }
+       },
+       "raw": "{\n  \"username\": \"2002\",\n  \"password\": \"wrong-password\"\n}"
+      }
+     },
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "exec": [
+         "pm.test('Status is 401 (failed attempt 3 of 5)', function () {",
+         "    pm.response.to.have.status(401);",
+         "});"
+        ],
+        "type": "text/javascript"
+       }
+      }
+     ]
+    },
+    {
+     "name": "POST Login - wrong password attempt 4 of 5",
+     "request": {
+      "method": "POST",
+      "url": "{{base_url}}/api/auth/login",
+      "response": [],
+      "body": {
+       "mode": "raw",
+       "options": {
+        "raw": {
+         "language": "json"
+        }
+       },
+       "raw": "{\n  \"username\": \"2002\",\n  \"password\": \"wrong-password\"\n}"
+      }
+     },
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "exec": [
+         "pm.test('Status is 401 (failed attempt 4 of 5)', function () {",
+         "    pm.response.to.have.status(401);",
+         "});"
+        ],
+        "type": "text/javascript"
+       }
+      }
+     ]
+    },
+    {
+     "name": "POST Login - wrong password attempt 5 of 5",
+     "request": {
+      "method": "POST",
+      "url": "{{base_url}}/api/auth/login",
+      "response": [],
+      "body": {
+       "mode": "raw",
+       "options": {
+        "raw": {
+         "language": "json"
+        }
+       },
+       "raw": "{\n  \"username\": \"2002\",\n  \"password\": \"wrong-password\"\n}"
+      }
+     },
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "exec": [
+         "pm.test('Status is 401 (failed attempt 5 of 5)', function () {",
+         "    pm.response.to.have.status(401);",
+         "});"
+        ],
+        "type": "text/javascript"
+       }
+      }
+     ]
+    },
+    {
+     "name": "POST Login - locked account (correct password still refused)",
+     "request": {
+      "method": "POST",
+      "url": "{{base_url}}/api/auth/login",
+      "response": [],
+      "body": {
+       "mode": "raw",
+       "options": {
+        "raw": {
+         "language": "json"
+        }
+       },
+       "raw": "{\n  \"username\": \"2002\",\n  \"password\": \"{{lockout_temp_password}}\"\n}"
+      }
+     },
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "exec": [
+         "pm.test('Status is 423 while locked', function () {",
+         "    pm.response.to.have.status(423);",
+         "});",
+         "pm.test('Response carries the lock expiry', function () {",
+         "    var json = pm.response.json();",
+         "    pm.expect(json.code).to.eql('account_locked');",
+         "    pm.expect(json.locked_until).to.be.a('string');",
+         "});"
+        ],
+        "type": "text/javascript"
+       }
+      }
+     ]
+    },
+    {
+     "name": "POST Submit reset request - correct data",
+     "request": {
+      "method": "POST",
+      "url": "{{base_url}}/api/auth/reset-requests",
+      "response": [],
+      "body": {
+       "mode": "raw",
+       "options": {
+        "raw": {
+         "language": "json"
+        }
+       },
+       "raw": "{\n  \"username\": \"1002\",\n  \"full_name\": \"مساهم تجريبي\",\n  \"phone\": \"0500000002\"\n}"
+      }
+     },
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "exec": [
+         "pm.test('Status is 202', function () {",
+         "    pm.response.to.have.status(202);",
+         "});",
+         "pm.test('Generic message, nothing leaks', function () {",
+         "    pm.expect(pm.response.json().code).to.eql('reset_request_received');",
+         "});"
+        ],
+        "type": "text/javascript"
+       }
+      }
+     ]
+    },
+    {
+     "name": "POST Submit reset request - wrong phone",
+     "request": {
+      "method": "POST",
+      "url": "{{base_url}}/api/auth/reset-requests",
+      "response": [],
+      "body": {
+       "mode": "raw",
+       "options": {
+        "raw": {
+         "language": "json"
+        }
+       },
+       "raw": "{\n  \"username\": \"1002\",\n  \"full_name\": \"مساهم تجريبي\",\n  \"phone\": \"0500000000\"\n}"
+      }
+     },
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "exec": [
+         "pm.test('Status is still 202 - same answer as a matching request', function () {",
+         "    pm.response.to.have.status(202);",
+         "});",
+         "pm.test('Same generic message as the matching request', function () {",
+         "    pm.expect(pm.response.json().code).to.eql('reset_request_received');",
+         "});"
+        ],
+        "type": "text/javascript"
+       }
+      }
+     ]
+    },
+    {
+     "name": "GET List pending reset requests - admin",
+     "request": {
+      "method": "GET",
+      "url": "{{base_url}}/api/auth/reset-requests",
+      "response": [],
+      "auth": {
+       "type": "bearer",
+       "bearer": [
+        {
+         "key": "token",
+         "type": "string",
+         "value": "{{admin_token}}"
+        }
+       ]
+      }
+     },
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "exec": [
+         "pm.test('Status is 200', function () {",
+         "    pm.response.to.have.status(200);",
+         "});",
+         "pm.test('The matching request for 1002 is pending', function () {",
+         "    var data = pm.response.json().data;",
+         "    var found = data.find(function (r) { return r.username === '1002'; });",
+         "    pm.expect(found).to.not.be.undefined;",
+         "    pm.expect(found.status).to.eql('pending');",
+         "    pm.environment.set('reset_request_id', found.id);",
+         "});"
+        ],
+        "type": "text/javascript"
+       }
+      }
+     ]
+    },
+    {
+     "name": "GET List pending reset requests - non-admin is forbidden",
+     "request": {
+      "method": "GET",
+      "url": "{{base_url}}/api/auth/reset-requests",
+      "response": [],
+      "auth": {
+       "type": "bearer",
+       "bearer": [
+        {
+         "key": "token",
+         "type": "string",
+         "value": "{{user_token}}"
+        }
+       ]
+      }
+     },
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "exec": [
+         "pm.test('Status is 403 for a non-admin', function () {",
+         "    pm.response.to.have.status(403);",
+         "});"
+        ],
+        "type": "text/javascript"
+       }
+      }
+     ]
+    },
+    {
+     "name": "POST Approve reset request",
+     "request": {
+      "method": "POST",
+      "url": "{{base_url}}/api/auth/reset-requests/{{reset_request_id}}/approve",
+      "response": [],
+      "auth": {
+       "type": "bearer",
+       "bearer": [
+        {
+         "key": "token",
+         "type": "string",
+         "value": "{{admin_token}}"
+        }
+       ]
+      }
+     },
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "exec": [
+         "pm.test('Status is 200', function () {",
+         "    pm.response.to.have.status(200);",
+         "});",
+         "pm.test('Approving issues a one-time temporary password', function () {",
+         "    var json = pm.response.json();",
+         "    pm.expect(json.temporary_password).to.be.a('string').and.not.empty;",
+         "    pm.environment.set('approved_temp_password', json.temporary_password);",
+         "});"
+        ],
+        "type": "text/javascript"
+       }
+      }
+     ]
+    },
+    {
+     "name": "POST Login - 1002 with approved temp password",
+     "request": {
+      "method": "POST",
+      "url": "{{base_url}}/api/auth/login",
+      "response": [],
+      "body": {
+       "mode": "raw",
+       "options": {
+        "raw": {
+         "language": "json"
+        }
+       },
+       "raw": "{\n  \"username\": \"1002\",\n  \"password\": \"{{approved_temp_password}}\"\n}"
+      }
+     },
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "exec": [
+         "pm.test('Status is 200', function () {",
+         "    pm.response.to.have.status(200);",
+         "});"
+        ],
+        "type": "text/javascript"
+       }
+      }
+     ]
+    },
+    {
+     "name": "POST Create account - non-admin is forbidden",
+     "request": {
+      "method": "POST",
+      "url": "{{base_url}}/api/auth/accounts",
+      "response": [],
+      "body": {
+       "mode": "raw",
+       "options": {
+        "raw": {
+         "language": "json"
+        }
+       },
+       "raw": "{\n  \"username\": \"2003\",\n  \"full_name\": \"x\",\n  \"phone\": \"0500\",\n  \"role\": \"viewer\",\n  \"department_id\": 2,\n  \"clearance\": \"public\"\n}"
+      },
+      "auth": {
+       "type": "bearer",
+       "bearer": [
+        {
+         "key": "token",
+         "type": "string",
+         "value": "{{user_token}}"
+        }
+       ]
+      }
+     },
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "exec": [
+         "pm.test('Status is 403 for a contributor', function () {",
+         "    pm.response.to.have.status(403);",
+         "});"
+        ],
+        "type": "text/javascript"
+       }
+      }
+     ]
+    },
+    {
+     "name": "GET Departments tree",
+     "request": {
+      "method": "GET",
+      "url": "{{base_url}}/api/departments",
+      "response": [],
+      "auth": {
+       "type": "bearer",
+       "bearer": [
+        {
+         "key": "token",
+         "type": "string",
+         "value": "{{admin_token}}"
+        }
+       ]
+      }
+     },
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "exec": [
+         "pm.test('Status is 200', function () {",
+         "    pm.response.to.have.status(200);",
+         "});",
+         "pm.test('Tree has the root with its sub-department', function () {",
+         "    var data = pm.response.json().data;",
+         "    pm.expect(data[0].name).to.eql('الإدارة العامة');",
+         "    pm.expect(data[0].children[0].name).to.eql('الشؤون الإدارية');",
+         "});"
+        ],
+        "type": "text/javascript"
+       }
+      }
+     ]
+    },
+    {
+     "name": "POST Logout - admin",
+     "request": {
+      "method": "POST",
+      "url": "{{base_url}}/api/auth/logout",
+      "response": [],
+      "auth": {
+       "type": "bearer",
+       "bearer": [
+        {
+         "key": "token",
+         "type": "string",
+         "value": "{{admin_token}}"
+        }
+       ]
+      }
+     },
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "exec": [
+         "pm.test('Status is 204', function () {",
+         "    pm.response.to.have.status(204);",
+         "});"
+        ],
+        "type": "text/javascript"
+       }
+      }
+     ]
+    },
+    {
+     "name": "GET Me - after logout the token is dead",
+     "request": {
+      "method": "GET",
+      "url": "{{base_url}}/api/auth/me",
+      "response": [],
+      "auth": {
+       "type": "bearer",
+       "bearer": [
+        {
+         "key": "token",
+         "type": "string",
+         "value": "{{admin_token}}"
+        }
+       ]
+      }
+     },
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "exec": [
+         "pm.test('Status is 401 after logout', function () {",
+         "    pm.response.to.have.status(401);",
+         "});"
+        ],
+        "type": "text/javascript"
+       }
+      }
+     ]
     }
-  ]
+   ],
+   "name": "Auth"
+  },
+  {
+   "name": "Notes",
+   "description": "Module 2 — Notes: templates, drafts (autosave), versions, title conflicts, export. Run after the Auth folder, against a freshly seeded database. Uses the seeded knowledge-manager account 1001 (the Auth folder changes user 1002's password during its reset-flow test, so 1002 cannot be reused here).",
+   "item": [
+    {
+     "name": "POST Login - knowledge manager (1001)",
+     "request": {
+      "method": "POST",
+      "url": "{{base_url}}/api/auth/login",
+      "response": [],
+      "body": {
+       "mode": "raw",
+       "options": {
+        "raw": {
+         "language": "json"
+        }
+       },
+       "raw": "{\n  \"username\": \"1001\",\n  \"password\": \"ChangeMe1\"\n}"
+      }
+     },
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "exec": [
+         "pm.test('Status is 200', function () { pm.response.to.have.status(200); });",
+         "pm.test('Knowledge manager token saved', function () {",
+         "    var json = pm.response.json();",
+         "    pm.expect(json.user.role).to.eql('knowledge_manager');",
+         "    pm.environment.set('contributor_token', json.token);",
+         "});"
+        ],
+        "type": "text/javascript"
+       }
+      }
+     ]
+    },
+    {
+     "name": "GET Templates - 8 built-in",
+     "request": {
+      "method": "GET",
+      "url": "{{base_url}}/api/templates",
+      "response": [],
+      "auth": {
+       "type": "bearer",
+       "bearer": [
+        {
+         "key": "token",
+         "type": "string",
+         "value": "{{contributor_token}}"
+        }
+       ]
+      }
+     },
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "exec": [
+         "pm.test('Status is 200', function () { pm.response.to.have.status(200); });",
+         "pm.test('Eight built-in templates', function () {",
+         "    var json = pm.response.json();",
+         "    pm.expect(json.data.length).to.eql(8);",
+         "    var meeting = json.data.find(function (t) { return t.key === 'meeting-minutes'; });",
+         "    pm.expect(meeting, 'meeting-minutes template').to.exist;",
+         "    pm.environment.set('template_id', meeting.id);",
+         "});"
+        ],
+        "type": "text/javascript"
+       }
+      }
+     ]
+    },
+    {
+     "name": "POST Create note from template",
+     "request": {
+      "method": "POST",
+      "url": "{{base_url}}/api/notes/from-template",
+      "response": [],
+      "auth": {
+       "type": "bearer",
+       "bearer": [
+        {
+         "key": "token",
+         "type": "string",
+         "value": "{{contributor_token}}"
+        }
+       ]
+      },
+      "body": {
+       "mode": "raw",
+       "options": {
+        "raw": {
+         "language": "json"
+        }
+       },
+       "raw": "{\n  \"template_id\": \"{{template_id}}\",\n  \"title\": \"محضر اجتماع الاثنين\",\n  \"department_id\": 2,\n  \"fields\": {\n    \"attendees\": \"أحمد وسارة\",\n    \"decisions\": \"اعتماد الخطة\"\n  }\n}"
+      }
+     },
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "exec": [
+         "pm.test('Status is 201', function () { pm.response.to.have.status(201); });",
+         "pm.test('Placeholders were filled', function () {",
+         "    var json = pm.response.json();",
+         "    pm.expect(json.data.plain_text).to.include('أحمد وسارة');",
+         "    pm.expect(json.data.plain_text).to.include('اعتماد الخطة');",
+         "    pm.expect(json.data.plain_text).to.not.include('{field:');",
+         "    pm.environment.set('note_id', json.data.id);",
+         "});"
+        ],
+        "type": "text/javascript"
+       }
+      }
+     ]
+    },
+    {
+     "name": "PUT Save draft (autosave)",
+     "request": {
+      "method": "PUT",
+      "url": "{{base_url}}/api/notes/{{note_id}}/draft",
+      "response": [],
+      "auth": {
+       "type": "bearer",
+       "bearer": [
+        {
+         "key": "token",
+         "type": "string",
+         "value": "{{contributor_token}}"
+        }
+       ]
+      },
+      "body": {
+       "mode": "raw",
+       "options": {
+        "raw": {
+         "language": "json"
+        }
+       },
+       "raw": "{\n  \"content\": {\n    \"type\": \"doc\",\n    \"content\": [\n      {\n        \"type\": \"paragraph\",\n        \"content\": [\n          {\n            \"type\": \"text\",\n            \"text\": \"نص المسودة\"\n          }\n        ]\n      }\n    ]\n  }\n}"
+      }
+     },
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "exec": [
+         "pm.test('Status is 200', function () { pm.response.to.have.status(200); });"
+        ],
+        "type": "text/javascript"
+       }
+      }
+     ]
+    },
+    {
+     "name": "GET Versions - draft created none",
+     "request": {
+      "method": "GET",
+      "url": "{{base_url}}/api/notes/{{note_id}}/versions",
+      "response": [],
+      "auth": {
+       "type": "bearer",
+       "bearer": [
+        {
+         "key": "token",
+         "type": "string",
+         "value": "{{contributor_token}}"
+        }
+       ]
+      }
+     },
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "exec": [
+         "pm.test('Still exactly one version (autosave never versions)', function () {",
+         "    var json = pm.response.json();",
+         "    pm.expect(json.data.length).to.eql(1);",
+         "});"
+        ],
+        "type": "text/javascript"
+       }
+      }
+     ]
+    },
+    {
+     "name": "POST Save version",
+     "request": {
+      "method": "POST",
+      "url": "{{base_url}}/api/notes/{{note_id}}/versions",
+      "response": [],
+      "auth": {
+       "type": "bearer",
+       "bearer": [
+        {
+         "key": "token",
+         "type": "string",
+         "value": "{{contributor_token}}"
+        }
+       ]
+      },
+      "body": {
+       "mode": "raw",
+       "options": {
+        "raw": {
+         "language": "json"
+        }
+       },
+       "raw": "{\n  \"change_note\": \"حفظ من بوستمان\"\n}"
+      }
+     },
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "exec": [
+         "pm.test('Status is 201 and version number is 2', function () {",
+         "    pm.response.to.have.status(201);",
+         "    var json = pm.response.json();",
+         "    pm.expect(json.data.version_number).to.eql(2);",
+         "    pm.expect(json.data.plain_text).to.include('نص المسودة');",
+         "});"
+        ],
+        "type": "text/javascript"
+       }
+      }
+     ]
+    },
+    {
+     "name": "POST Create note - duplicate title conflicts with suggestion",
+     "request": {
+      "method": "POST",
+      "url": "{{base_url}}/api/notes",
+      "response": [],
+      "auth": {
+       "type": "bearer",
+       "bearer": [
+        {
+         "key": "token",
+         "type": "string",
+         "value": "{{contributor_token}}"
+        }
+       ]
+      },
+      "body": {
+       "mode": "raw",
+       "options": {
+        "raw": {
+         "language": "json"
+        }
+       },
+       "raw": "{\n  \"title\": \"محضر اجتماع الاثنين\",\n  \"department_id\": 2,\n  \"content\": {\n    \"type\": \"doc\",\n    \"content\": [\n      {\n        \"type\": \"paragraph\",\n        \"content\": []\n      }\n    ]\n  }\n}"
+      }
+     },
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "exec": [
+         "pm.test('Status is 409 with a suggested title', function () {",
+         "    pm.response.to.have.status(409);",
+         "    var json = pm.response.json();",
+         "    pm.expect(json.code).to.eql('title_taken');",
+         "    pm.expect(json.suggested_title).to.include('(2)');",
+         "});"
+        ],
+        "type": "text/javascript"
+       }
+      }
+     ]
+    },
+    {
+     "name": "GET Export note (Markdown)",
+     "request": {
+      "method": "GET",
+      "url": "{{base_url}}/api/notes/{{note_id}}/export?format=md",
+      "response": [],
+      "auth": {
+       "type": "bearer",
+       "bearer": [
+        {
+         "key": "token",
+         "type": "string",
+         "value": "{{contributor_token}}"
+        }
+       ]
+      }
+     },
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "exec": [
+         "pm.test('Status is 200', function () { pm.response.to.have.status(200); });",
+         "pm.test('Export contains the note title and content', function () {",
+         "    pm.expect(pm.response.text()).to.include('محضر اجتماع الاثنين');",
+         "    pm.expect(pm.response.text()).to.include('نص المسودة');",
+         "});"
+        ],
+        "type": "text/javascript"
+       }
+      }
+     ]
+    },
+    {
+     "name": "DELETE Trash note",
+     "request": {
+      "method": "DELETE",
+      "url": "{{base_url}}/api/notes/{{note_id}}",
+      "response": [],
+      "auth": {
+       "type": "bearer",
+       "bearer": [
+        {
+         "key": "token",
+         "type": "string",
+         "value": "{{contributor_token}}"
+        }
+       ]
+      }
+     },
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "exec": [
+         "pm.test('Status is 200', function () { pm.response.to.have.status(200); });"
+        ],
+        "type": "text/javascript"
+       }
+      }
+     ]
+    },
+    {
+     "name": "POST Restore note",
+     "request": {
+      "method": "POST",
+      "url": "{{base_url}}/api/notes/{{note_id}}/restore",
+      "response": [],
+      "auth": {
+       "type": "bearer",
+       "bearer": [
+        {
+         "key": "token",
+         "type": "string",
+         "value": "{{contributor_token}}"
+        }
+       ]
+      }
+     },
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "exec": [
+         "pm.test('Status is 200', function () { pm.response.to.have.status(200); });"
+        ],
+        "type": "text/javascript"
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "name": "Files",
+   "description": "Module 3 — Files: upload (the fixture file is fixtures/hello.txt, resolved relative to this folder — run Newman from docs/api/postman), same-name conflicts, download, trash/restore. The local server for this run uses FILES_SCAN_REQUIRED=false (no ClamAV daemon here); scan behaviour itself is covered by the PHPUnit suite against a fake clamd and by real clamd verification.",
+   "item": [
+    {
+     "name": "POST Upload file",
+     "request": {
+      "method": "POST",
+      "url": "{{base_url}}/api/files",
+      "response": [],
+      "auth": {
+       "type": "bearer",
+       "bearer": [
+        {
+         "key": "token",
+         "type": "string",
+         "value": "{{contributor_token}}"
+        }
+       ]
+      },
+      "body": {
+       "mode": "formdata",
+       "formdata": [
+        {
+         "key": "file",
+         "type": "file",
+         "src": "fixtures/hello.txt"
+        },
+        {
+         "key": "department_id",
+         "type": "text",
+         "value": "2"
+        },
+        {
+         "key": "folder_path",
+         "type": "text",
+         "value": "newman"
+        },
+        {
+         "key": "category",
+         "type": "text",
+         "value": "report"
+        }
+       ]
+      }
+     },
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "exec": [
+         "pm.test('Status is 201 and file is available', function () {",
+         "    pm.response.to.have.status(201);",
+         "    var json = pm.response.json();",
+         "    pm.expect(json.data.state).to.eql('available');",
+         "    pm.expect(json.data.original_name).to.eql('hello.txt');",
+         "    pm.environment.set('file_id', json.data.id);",
+         "});"
+        ],
+        "type": "text/javascript"
+       }
+      }
+     ]
+    },
+    {
+     "name": "POST Upload same name - conflict",
+     "request": {
+      "method": "POST",
+      "url": "{{base_url}}/api/files",
+      "response": [],
+      "auth": {
+       "type": "bearer",
+       "bearer": [
+        {
+         "key": "token",
+         "type": "string",
+         "value": "{{contributor_token}}"
+        }
+       ]
+      },
+      "body": {
+       "mode": "formdata",
+       "formdata": [
+        {
+         "key": "file",
+         "type": "file",
+         "src": "fixtures/hello.txt"
+        },
+        {
+         "key": "department_id",
+         "type": "text",
+         "value": "2"
+        },
+        {
+         "key": "folder_path",
+         "type": "text",
+         "value": "newman"
+        },
+        {
+         "key": "category",
+         "type": "text",
+         "value": "report"
+        }
+       ]
+      }
+     },
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "exec": [
+         "pm.test('Status is 409 name_conflict', function () {",
+         "    pm.response.to.have.status(409);",
+         "    pm.expect(pm.response.json().code).to.eql('name_conflict');",
+         "});"
+        ],
+        "type": "text/javascript"
+       }
+      }
+     ]
+    },
+    {
+     "name": "POST Upload same name - keep both",
+     "request": {
+      "method": "POST",
+      "url": "{{base_url}}/api/files",
+      "response": [],
+      "auth": {
+       "type": "bearer",
+       "bearer": [
+        {
+         "key": "token",
+         "type": "string",
+         "value": "{{contributor_token}}"
+        }
+       ]
+      },
+      "body": {
+       "mode": "formdata",
+       "formdata": [
+        {
+         "key": "file",
+         "type": "file",
+         "src": "fixtures/hello.txt"
+        },
+        {
+         "key": "department_id",
+         "type": "text",
+         "value": "2"
+        },
+        {
+         "key": "folder_path",
+         "type": "text",
+         "value": "newman"
+        },
+        {
+         "key": "category",
+         "type": "text",
+         "value": "report"
+        },
+        {
+         "key": "conflict",
+         "type": "text",
+         "value": "keep_both"
+        }
+       ]
+      }
+     },
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "exec": [
+         "pm.test('Status is 201 with numbered name', function () {",
+         "    pm.response.to.have.status(201);",
+         "    pm.expect(pm.response.json().data.original_name).to.eql('hello (2).txt');",
+         "});"
+        ],
+        "type": "text/javascript"
+       }
+      }
+     ]
+    },
+    {
+     "name": "GET Files in folder",
+     "request": {
+      "method": "GET",
+      "url": "{{base_url}}/api/files?folder_path=newman",
+      "response": [],
+      "auth": {
+       "type": "bearer",
+       "bearer": [
+        {
+         "key": "token",
+         "type": "string",
+         "value": "{{contributor_token}}"
+        }
+       ]
+      }
+     },
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "exec": [
+         "pm.test('Two files in the folder', function () {",
+         "    pm.response.to.have.status(200);",
+         "    pm.expect(pm.response.json().data.length).to.eql(2);",
+         "});"
+        ],
+        "type": "text/javascript"
+       }
+      }
+     ]
+    },
+    {
+     "name": "GET Download file",
+     "request": {
+      "method": "GET",
+      "url": "{{base_url}}/api/files/{{file_id}}/download",
+      "response": [],
+      "auth": {
+       "type": "bearer",
+       "bearer": [
+        {
+         "key": "token",
+         "type": "string",
+         "value": "{{contributor_token}}"
+        }
+       ]
+      }
+     },
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "exec": [
+         "pm.test('Status is 200 with fixture content', function () {",
+         "    pm.response.to.have.status(200);",
+         "    pm.expect(pm.response.text()).to.include('Hello from the Phase 2 Newman fixture.');",
+         "});"
+        ],
+        "type": "text/javascript"
+       }
+      }
+     ]
+    },
+    {
+     "name": "POST Trash file",
+     "request": {
+      "method": "POST",
+      "url": "{{base_url}}/api/files/{{file_id}}/trash",
+      "response": [],
+      "auth": {
+       "type": "bearer",
+       "bearer": [
+        {
+         "key": "token",
+         "type": "string",
+         "value": "{{contributor_token}}"
+        }
+       ]
+      }
+     },
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "exec": [
+         "pm.test('File is trashed', function () {",
+         "    pm.response.to.have.status(200);",
+         "    pm.expect(pm.response.json().data.state).to.eql('trashed');",
+         "});"
+        ],
+        "type": "text/javascript"
+       }
+      }
+     ]
+    },
+    {
+     "name": "POST Restore file",
+     "request": {
+      "method": "POST",
+      "url": "{{base_url}}/api/files/{{file_id}}/restore",
+      "response": [],
+      "auth": {
+       "type": "bearer",
+       "bearer": [
+        {
+         "key": "token",
+         "type": "string",
+         "value": "{{contributor_token}}"
+        }
+       ]
+      }
+     },
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "exec": [
+         "pm.test('File is available again', function () {",
+         "    pm.response.to.have.status(200);",
+         "    pm.expect(pm.response.json().data.state).to.eql('available');",
+         "});"
+        ],
+        "type": "text/javascript"
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "description": "Phase 4 (Modules 4 + 8): unified authorized search + knowledge graph. Needs the API running with a queue worker (or sync queue), Meilisearch and Tika reachable — uploads extract text and index before the searches run.",
+   "item": [
+    {
+     "name": "POST Login - search knowledge manager (1001)",
+     "request": {
+      "method": "POST",
+      "url": "{{base_url}}/api/auth/login",
+      "response": [],
+      "body": {
+       "mode": "raw",
+       "options": {
+        "raw": {
+         "language": "json"
+        }
+       },
+       "raw": "{\n  \"username\": \"1001\",\n  \"password\": \"ChangeMe1\"\n}"
+      }
+     },
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "exec": [
+         "pm.test('Status is 200', function () { pm.response.to.have.status(200); });",
+         "pm.test('Search KM token + department saved', function () {",
+         "    var json = pm.response.json();",
+         "    pm.environment.set('search_km_token', json.token);",
+         "    pm.environment.set('search_dept_id', json.user.department_id);",
+         "});"
+        ],
+        "type": "text/javascript"
+       }
+      }
+     ]
+    },
+    {
+     "name": "POST Create note for search (KM)",
+     "request": {
+      "method": "POST",
+      "url": "{{base_url}}/api/notes",
+      "response": [],
+      "auth": {
+       "type": "bearer",
+       "bearer": [
+        {
+         "key": "token",
+         "type": "string",
+         "value": "{{search_km_token}}"
+        }
+       ]
+      },
+      "body": {
+       "mode": "raw",
+       "options": {
+        "raw": {
+         "language": "json"
+        }
+       },
+       "raw": "{\n  \"title\": \"دليل البحث الموحد\",\n  \"department_id\": {{search_dept_id}},\n  \"content\": {\n    \"type\": \"doc\",\n    \"content\": [\n      {\n        \"type\": \"paragraph\",\n        \"content\": [\n          {\n            \"type\": \"text\",\n            \"text\": \"كلمة البحث الفريدة: ألماسة\"\n          }\n        ]\n      }\n    ]\n  }\n}"
+      }
+     },
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "exec": [
+         "pm.test('Status is 201', function () { pm.response.to.have.status(201); });",
+         "pm.test('Note id saved', function () {",
+         "    pm.environment.set('search_note_id', pm.response.json().data.id);",
+         "});"
+        ],
+        "type": "text/javascript"
+       }
+      }
+     ]
+    },
+    {
+     "name": "POST Save version - makes the note searchable (KM)",
+     "request": {
+      "method": "POST",
+      "url": "{{base_url}}/api/notes/{{search_note_id}}/versions",
+      "response": [],
+      "auth": {
+       "type": "bearer",
+       "bearer": [
+        {
+         "key": "token",
+         "type": "string",
+         "value": "{{search_km_token}}"
+        }
+       ]
+      },
+      "body": {
+       "mode": "raw",
+       "options": {
+        "raw": {
+         "language": "json"
+        }
+       },
+       "raw": "{\n  \"change_note\": \"إصدار البحث\"\n}"
+      }
+     },
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "exec": [
+         "pm.test('Status is 201', function () { pm.response.to.have.status(201); });"
+        ],
+        "type": "text/javascript"
+       }
+      }
+     ]
+    },
+    {
+     "name": "GET Search finds the note (KM)",
+     "request": {
+      "method": "GET",
+      "url": "{{base_url}}/api/search?q=ألماسة",
+      "response": [],
+      "auth": {
+       "type": "bearer",
+       "bearer": [
+        {
+         "key": "token",
+         "type": "string",
+         "value": "{{search_km_token}}"
+        }
+       ]
+      }
+     },
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "exec": [
+         "pm.test('Status is 200, not degraded', function () {",
+         "    pm.response.to.have.status(200);",
+         "    pm.expect(pm.response.json().degraded).to.eql(false);",
+         "});",
+         "pm.test('The saved note is in the results with a highlighted snippet', function () {",
+         "    var json = pm.response.json();",
+         "    var hit = json.data.find(function (d) { return d.type === 'note' && d.id === Number(pm.environment.get('search_note_id')); });",
+         "    pm.expect(hit, 'note hit').to.exist;",
+         "    pm.expect(hit.snippet).to.include('<em>');",
+         "});"
+        ],
+        "type": "text/javascript"
+       }
+      }
+     ]
+    },
+    {
+     "name": "POST Upload searchable file (KM)",
+     "request": {
+      "method": "POST",
+      "url": "{{base_url}}/api/files",
+      "response": [],
+      "auth": {
+       "type": "bearer",
+       "bearer": [
+        {
+         "key": "token",
+         "type": "string",
+         "value": "{{search_km_token}}"
+        }
+       ]
+      },
+      "body": {
+       "mode": "formdata",
+       "formdata": [
+        {
+         "key": "file",
+         "type": "file",
+         "src": "fixtures/searchable.txt"
+        },
+        {
+         "key": "department_id",
+         "type": "text",
+         "value": "{{search_dept_id}}"
+        },
+        {
+         "key": "category",
+         "type": "text",
+         "value": "report"
+        }
+       ]
+      }
+     },
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "exec": [
+         "pm.test('Status is 201, available, text extracted', function () {",
+         "    pm.response.to.have.status(201);",
+         "    var json = pm.response.json();",
+         "    pm.expect(json.data.state).to.eql('available');",
+         "    pm.expect(json.data.extraction_status).to.eql('done');",
+         "    pm.environment.set('search_file_id', json.data.id);",
+         "});"
+        ],
+        "type": "text/javascript"
+       }
+      }
+     ]
+    },
+    {
+     "name": "GET Search finds the file by its inner word (KM)",
+     "request": {
+      "method": "GET",
+      "url": "{{base_url}}/api/search?q=زمردة",
+      "response": [],
+      "auth": {
+       "type": "bearer",
+       "bearer": [
+        {
+         "key": "token",
+         "type": "string",
+         "value": "{{search_km_token}}"
+        }
+       ]
+      }
+     },
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "exec": [
+         "pm.test('Status is 200', function () { pm.response.to.have.status(200); });",
+         "pm.test('The file is found by a word inside it', function () {",
+         "    var json = pm.response.json();",
+         "    var hit = json.data.find(function (d) { return d.type === 'file' && d.id === Number(pm.environment.get('search_file_id')); });",
+         "    pm.expect(hit, 'file hit').to.exist;",
+         "});"
+        ],
+        "type": "text/javascript"
+       }
+      }
+     ]
+    },
+    {
+     "name": "POST Login - search viewer (1003)",
+     "request": {
+      "method": "POST",
+      "url": "{{base_url}}/api/auth/login",
+      "response": [],
+      "body": {
+       "mode": "raw",
+       "options": {
+        "raw": {
+         "language": "json"
+        }
+       },
+       "raw": "{\n  \"username\": \"1003\",\n  \"password\": \"ChangeMe1\"\n}"
+      }
+     },
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "exec": [
+         "pm.test('Status is 200', function () { pm.response.to.have.status(200); });",
+         "pm.test('Viewer token saved', function () {",
+         "    pm.environment.set('search_viewer_token', pm.response.json().token);",
+         "});"
+        ],
+        "type": "text/javascript"
+       }
+      }
+     ]
+    },
+    {
+     "name": "GET Search as viewer - the KM note stays invisible",
+     "request": {
+      "method": "GET",
+      "url": "{{base_url}}/api/search?q=ألماسة",
+      "response": [],
+      "auth": {
+       "type": "bearer",
+       "bearer": [
+        {
+         "key": "token",
+         "type": "string",
+         "value": "{{search_viewer_token}}"
+        }
+       ]
+      }
+     },
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "exec": [
+         "pm.test('Status is 200 with total 0 (no leak, not even a count)', function () {",
+         "    pm.response.to.have.status(200);",
+         "    var json = pm.response.json();",
+         "    pm.expect(json.total).to.eql(0);",
+         "    pm.expect(json.data).to.have.lengthOf(0);",
+         "});"
+        ],
+        "type": "text/javascript"
+       }
+      }
+     ]
+    },
+    {
+     "name": "GET Graph around the note (KM)",
+     "request": {
+      "method": "GET",
+      "url": "{{base_url}}/api/graph?focus_type=note&focus_id={{search_note_id}}",
+      "response": [],
+      "auth": {
+       "type": "bearer",
+       "bearer": [
+        {
+         "key": "token",
+         "type": "string",
+         "value": "{{search_km_token}}"
+        }
+       ]
+      }
+     },
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "exec": [
+         "pm.test('Status is 200 with the focus node first', function () {",
+         "    pm.response.to.have.status(200);",
+         "    var json = pm.response.json();",
+         "    pm.expect(json.data.nodes[0].id).to.eql('note:' + pm.environment.get('search_note_id'));",
+         "    pm.expect(json.data.truncated).to.eql(false);",
+         "    pm.expect(json.data.edges).to.be.an('array');",
+         "});"
+        ],
+        "type": "text/javascript"
+       }
+      }
+     ]
+    },
+    {
+     "name": "GET Graph as viewer - unauthorized focus is a generic 404",
+     "request": {
+      "method": "GET",
+      "url": "{{base_url}}/api/graph?focus_type=note&focus_id={{search_note_id}}",
+      "response": [],
+      "auth": {
+       "type": "bearer",
+       "bearer": [
+        {
+         "key": "token",
+         "type": "string",
+         "value": "{{search_viewer_token}}"
+        }
+       ]
+      }
+     },
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "exec": [
+         "pm.test('Status is 404 not_found', function () {",
+         "    pm.response.to.have.status(404);",
+         "    pm.expect(pm.response.json().code).to.eql('not_found');",
+         "});"
+        ],
+        "type": "text/javascript"
+       }
+      }
+     ]
+    }
+   ],
+   "name": "Search"
+  },
+  {
+   "description": "Placeholder until its phase.",
+   "item": [
+    {
+     "name": "POST Login - workflow knowledge manager (1001)",
+     "request": {
+      "method": "POST",
+      "url": "{{base_url}}/api/auth/login",
+      "response": [],
+      "body": {
+       "mode": "raw",
+       "options": {
+        "raw": {
+         "language": "json"
+        }
+       },
+       "raw": "{\n  \"username\": \"1001\",\n  \"password\": \"ChangeMe1\"\n}"
+      }
+     },
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "exec": [
+         "pm.test('Status is 200', function () { pm.response.to.have.status(200); });",
+         "pm.test('KM token saved, KM can review', function () {",
+         "    var json = pm.response.json();",
+         "    pm.expect(json.user.role).to.eql('knowledge_manager');",
+         "    pm.expect(json.user.capabilities).to.include('review_approve');",
+         "    pm.environment.set('wf_km_token', json.token);",
+         "    pm.environment.set('wf_km_id', json.user.id);",
+         "});"
+        ],
+        "type": "text/javascript"
+       }
+      }
+     ]
+    },
+    {
+     "name": "POST Login - workflow author (1002)",
+     "request": {
+      "method": "POST",
+      "url": "{{base_url}}/api/auth/login",
+      "response": [],
+      "body": {
+       "mode": "raw",
+       "options": {
+        "raw": {
+         "language": "json"
+        }
+       },
+       "raw": "{\n  \"username\": \"1002\",\n  \"password\": \"{{approved_temp_password}}\"\n}"
+      }
+     },
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "exec": [
+         "pm.test('Status is 200', function () { pm.response.to.have.status(200); });",
+         "pm.test('Author token saved', function () {",
+         "    var json = pm.response.json();",
+         "    pm.environment.set('wf_author_token', json.token);",
+         "    pm.environment.set('wf_author_id', json.user.id);",
+         "});"
+        ],
+        "type": "text/javascript"
+       }
+      }
+     ]
+    },
+    {
+     "name": "POST Create note for workflow (author)",
+     "request": {
+      "method": "POST",
+      "url": "{{base_url}}/api/notes",
+      "response": [],
+      "auth": {
+       "type": "bearer",
+       "bearer": [
+        {
+         "key": "token",
+         "type": "string",
+         "value": "{{wf_author_token}}"
+        }
+       ]
+      },
+      "body": {
+       "mode": "raw",
+       "options": {
+        "raw": {
+         "language": "json"
+        }
+       },
+       "raw": "{\n  \"title\": \"دليل إجراءات الاستقبال\",\n  \"department_id\": 2,\n  \"content\": {\n    \"type\": \"doc\",\n    \"content\": [\n      {\n        \"type\": \"paragraph\",\n        \"content\": [\n          {\n            \"type\": \"text\",\n            \"text\": \"خطوات استقبال المراجعين\"\n          }\n        ]\n      }\n    ]\n  }\n}"
+      }
+     },
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "exec": [
+         "pm.test('Status is 201', function () { pm.response.to.have.status(201); });",
+         "pm.test('Note id saved', function () {",
+         "    pm.environment.set('wf_note_id', pm.response.json().data.id);",
+         "});"
+        ],
+        "type": "text/javascript"
+       }
+      }
+     ]
+    },
+    {
+     "name": "POST Promote note - creates and submits (author)",
+     "request": {
+      "method": "POST",
+      "url": "{{base_url}}/api/notes/{{wf_note_id}}/promote",
+      "response": [],
+      "auth": {
+       "type": "bearer",
+       "bearer": [
+        {
+         "key": "token",
+         "type": "string",
+         "value": "{{wf_author_token}}"
+        }
+       ]
+      }
+     },
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "exec": [
+         "pm.test('Status is 201', function () { pm.response.to.have.status(201); });",
+         "pm.test('Document created already in review', function () {",
+         "    var json = pm.response.json();",
+         "    pm.expect(json.data.status).to.eql('in_review');",
+         "    pm.expect(json.data.version_number).to.eql(1);",
+         "    pm.environment.set('wf_doc_id', json.data.id);",
+         "});"
+        ],
+        "type": "text/javascript"
+       }
+      }
+     ]
+    },
+    {
+     "name": "GET Review queue contains the document (KM)",
+     "request": {
+      "method": "GET",
+      "url": "{{base_url}}/api/review-queue",
+      "response": [],
+      "auth": {
+       "type": "bearer",
+       "bearer": [
+        {
+         "key": "token",
+         "type": "string",
+         "value": "{{wf_km_token}}"
+        }
+       ]
+      }
+     },
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "exec": [
+         "pm.test('Status is 200', function () { pm.response.to.have.status(200); });",
+         "pm.test('Queue contains the promoted document', function () {",
+         "    var ids = pm.response.json().data.map(function (d) { return d.id; });",
+         "    pm.expect(ids).to.include(Number(pm.environment.get('wf_doc_id')));",
+         "});"
+        ],
+        "type": "text/javascript"
+       }
+      }
+     ]
+    },
+    {
+     "name": "GET My Tasks - review queue section (KM)",
+     "request": {
+      "method": "GET",
+      "url": "{{base_url}}/api/my-tasks",
+      "response": [],
+      "auth": {
+       "type": "bearer",
+       "bearer": [
+        {
+         "key": "token",
+         "type": "string",
+         "value": "{{wf_km_token}}"
+        }
+       ]
+      }
+     },
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "exec": [
+         "pm.test('Status is 200', function () { pm.response.to.have.status(200); });",
+         "pm.test('My Tasks has the document waiting', function () {",
+         "    var q = pm.response.json().data.review_queue;",
+         "    var found = q.find(function (d) { return d.document_id === Number(pm.environment.get('wf_doc_id')); });",
+         "    pm.expect(found, 'document in review_queue').to.exist;",
+         "    pm.expect(found.days_waiting).to.eql(0);",
+         "});"
+        ],
+        "type": "text/javascript"
+       }
+      }
+     ]
+    },
+    {
+     "name": "POST Claim document (KM)",
+     "request": {
+      "method": "POST",
+      "url": "{{base_url}}/api/documents/{{wf_doc_id}}/claim",
+      "response": [],
+      "auth": {
+       "type": "bearer",
+       "bearer": [
+        {
+         "key": "token",
+         "type": "string",
+         "value": "{{wf_km_token}}"
+        }
+       ]
+      }
+     },
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "exec": [
+         "pm.test('Status is 200', function () { pm.response.to.have.status(200); });",
+         "pm.test('Claimed by the KM', function () {",
+         "    pm.expect(pm.response.json().data.claimed_by).to.eql(Number(pm.environment.get('wf_km_id')));",
+         "});"
+        ],
+        "type": "text/javascript"
+       }
+      }
+     ]
+    },
+    {
+     "name": "POST Approve document (KM)",
+     "request": {
+      "method": "POST",
+      "url": "{{base_url}}/api/documents/{{wf_doc_id}}/approve",
+      "response": [],
+      "auth": {
+       "type": "bearer",
+       "bearer": [
+        {
+         "key": "token",
+         "type": "string",
+         "value": "{{wf_km_token}}"
+        }
+       ]
+      }
+     },
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "exec": [
+         "pm.test('Status is 200', function () { pm.response.to.have.status(200); });",
+         "pm.test('Document approved', function () {",
+         "    pm.expect(pm.response.json().data.status).to.eql('approved');",
+         "});"
+        ],
+        "type": "text/javascript"
+       }
+      }
+     ]
+    },
+    {
+     "name": "GET Document shows approved banner (author)",
+     "request": {
+      "method": "GET",
+      "url": "{{base_url}}/api/documents/{{wf_doc_id}}",
+      "response": [],
+      "auth": {
+       "type": "bearer",
+       "bearer": [
+        {
+         "key": "token",
+         "type": "string",
+         "value": "{{wf_author_token}}"
+        }
+       ]
+      }
+     },
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "exec": [
+         "pm.test('Status is 200', function () { pm.response.to.have.status(200); });",
+         "pm.test('Approved with a plain-language banner', function () {",
+         "    var json = pm.response.json();",
+         "    pm.expect(json.data.status).to.eql('approved');",
+         "    pm.expect(json.data.status_banner.state).to.eql('approved');",
+         "});"
+        ],
+        "type": "text/javascript"
+       }
+      }
+     ]
+    },
+    {
+     "name": "POST New version v2 draft (author)",
+     "request": {
+      "method": "POST",
+      "url": "{{base_url}}/api/documents/{{wf_doc_id}}/new-version",
+      "response": [],
+      "auth": {
+       "type": "bearer",
+       "bearer": [
+        {
+         "key": "token",
+         "type": "string",
+         "value": "{{wf_author_token}}"
+        }
+       ]
+      }
+     },
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "exec": [
+         "pm.test('Status is 201', function () { pm.response.to.have.status(201); });",
+         "pm.test('V2 is a draft successor, v1 stays approved', function () {",
+         "    var json = pm.response.json();",
+         "    pm.expect(json.data.status).to.eql('draft');",
+         "    pm.expect(json.data.version_number).to.eql(2);",
+         "    pm.environment.set('wf_doc2_id', json.data.id);",
+         "});"
+        ],
+        "type": "text/javascript"
+       }
+      }
+     ]
+    },
+    {
+     "name": "POST Submit v2 (author)",
+     "request": {
+      "method": "POST",
+      "url": "{{base_url}}/api/documents/{{wf_doc2_id}}/submit",
+      "response": [],
+      "auth": {
+       "type": "bearer",
+       "bearer": [
+        {
+         "key": "token",
+         "type": "string",
+         "value": "{{wf_author_token}}"
+        }
+       ]
+      }
+     },
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "exec": [
+         "pm.test('Status is 200', function () { pm.response.to.have.status(200); });",
+         "pm.test('V2 in review', function () {",
+         "    pm.expect(pm.response.json().data.status).to.eql('in_review');",
+         "});"
+        ],
+        "type": "text/javascript"
+       }
+      }
+     ]
+    },
+    {
+     "name": "POST Claim v2 (KM)",
+     "request": {
+      "method": "POST",
+      "url": "{{base_url}}/api/documents/{{wf_doc2_id}}/claim",
+      "response": [],
+      "auth": {
+       "type": "bearer",
+       "bearer": [
+        {
+         "key": "token",
+         "type": "string",
+         "value": "{{wf_km_token}}"
+        }
+       ]
+      }
+     },
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "exec": [
+         "pm.test('Status is 200', function () { pm.response.to.have.status(200); });"
+        ],
+        "type": "text/javascript"
+       }
+      }
+     ]
+    },
+    {
+     "name": "POST Reject v2 without reason is refused (KM)",
+     "request": {
+      "method": "POST",
+      "url": "{{base_url}}/api/documents/{{wf_doc2_id}}/reject",
+      "response": [],
+      "auth": {
+       "type": "bearer",
+       "bearer": [
+        {
+         "key": "token",
+         "type": "string",
+         "value": "{{wf_km_token}}"
+        }
+       ]
+      },
+      "body": {
+       "mode": "raw",
+       "options": {
+        "raw": {
+         "language": "json"
+        }
+       },
+       "raw": "{}"
+      }
+     },
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "exec": [
+         "pm.test('Status is 422', function () { pm.response.to.have.status(422); });",
+         "pm.test('Rejection needs a written reason', function () {",
+         "    pm.expect(pm.response.json().errors.reason).to.exist;",
+         "});"
+        ],
+        "type": "text/javascript"
+       }
+      }
+     ]
+    },
+    {
+     "name": "POST Reject v2 with reason (KM)",
+     "request": {
+      "method": "POST",
+      "url": "{{base_url}}/api/documents/{{wf_doc2_id}}/reject",
+      "response": [],
+      "auth": {
+       "type": "bearer",
+       "bearer": [
+        {
+         "key": "token",
+         "type": "string",
+         "value": "{{wf_km_token}}"
+        }
+       ]
+      },
+      "body": {
+       "mode": "raw",
+       "options": {
+        "raw": {
+         "language": "json"
+        }
+       },
+       "raw": "{\n  \"reason\": \"حدّث أرقام الجدول الأخير\"\n}"
+      }
+     },
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "exec": [
+         "pm.test('Status is 200', function () { pm.response.to.have.status(200); });",
+         "pm.test('Back to draft with the reason', function () {",
+         "    var json = pm.response.json();",
+         "    pm.expect(json.data.status).to.eql('draft');",
+         "    pm.expect(json.data.rejection_reason).to.eql('حدّث أرقام الجدول الأخير');",
+         "});"
+        ],
+        "type": "text/javascript"
+       }
+      }
+     ]
+    },
+    {
+     "name": "GET My Tasks - my rejected section (author)",
+     "request": {
+      "method": "GET",
+      "url": "{{base_url}}/api/my-tasks",
+      "response": [],
+      "auth": {
+       "type": "bearer",
+       "bearer": [
+        {
+         "key": "token",
+         "type": "string",
+         "value": "{{wf_author_token}}"
+        }
+       ]
+      }
+     },
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "exec": [
+         "pm.test('Status is 200', function () { pm.response.to.have.status(200); });",
+         "pm.test('Rejected v2 listed with its reason', function () {",
+         "    var r = pm.response.json().data.my_rejected;",
+         "    var found = r.find(function (d) { return d.document_id === Number(pm.environment.get('wf_doc2_id')); });",
+         "    pm.expect(found, 'v2 in my_rejected').to.exist;",
+         "    pm.expect(found.rejection_reason).to.eql('حدّث أرقام الجدول الأخير');",
+         "});"
+        ],
+        "type": "text/javascript"
+       }
+      }
+     ]
+    },
+    {
+     "name": "GET Notifications (author)",
+     "request": {
+      "method": "GET",
+      "url": "{{base_url}}/api/notifications",
+      "response": [],
+      "auth": {
+       "type": "bearer",
+       "bearer": [
+        {
+         "key": "token",
+         "type": "string",
+         "value": "{{wf_author_token}}"
+        }
+       ]
+      }
+     },
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "exec": [
+         "pm.test('Status is 200', function () { pm.response.to.have.status(200); });",
+         "pm.test('Author was notified of approval and rejection', function () {",
+         "    var types = pm.response.json().data.map(function (n) { return n.type; });",
+         "    pm.expect(types).to.include('document_approved');",
+         "    pm.expect(types).to.include('document_rejected');",
+         "});"
+        ],
+        "type": "text/javascript"
+       }
+      }
+     ]
+    },
+    {
+     "name": "POST Login - workflow admin",
+     "request": {
+      "method": "POST",
+      "url": "{{base_url}}/api/auth/login",
+      "response": [],
+      "body": {
+       "mode": "raw",
+       "options": {
+        "raw": {
+         "language": "json"
+        }
+       },
+       "raw": "{\n  \"username\": \"admin\",\n  \"password\": \"ChangeMe1\"\n}"
+      }
+     },
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "exec": [
+         "pm.test('Status is 200', function () { pm.response.to.have.status(200); });",
+         "pm.test('Admin token saved', function () {",
+         "    pm.environment.set('wf_admin_token', pm.response.json().token);",
+         "});"
+        ],
+        "type": "text/javascript"
+       }
+      }
+     ]
+    },
+    {
+     "name": "POST Create successor account 2003 (admin)",
+     "request": {
+      "method": "POST",
+      "url": "{{base_url}}/api/auth/accounts",
+      "response": [],
+      "auth": {
+       "type": "bearer",
+       "bearer": [
+        {
+         "key": "token",
+         "type": "string",
+         "value": "{{wf_admin_token}}"
+        }
+       ]
+      },
+      "body": {
+       "mode": "raw",
+       "options": {
+        "raw": {
+         "language": "json"
+        }
+       },
+       "raw": "{\n  \"username\": \"2003\",\n  \"full_name\": \"المستلم الجديد\",\n  \"phone\": \"0500000011\",\n  \"role\": \"contributor\",\n  \"capabilities\": [],\n  \"department_id\": 2,\n  \"clearance\": \"internal\"\n}"
+      }
+     },
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "exec": [
+         "pm.test('Status is 201', function () { pm.response.to.have.status(201); });",
+         "pm.test('Successor account saved', function () {",
+         "    var json = pm.response.json();",
+         "    pm.environment.set('wf_successor_id', json.user.id);",
+         "    pm.environment.set('wf_successor_temp', json.temporary_password);",
+         "});"
+        ],
+        "type": "text/javascript"
+       }
+      }
+     ]
+    },
+    {
+     "name": "POST Create low-clearance account 2004 (admin)",
+     "request": {
+      "method": "POST",
+      "url": "{{base_url}}/api/auth/accounts",
+      "response": [],
+      "auth": {
+       "type": "bearer",
+       "bearer": [
+        {
+         "key": "token",
+         "type": "string",
+         "value": "{{wf_admin_token}}"
+        }
+       ]
+      },
+      "body": {
+       "mode": "raw",
+       "options": {
+        "raw": {
+         "language": "json"
+        }
+       },
+       "raw": "{\n  \"username\": \"2004\",\n  \"full_name\": \"مستلم بتصريح منخفض\",\n  \"phone\": \"0500000012\",\n  \"role\": \"contributor\",\n  \"capabilities\": [],\n  \"department_id\": 2,\n  \"clearance\": \"public\"\n}"
+      }
+     },
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "exec": [
+         "pm.test('Status is 201', function () { pm.response.to.have.status(201); });",
+         "pm.test('Low-clearance account saved', function () {",
+         "    pm.environment.set('wf_low_id', pm.response.json().user.id);",
+         "});"
+        ],
+        "type": "text/javascript"
+       }
+      }
+     ]
+    },
+    {
+     "name": "GET Handover items of the author (admin)",
+     "request": {
+      "method": "GET",
+      "url": "{{base_url}}/api/handovers/{{wf_author_id}}/items",
+      "response": [],
+      "auth": {
+       "type": "bearer",
+       "bearer": [
+        {
+         "key": "token",
+         "type": "string",
+         "value": "{{wf_admin_token}}"
+        }
+       ]
+      }
+     },
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "exec": [
+         "pm.test('Status is 200', function () { pm.response.to.have.status(200); });",
+         "pm.test('Author owns the note and both documents', function () {",
+         "    var items = pm.response.json().data.items;",
+         "    pm.expect(items.length).to.be.at.least(3);",
+         "    var types = items.map(function (i) { return i.item_type; });",
+         "    pm.expect(types).to.include('note');",
+         "    pm.expect(types).to.include('document');",
+         "});"
+        ],
+        "type": "text/javascript"
+       }
+      }
+     ]
+    },
+    {
+     "name": "POST Block author - refused while owning items (admin)",
+     "request": {
+      "method": "POST",
+      "url": "{{base_url}}/api/auth/accounts/{{wf_author_id}}/block",
+      "response": [],
+      "auth": {
+       "type": "bearer",
+       "bearer": [
+        {
+         "key": "token",
+         "type": "string",
+         "value": "{{wf_admin_token}}"
+        }
+       ]
+      }
+     },
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "exec": [
+         "pm.test('Status is 409', function () { pm.response.to.have.status(409); });",
+         "pm.test('Block refused with owns_items', function () {",
+         "    var json = pm.response.json();",
+         "    pm.expect(json.code).to.eql('owns_items');",
+         "    pm.expect(json.count).to.be.at.least(3);",
+         "});"
+        ],
+        "type": "text/javascript"
+       }
+      }
+     ]
+    },
+    {
+     "name": "POST Handover preview - low clearance blocks everything (admin)",
+     "request": {
+      "method": "POST",
+      "url": "{{base_url}}/api/handovers/preview",
+      "response": [],
+      "auth": {
+       "type": "bearer",
+       "bearer": [
+        {
+         "key": "token",
+         "type": "string",
+         "value": "{{wf_admin_token}}"
+        }
+       ]
+      },
+      "body": {
+       "mode": "raw",
+       "options": {
+        "raw": {
+         "language": "json"
+        }
+       },
+       "raw": "{\n  \"from_user_id\": \"{{wf_author_id}}\",\n  \"successor_id\": \"{{wf_low_id}}\"\n}"
+      }
+     },
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "exec": [
+         "pm.test('Status is 200', function () { pm.response.to.have.status(200); });",
+         "pm.test('Nothing transfers to a public-clearance successor', function () {",
+         "    var json = pm.response.json();",
+         "    pm.expect(json.data.transferred.length).to.eql(0);",
+         "    pm.expect(json.data.blocked.length).to.be.at.least(3);",
+         "    pm.expect(json.data.blocked[0].reason).to.be.a('string').and.not.empty;",
+         "});"
+        ],
+        "type": "text/javascript"
+       }
+      }
+     ]
+    },
+    {
+     "name": "POST Handover preview - eligible successor (admin)",
+     "request": {
+      "method": "POST",
+      "url": "{{base_url}}/api/handovers/preview",
+      "response": [],
+      "auth": {
+       "type": "bearer",
+       "bearer": [
+        {
+         "key": "token",
+         "type": "string",
+         "value": "{{wf_admin_token}}"
+        }
+       ]
+      },
+      "body": {
+       "mode": "raw",
+       "options": {
+        "raw": {
+         "language": "json"
+        }
+       },
+       "raw": "{\n  \"from_user_id\": \"{{wf_author_id}}\",\n  \"successor_id\": \"{{wf_successor_id}}\"\n}"
+      }
+     },
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "exec": [
+         "pm.test('Status is 200', function () { pm.response.to.have.status(200); });",
+         "pm.test('Everything can transfer, nothing blocked', function () {",
+         "    var json = pm.response.json();",
+         "    pm.expect(json.data.blocked.length).to.eql(0);",
+         "    pm.expect(json.data.transferred.length).to.be.at.least(3);",
+         "});"
+        ],
+        "type": "text/javascript"
+       }
+      }
+     ]
+    },
+    {
+     "name": "POST Handover execute (admin)",
+     "request": {
+      "method": "POST",
+      "url": "{{base_url}}/api/handovers",
+      "response": [],
+      "auth": {
+       "type": "bearer",
+       "bearer": [
+        {
+         "key": "token",
+         "type": "string",
+         "value": "{{wf_admin_token}}"
+        }
+       ]
+      },
+      "body": {
+       "mode": "raw",
+       "options": {
+        "raw": {
+         "language": "json"
+        }
+       },
+       "raw": "{\n  \"from_user_id\": \"{{wf_author_id}}\",\n  \"successor_id\": \"{{wf_successor_id}}\"\n}"
+      }
+     },
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "exec": [
+         "pm.test('Status is 200', function () { pm.response.to.have.status(200); });",
+         "pm.test('Transferred with no blocks', function () {",
+         "    var json = pm.response.json();",
+         "    pm.expect(json.data.blocked.length).to.eql(0);",
+         "    pm.expect(json.data.transferred.length).to.be.at.least(3);",
+         "});"
+        ],
+        "type": "text/javascript"
+       }
+      }
+     ]
+    },
+    {
+     "name": "POST Login - successor 2003",
+     "request": {
+      "method": "POST",
+      "url": "{{base_url}}/api/auth/login",
+      "response": [],
+      "body": {
+       "mode": "raw",
+       "options": {
+        "raw": {
+         "language": "json"
+        }
+       },
+       "raw": "{\n  \"username\": \"2003\",\n  \"password\": \"{{wf_successor_temp}}\"\n}"
+      }
+     },
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "exec": [
+         "pm.test('Status is 200', function () { pm.response.to.have.status(200); });",
+         "pm.test('Successor token saved', function () {",
+         "    pm.environment.set('wf_successor_token', pm.response.json().token);",
+         "});"
+        ],
+        "type": "text/javascript"
+       }
+      }
+     ]
+    },
+    {
+     "name": "GET My Tasks - handovers received (successor)",
+     "request": {
+      "method": "GET",
+      "url": "{{base_url}}/api/my-tasks",
+      "response": [],
+      "auth": {
+       "type": "bearer",
+       "bearer": [
+        {
+         "key": "token",
+         "type": "string",
+         "value": "{{wf_successor_token}}"
+        }
+       ]
+      }
+     },
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "exec": [
+         "pm.test('Status is 200', function () { pm.response.to.have.status(200); });",
+         "pm.test('Successor received the items', function () {",
+         "    var received = pm.response.json().data.handovers_received;",
+         "    pm.expect(received.length).to.be.at.least(3);",
+         "});"
+        ],
+        "type": "text/javascript"
+       }
+      }
+     ]
+    },
+    {
+     "name": "POST Block author - succeeds after handover (admin)",
+     "request": {
+      "method": "POST",
+      "url": "{{base_url}}/api/auth/accounts/{{wf_author_id}}/block",
+      "response": [],
+      "auth": {
+       "type": "bearer",
+       "bearer": [
+        {
+         "key": "token",
+         "type": "string",
+         "value": "{{wf_admin_token}}"
+        }
+       ]
+      }
+     },
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "exec": [
+         "pm.test('Status is 200', function () { pm.response.to.have.status(200); });",
+         "pm.test('Author account now disabled', function () {",
+         "    pm.expect(pm.response.json().data.status).to.eql('disabled');",
+         "});"
+        ],
+        "type": "text/javascript"
+       }
+      }
+     ]
+    }
+   ],
+   "name": "Workflow"
+  },
+  {
+   "description": "Placeholder until its phase.",
+   "item": [
+    {
+     "name": "GET Overview (Phase 5 — to be implemented)",
+     "request": {
+      "method": "GET",
+      "url": "{{base_url}}/api/overview",
+      "response": []
+     }
+    }
+   ],
+   "name": "Platform"
+  }
+ ],
+ "variable": [
+  {
+   "key": "base_url",
+   "value": "http://localhost:8000"
+  },
+  {
+   "key": "token",
+   "value": ""
+  }
+ ]
 }

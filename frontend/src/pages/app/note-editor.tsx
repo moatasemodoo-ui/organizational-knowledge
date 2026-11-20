@@ -193,6 +193,7 @@ export default function NoteEditorPage() {
 
 function Editor({ note }: { note: NoteDetail }) {
   const t = useTranslations("content");
+  const tGraph = useTranslations("graph");
   const { user } = useAuth();
   const canEdit = user !== null && user.role !== "viewer";
 
@@ -372,9 +373,17 @@ function Editor({ note }: { note: NoteDetail }) {
 
   return (
     <div className="mx-auto max-w-5xl p-4 md:p-6">
-      <Link to="/notes" className="text-sm text-brand-600 hover:underline">
-        ← {t("notes.backToNotes")}
-      </Link>
+      <div className="flex items-center justify-between gap-3">
+        <Link to="/notes" className="text-sm text-brand-600 hover:underline">
+          ← {t("notes.backToNotes")}
+        </Link>
+        <Link
+          to={`/graph?type=note&id=${note.id}`}
+          className="text-sm text-brand-600 hover:underline"
+        >
+          {tGraph("title")}
+        </Link>
+      </div>
 
       <div className="mt-3 flex flex-wrap items-start gap-3">
         <input

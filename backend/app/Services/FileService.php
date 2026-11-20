@@ -110,9 +110,13 @@ class FileService
                 'project_id' => $data['project_id'] ?? $existing->project_id,
                 'confidentiality_level' => $data['confidentiality_level'] ?? $existing->confidentiality_level,
                 'extracted_text' => null,
+                'extraction_status' => StoredFile::EXTRACTION_PENDING,
             ]);
 
             $file = $existing->fresh();
+            // Back in "checking": the previous text leaves the index
+            // until the new bytes are scanned, settled and extracted.
+            \App\Jobs\SyncSearchIndexJob::dispatch('file', $file->id);
         } else {
             if ($existing !== null && $conflict === 'keep_both') {
                 $originalName = $this->nextFreeName($data['department_id'], $folderPath, $originalName);
@@ -160,6 +164,13 @@ class FileService
 
         if ($result === ClamAvService::RESULT_OK || $result === ClamAvService::RESULT_SKIPPED) {
             $file->update(['state' => StoredFile::STATE_AVAILABLE]);
+
+            // Phase 4: a settled file joins the search index (title
+            // first), and Tika extraction starts so its inner text
+            // becomes searchable too; the extraction job reindexes
+            // when the text lands.
+            \App\Jobs\SyncSearchIndexJob::dispatch('file', $file->id);
+            \App\Jobs\ExtractFileTextJob::dispatch($file->id);
         }
 
         return $file->fresh();
@@ -187,6 +198,7 @@ class FileService
     public function trash(StoredFile $file): StoredFile
     {
         $file->update(['state' => StoredFile::STATE_TRASHED, 'trashed_at' => now()]);
+        \App\Jobs\SyncSearchIndexJob::dispatch('file', $file->id); // leaves the index
 
         return $file->fresh();
     }
@@ -194,6 +206,10 @@ class FileService
     public function restore(StoredFile $file): StoredFile
     {
         $file->update(['state' => StoredFile::STATE_AVAILABLE, 'trashed_at' => null]);
+        \App\Jobs\SyncSearchIndexJob::dispatch('file', $file->id); // back into the index
+        if ($file->extraction_status === StoredFile::EXTRACTION_PENDING) {
+            \App\Jobs\ExtractFileTextJob::dispatch($file->id);
+        }
 
         return $file->fresh();
     }
@@ -206,6 +222,7 @@ class FileService
             Storage::disk($file->disk)->delete($version->storagePath());
         }
         $file->update(['state' => StoredFile::STATE_PURGED]);
+        \App\Jobs\SyncSearchIndexJob::dispatch('file', $file->id); // leaves the index
 
         return $file->fresh();
     }
@@ -224,6 +241,13 @@ class FileService
                 'state' => $archive ? StoredFile::STATE_ARCHIVED : StoredFile::STATE_AVAILABLE,
                 'archived_at' => $archive ? now() : null,
             ]);
+
+            // Phase 4: archived files STAY searchable; an archived
+            // file that still lacks text gets its extraction now.
+            \App\Jobs\SyncSearchIndexJob::dispatch('file', $file->id);
+            if ($archive && $file->extraction_status === StoredFile::EXTRACTION_PENDING) {
+                \App\Jobs\ExtractFileTextJob::dispatch($file->id);
+            }
         }
 
         return $files->count();

@@ -89,6 +89,28 @@ class AuthorizationService
         'departments.view',
     ];
 
+    /**
+     * The department scope a user may READ, as a flat id list — the
+     * scope half of can() expressed for set-based queries (Phase 4:
+     * the search authorization filter and the knowledge graph).
+     *
+     * Mirrors can()'s read scope exactly: the user's own department
+     * (kept even when archived — its content stays read-only history
+     * for its members) plus its ACTIVE sub-departments. Clearance is
+     * NOT part of this list; callers combine it with the user's
+     * clearance rank, exactly like can() combines scope + clearance.
+     *
+     * @return array<int, int>
+     */
+    public function accessibleDepartmentIds(User $user): array
+    {
+        if ($user->status !== User::STATUS_ACTIVE) {
+            return [];
+        }
+
+        return $user->accessibleDepartmentIds();
+    }
+
     public function can(?User $user, string $action, mixed $item = null): bool
     {
         if ($user === null || $user->status !== User::STATUS_ACTIVE) {

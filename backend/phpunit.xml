@@ -31,5 +31,14 @@
         <env name="QUEUE_CONNECTION" value="sync" force="true"/>
         <env name="SESSION_DRIVER" value="array" force="true"/>
         <env name="FILESYSTEM_DISK" value="local" force="true"/>
+        <!-- Phase 4: tests run against the REAL local Meilisearch +
+             Tika when they are up (dedicated test index, flushed per
+             test class). When they are down, indexing/extraction
+             degrade gracefully and the discovery tests skip their
+             live-service assertions instead of failing. -->
+        <env name="MEILISEARCH_URL" value="http://127.0.0.1:7700" force="true"/>
+        <env name="MEILISEARCH_KEY" value="okp-local-master-key" force="true"/>
+        <env name="MEILISEARCH_INDEX" value="content_test" force="true"/>
+        <env name="TIKA_URL" value="http://127.0.0.1:8102" force="true"/>
     </php>
 </phpunit>

@@ -159,6 +159,7 @@ class NoteController extends Controller
 
         $note->update(['trashed_at' => now()]);
         $this->audit->record($user, 'note.trashed', 'note', $note->id, ['title' => $note->title], $request);
+        \App\Jobs\SyncSearchIndexJob::dispatch('note', $note->id); // leaves the search index
 
         return response()->json(['data' => ['id' => $note->id, 'trashed_at' => $note->trashed_at?->toISOString()]]);
     }
@@ -173,6 +174,7 @@ class NoteController extends Controller
 
         $note->update(['trashed_at' => null]);
         $this->audit->record($user, 'note.restored', 'note', $note->id, ['title' => $note->title], $request);
+        \App\Jobs\SyncSearchIndexJob::dispatch('note', $note->id); // back into the search index
 
         return response()->json(['data' => new NoteResource($note->load(['department', 'owner', 'tags']))]);
     }
