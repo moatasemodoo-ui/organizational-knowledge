@@ -1,12 +1,13 @@
 # OpenAPI contract — Organizational Knowledge Platform
-# Phase 1 (Module 1 — Authentication & Authorization) and Phase 2
-# (Module 2 — Notes, Module 3 — Files) are IMPLEMENTED.
+# Phase 1 (Module 1 — Authentication & Authorization), Phase 2
+# (Module 2 — Notes, Module 3 — Files) and Phase 3 (Module 6 —
+# Documents + reviewer pool, Module 5 — Handover) are IMPLEMENTED.
 # Follows the Simplified Requirements: username-only authentication, NO email anywhere.
 # Later modules are added here slice by slice, in ROADMAP order.
 openapi: 3.1.0
 info:
   title: Organizational Knowledge Platform API
-  version: 0.4.0
+  version: 0.5.0
   description: >
     Single-organization REST API. All endpoints require authentication
     unless marked otherwise. Authorization (base role / capability +
@@ -27,6 +28,12 @@ tags:
     description: Module 2 — Notes, drafts, versions, templates, projects
   - name: Files
     description: Module 3 — Files, folders, scan, states
+  - name: Documents
+    description: Module 6 — Document lifecycle and the reviewer pool
+  - name: Tasks
+    description: DL-07 My Tasks + Module 9 notifications (in-system only)
+  - name: Handover
+    description: Module 5 — Handover as ownership transfer
 paths:
   /auth/login:
     post:
@@ -178,7 +185,7 @@ paths:
   /auth/accounts/{id}/block:
     post:
       tags: [Auth]
-      summary: Block (disable) an account (System Administrator only). An admin cannot block their own account.
+      summary: Block (disable) an account (System Administrator only). An admin cannot block their own account. Since Phase 3, blocking is also refused with 409 owns_items (with the count) while the user still owns notes / files / documents / projects — hand them over first (Module 5).
       operationId: authBlockAccount
       security: [ { bearerAuth: [] } ]
       parameters:
@@ -669,6 +676,208 @@ paths:
       parameters: [{ name: file, in: path, required: true, schema: { type: integer } }]
       responses:
         "200": { description: Purged }
+  /notes/{note}/promote:
+    post:
+      tags: [Documents]
+      summary: Promote a note to an official document AND send it for review in one action (content = snapshot of the note's current saved version; atomic — if no eligible reviewer exists, nothing is created)
+      security: [{ bearerAuth: [] }]
+      parameters: [{ name: note, in: path, required: true, schema: { type: integer } }]
+      responses:
+        "201": { description: Document created already in_review }
+        "404": { description: Note not available (generic) }
+        "422": { description: "no_saved_version (save a version first) or no_eligible_reviewer (guided, with solutions)" }
+  /documents:
+    get:
+      tags: [Documents]
+      summary: List documents the user may read (filters status, department_id, mine, search)
+      security: [{ bearerAuth: [] }]
+      responses:
+        "200": { description: OK }
+  /documents/{document}:
+    get:
+      tags: [Documents]
+      summary: Show one document (content, version lineage, plain-language status_banner)
+      security: [{ bearerAuth: [] }]
+      parameters: [{ name: document, in: path, required: true, schema: { type: integer } }]
+      responses:
+        "200": { description: OK }
+        "404": { description: Not available (generic) }
+    put:
+      tags: [Documents]
+      summary: Edit a DRAFT document (title / TipTap content; author or Admin / Knowledge Manager). Approved documents are never edited — create a new version instead
+      security: [{ bearerAuth: [] }]
+      parameters: [{ name: document, in: path, required: true, schema: { type: integer } }]
+      responses:
+        "200": { description: Updated }
+        "403": { description: Not the author / not a draft }
+        "404": { description: Not available (generic) }
+  /documents/{document}/submit:
+    post:
+      tags: [Documents]
+      summary: Submit a draft document to the department review queue (all eligible reviewers are notified; blocked with guidance when none exist)
+      security: [{ bearerAuth: [] }]
+      parameters: [{ name: document, in: path, required: true, schema: { type: integer } }]
+      responses:
+        "200": { description: Now in_review }
+        "409": { description: not_draft }
+        "422": { description: no_eligible_reviewer (guided, with solutions) }
+  /documents/{document}/claim:
+    post:
+      tags: [Documents]
+      summary: Claim a queued document — the first eligible reviewer to claim decides alone
+      security: [{ bearerAuth: [] }]
+      parameters: [{ name: document, in: path, required: true, schema: { type: integer } }]
+      responses:
+        "200": { description: Claimed }
+        "403": { description: not_eligible_reviewer (capability / department / clearance / author rule) }
+        "409": { description: already_claimed or not_in_review }
+  /documents/{document}/approve:
+    post:
+      tags: [Documents]
+      summary: Approve (the claimer only). Approving a new version archives the superseded one automatically; the author is notified
+      security: [{ bearerAuth: [] }]
+      parameters: [{ name: document, in: path, required: true, schema: { type: integer } }]
+      responses:
+        "200": { description: Approved }
+        "409": { description: not_claimed or claimed_by_other or not_in_review }
+  /documents/{document}/reject:
+    post:
+      tags: [Documents]
+      summary: Reject (the claimer only) — returns the document to draft; a written reason is REQUIRED and is shown to the author
+      security: [{ bearerAuth: [] }]
+      parameters: [{ name: document, in: path, required: true, schema: { type: integer } }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [reason]
+              properties:
+                reason: { type: string, maxLength: 2000 }
+      responses:
+        "200": { description: Back to draft with the reason }
+        "409": { description: not_claimed or claimed_by_other or not_in_review }
+        "422": { description: Validation failed — the reason is required }
+  /documents/{document}/return-to-queue:
+    post:
+      tags: [Documents]
+      summary: Return a stale claim (undecided for more than 2 days) to the shared queue (Knowledge Manager / System Administrator)
+      security: [{ bearerAuth: [] }]
+      parameters: [{ name: document, in: path, required: true, schema: { type: integer } }]
+      responses:
+        "200": { description: Back in the queue, reviewers notified again }
+        "403": { description: Managers only }
+        "422": { description: claim_too_recent or not_claimed }
+  /documents/{document}/new-version:
+    post:
+      tags: [Documents]
+      summary: Create the next lifecycle version of an APPROVED document as a draft successor (the approved one stays official until the successor is approved)
+      security: [{ bearerAuth: [] }]
+      parameters: [{ name: document, in: path, required: true, schema: { type: integer } }]
+      responses:
+        "201": { description: Draft successor created }
+        "409": { description: draft_version_exists }
+        "422": { description: not_approved }
+  /documents/{document}/archive:
+    post:
+      tags: [Documents]
+      summary: Manually archive an approved document (Knowledge Manager / System Administrator)
+      security: [{ bearerAuth: [] }]
+      parameters: [{ name: document, in: path, required: true, schema: { type: integer } }]
+      responses:
+        "200": { description: Archived }
+        "403": { description: Managers only }
+        "422": { description: not_approved }
+  /review-queue:
+    get:
+      tags: [Documents]
+      summary: The review queue for the signed-in user — documents they are eligible for, unclaimed or claimed by them, longest-waiting first
+      security: [{ bearerAuth: [] }]
+      responses:
+        "200": { description: OK }
+  /my-tasks:
+    get:
+      tags: [Tasks]
+      summary: "مهامي — review_queue (with days_waiting), handovers_received, my_rejected (drafts back with the reviewer's reason)"
+      security: [{ bearerAuth: [] }]
+      responses:
+        "200": { description: OK }
+  /notifications:
+    get:
+      tags: [Tasks]
+      summary: My in-system notifications, newest first, with unread_count (types document_for_review, document_approved, document_rejected, review_escalated, handover_received)
+      security: [{ bearerAuth: [] }]
+      responses:
+        "200": { description: OK }
+  /notifications/{notification}/read:
+    post:
+      tags: [Tasks]
+      summary: Mark one of my notifications as read
+      security: [{ bearerAuth: [] }]
+      parameters: [{ name: notification, in: path, required: true, schema: { type: integer } }]
+      responses:
+        "200": { description: Marked read }
+        "404": { description: Not mine / not found (generic) }
+  /notifications/read-all:
+    post:
+      tags: [Tasks]
+      summary: Mark all my notifications as read
+      security: [{ bearerAuth: [] }]
+      responses:
+        "200": { description: Done (unread_count 0) }
+  /handovers/directory:
+    get:
+      tags: [Handover]
+      summary: Minimal user directory for the handover screen (Knowledge Manager / System Administrator) — id, name, username, role, clearance, department; no phone numbers
+      security: [{ bearerAuth: [] }]
+      responses:
+        "200": { description: OK }
+        "403": { description: Managers only }
+  /handovers/{user}/items:
+    get:
+      tags: [Handover]
+      summary: Everything a user owns in one list — notes, files (per file, folders expanded file-by-file), documents, projects — each with department + confidentiality level
+      security: [{ bearerAuth: [] }]
+      parameters: [{ name: user, in: path, required: true, schema: { type: integer } }]
+      responses:
+        "200": { description: OK }
+        "403": { description: Managers only }
+  /handovers/{user}/suggest:
+    get:
+      tags: [Handover]
+      summary: Ranked successor suggestions — who can receive the most items (per-item rule), same department, recent collaborators
+      security: [{ bearerAuth: [] }]
+      parameters: [{ name: user, in: path, required: true, schema: { type: integer } }]
+      responses:
+        "200": { description: OK }
+        "403": { description: Managers only }
+  /handovers/preview:
+    post:
+      tags: [Handover]
+      summary: Dry-run a handover — the exact plan execute would apply (transferred / blocked with manager-only reasons), changing nothing
+      security: [{ bearerAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/HandoverRequest' }
+      responses:
+        "200": { description: The plan }
+        "403": { description: Managers only }
+  /handovers:
+    post:
+      tags: [Handover]
+      summary: Execute a handover — per item, ownership moves only when the recipient is authorized (department scope + clearance >= level; never downgraded, never forced); audit + transfer record per item, one handover_received notification per successor
+      security: [{ bearerAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/HandoverRequest' }
+      responses:
+        "200": { description: Per-item results (transferred / blocked) }
+        "403": { description: Managers only }
 
 components:
   securitySchemes:
@@ -726,9 +935,82 @@ components:
           type: string
           enum: [pending, approved, rejected]
         created_at: { type: string, format: date-time }
-    Error:
+    Document:
       type: object
-      required: [code, message]
+      required: [id, title, author_id, department_id, confidentiality_level, status, version_number]
+      properties:
+        id: { type: integer }
+        title: { type: string }
+        note_id: { type: integer, nullable: true, description: The note this document was promoted from }
+        author_id: { type: integer }
+        author_name: { type: string }
+        department_id: { type: integer }
+        department_name: { type: string }
+        project_id: { type: integer, nullable: true }
+        confidentiality_level: { type: string, enum: [public, internal, confidential] }
+        status: { type: string, enum: [draft, in_review, approved, archived] }
+        version_number: { type: integer, description: Lifecycle version (v1, v2, …) — each version is its own document row }
+        supersedes_id: { type: integer, nullable: true }
+        successor_id: { type: integer, nullable: true }
+        content: { type: object, description: TipTap JSON (detail responses only) }
+        plain_text: { type: string, nullable: true }
+        claimed_by: { type: integer, nullable: true }
+        claimed_by_name: { type: string, nullable: true }
+        claimed_at: { type: string, format: date-time, nullable: true }
+        submitted_at: { type: string, format: date-time, nullable: true }
+        decided_by: { type: integer, nullable: true }
+        decided_at: { type: string, format: date-time, nullable: true }
+        rejection_reason: { type: string, nullable: true, description: Written reason of the latest rejection (drafts only) }
+        days_waiting: { type: integer, description: Whole days in review }
+        status_banner:
+          type: object
+          description: Plain-language status (detail responses only) — summary, what happens next, who must act
+          properties:
+            state: { type: string }
+            summary: { type: string }
+            next_step: { type: string }
+            actor: { type: string, enum: [author, reviewers, reviewer, none] }
+            actor_name: { type: string, nullable: true }
+        lineage:
+          type: array
+          description: The version chain v1 → latest (detail responses only)
+          items:
+            type: object
+            properties:
+              id: { type: integer }
+              version_number: { type: integer }
+              status: { type: string }
+              title: { type: string }
+    Notification:
+      type: object
+      required: [id, type, title]
+      properties:
+        id: { type: integer }
+        type:
+          type: string
+          enum: [document_for_review, document_approved, document_rejected, review_escalated, handover_received]
+        title: { type: string }
+        body: { type: string, nullable: true }
+        data: { type: object, nullable: true }
+        read_at: { type: string, format: date-time, nullable: true }
+        created_at: { type: string, format: date-time }
+    HandoverRequest:
+      type: object
+      required: [from_user_id, successor_id]
+      properties:
+        from_user_id: { type: integer, description: The departing user }
+        successor_id: { type: integer, description: Default successor for every item (تعيين الكل) }
+        overrides:
+          type: array
+          description: Per-item successor overrides
+          items:
+            type: object
+            required: [item_type, item_id, successor_id]
+            properties:
+              item_type: { type: string, enum: [note, file, document, project] }
+              item_id: { type: integer }
+              successor_id: { type: integer }
+    Error:
       properties:
         code: { type: string, description: Machine-readable error code }
         message: { type: string, description: Human-readable error message }

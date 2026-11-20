@@ -13,9 +13,13 @@ use Illuminate\Support\Facades\Hash;
  * (valid 7 days from seeding) and must change it on first login.
  *
  *   admin  — System Administrator (الإدارة العامة, confidential)
- *   1001   — Knowledge Manager   (الإدارة العامة, confidential)
+ *   1001   — Knowledge Manager   (الإدارة العامة, confidential, review_approve)
  *   1002   — Contributor         (الشؤون الإدارية, internal)
  *   1003   — Viewer              (الشؤون الإدارية, public)
+ *
+ * Phase 3: the Knowledge Manager carries the review_approve capability —
+ * the KM is the natural reviewer in the demo data (root department, so
+ * eligible for documents in الإدارة العامة and its sub-departments).
  *
  * Phones are the registered numbers used by the offline reset flow
  * (username + full name + phone must all match).
@@ -46,7 +50,7 @@ class UserSeeder extends Seeder
                 'role' => User::ROLE_KNOWLEDGE_MANAGER,
                 'clearance' => User::CLEARANCE_CONFIDENTIAL,
                 'department_id' => $root->id,
-                'capabilities' => [],
+                'capabilities' => [User::CAPABILITY_REVIEW],
             ],
             [
                 'username' => '1002',

@@ -13,6 +13,8 @@ import {
 } from "@/pages/app";
 import DepartmentsPage from "@/pages/app/admin/departments";
 import TemplatesPage from "@/pages/app/admin/templates";
+import DocumentDetailPage from "@/pages/app/document-detail";
+import DocumentsPage from "@/pages/app/documents";
 import NoteEditorPage, { NoteCreatePage } from "@/pages/app/note-editor";
 import ResetRequestsPage from "@/pages/app/admin/reset-requests";
 import UsersPage from "@/pages/app/admin/users";
@@ -87,8 +89,17 @@ export default function App() {
         <Route path="/admin/templates" element={<TemplatesPage />} />
         <Route path="/files" element={<FilesPage />} />
         <Route path="/search" element={<SearchPage />} />
+        <Route path="/documents" element={<DocumentsPage />} />
+        <Route path="/documents/:id" element={<DocumentDetailPage />} />
         <Route path="/review" element={<ReviewPage />} />
-        <Route path="/handover" element={<HandoverPage />} />
+        <Route
+          path="/handover"
+          element={
+            <RequireRole roles={["system_administrator", "knowledge_manager"]}>
+              <HandoverPage />
+            </RequireRole>
+          }
+        />
         <Route path="/overview" element={<OverviewPage />} />
         <Route path="/settings" element={<SettingsPage />} />
         <Route path="/blank" element={<BlankPage />} />

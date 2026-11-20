@@ -9,12 +9,15 @@ import {
   useTemplates,
   useTrashNote,
 } from "@/hooks/use-content";
+import { usePromoteNote } from "@/hooks/use-workflow";
 import { useTranslations } from "@/i18n";
 import {
   contentError,
   type Confidentiality,
+  type NoteSummary,
   type NoteTemplate,
 } from "@/services/content";
+import { workflowError } from "@/services/workflow";
 import { useState } from "react";
 import { Link, useNavigate } from "react-router";
 
@@ -46,8 +49,28 @@ export function LevelBadge({ level }: { level: Confidentiality }) {
  */
 export default function NotesPage() {
   const t = useTranslations("content");
+  const tw = useTranslations("workflow");
   const { user } = useAuth();
   const navigate = useNavigate();
+
+  const promoteNote = usePromoteNote();
+  const [promoteTarget, setPromoteTarget] = useState<NoteSummary | null>(null);
+  const [promoteError, setPromoteError] = useState<{ message: string; solutions?: string[] } | null>(null);
+
+  const doPromote = () => {
+    if (!promoteTarget) return;
+    setPromoteError(null);
+    promoteNote.mutate(promoteTarget.id, {
+      onSuccess: (doc) => {
+        setPromoteTarget(null);
+        void navigate(`/documents/${doc.id}`);
+      },
+      onError: (e) => {
+        const err = workflowError(e);
+        setPromoteError({ message: err.message, solutions: err.solutions });
+      },
+    });
+  };
 
   const [search, setSearch] = useState("");
   const [mine, setMine] = useState(false);
@@ -313,18 +336,71 @@ export default function NotesPage() {
             ) : (
               canWrite &&
               note.owner_id === user?.id && (
-                <button
-                  type="button"
-                  onClick={() => trashNote.mutate(note.id)}
-                  className="rounded-lg border border-gray-300 px-3 py-1.5 text-sm text-red-600 dark:border-gray-700"
-                >
-                  {t("editor.delete")}
-                </button>
+                <>
+                  {(note.versions_count ?? 0) >= 1 && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setPromoteError(null);
+                        setPromoteTarget(note);
+                      }}
+                      className="rounded-lg bg-brand-500 px-3 py-1.5 text-sm font-medium text-white hover:bg-brand-600"
+                    >
+                      {tw("promote.button")}
+                    </button>
+                  )}
+                  <button
+                    type="button"
+                    onClick={() => trashNote.mutate(note.id)}
+                    className="rounded-lg border border-gray-300 px-3 py-1.5 text-sm text-red-600 dark:border-gray-700"
+                  >
+                    {t("editor.delete")}
+                  </button>
+                </>
               )
             )}
           </li>
         ))}
       </ul>
+
+      {promoteTarget && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
+          <div className="w-full max-w-md rounded-xl bg-white p-5 shadow-xl dark:bg-gray-900">
+            <h2 className="font-semibold text-gray-800 dark:text-white">{tw("promote.confirmTitle")}</h2>
+            <p className="mt-2 text-sm text-gray-600 dark:text-gray-300">{tw("promote.confirmBody")}</p>
+            <p className="mt-2 text-sm font-medium text-gray-800 dark:text-gray-100">«{promoteTarget.title}»</p>
+            {promoteError && (
+              <div className="mt-3 rounded-lg bg-red-50 p-3 text-sm text-red-700 dark:bg-red-900/30 dark:text-red-300">
+                <p>{promoteError.message}</p>
+                {promoteError.solutions && (
+                  <ul className="mt-1 list-inside list-disc">
+                    {promoteError.solutions.map((s) => (
+                      <li key={s}>{s}</li>
+                    ))}
+                  </ul>
+                )}
+              </div>
+            )}
+            <div className="mt-4 flex gap-2">
+              <button
+                type="button"
+                disabled={promoteNote.isPending}
+                onClick={doPromote}
+                className="rounded-lg bg-brand-500 px-4 py-2 text-sm font-medium text-white hover:bg-brand-600 disabled:opacity-50"
+              >
+                {tw("promote.confirm")}
+              </button>
+              <button
+                type="button"
+                onClick={() => setPromoteTarget(null)}
+                className="rounded-lg border border-gray-300 px-4 py-2 text-sm dark:border-gray-700 dark:text-gray-200"
+              >
+                {tw("promote.cancel")}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

@@ -35,7 +35,8 @@
       "users": "Users",
       "departments": "Departments",
       "resetRequests": "Password Reset Requests",
-      "templates": "Templates"
+      "templates": "Templates",
+      "documents": "Documents"
     }
   },
   "header": {
@@ -1252,6 +1253,117 @@
       "name": "Project name",
       "create": "Create project",
       "archive": "Archive project"
+    }
+  },
+  "workflow": {
+    "documents": {
+      "title": "Official Documents",
+      "searchPlaceholder": "Search by document title…",
+      "allStatuses": "All statuses",
+      "allDepartments": "All departments",
+      "mineOnly": "My documents only",
+      "empty": "No documents yet. Promote a note to an official document from the Notes page.",
+      "version": "Version",
+      "status": {
+        "draft": "Draft",
+        "in_review": "In review",
+        "approved": "Approved",
+        "archived": "Archived"
+      }
+    },
+    "detail": {
+      "backToList": "Back to documents",
+      "notAvailable": "This document is not available.",
+      "author": "Author",
+      "nextStep": "Next step",
+      "lineage": "Versions of this document",
+      "content": "Content",
+      "editHint": "This is a draft: you can edit the title and content, then send it for review.",
+      "readOnlyHint": "The content is fixed in this state and cannot be edited.",
+      "saveChanges": "Save changes",
+      "saved": "Saved.",
+      "submit": "Send for review",
+      "claim": "Claim review",
+      "approve": "Approve",
+      "reject": "Return with a reason",
+      "rejectTitle": "Return the document to its author",
+      "rejectReasonLabel": "Reason for returning (required — the author sees it as written)",
+      "rejectConfirm": "Return the document",
+      "cancel": "Cancel",
+      "returnToQueue": "Return to the review queue",
+      "newVersion": "Create a new version",
+      "archive": "Archive",
+      "archiveConfirm": "Archive this approved document? It stays readable but is no longer the official version.",
+      "claimedBy": "With the reviewer",
+      "waitingDays": "Waiting for {days} day(s)",
+      "rejectionReason": "Return reason",
+      "titleLabel": "Title"
+    },
+    "review": {
+      "title": "Review Queue",
+      "subtitle": "Documents waiting for review in your departments that you are eligible to review. The first reviewer to claim a document decides on it alone.",
+      "empty": "No documents are waiting for your review right now.",
+      "claim": "Claim review",
+      "claimedByMe": "With you",
+      "waiting": "Waiting for {days} day(s)",
+      "open": "Open document",
+      "author": "Author"
+    },
+    "myTasks": {
+      "title": "My Tasks",
+      "reviewQueue": "Waiting for my review",
+      "handoversReceived": "Received via handover",
+      "myRejected": "My returned documents",
+      "emptyReview": "No documents are waiting for your review.",
+      "emptyHandovers": "You have not received anything via handover yet.",
+      "emptyRejected": "No documents have been returned to you.",
+      "waiting": "Waiting for {days} day(s)",
+      "claimedByMe": "With you",
+      "fromUser": "From",
+      "rejectedBy": "Returned by",
+      "itemTypes": {
+        "note": "Note",
+        "file": "File",
+        "document": "Document",
+        "project": "Project"
+      }
+    },
+    "handover": {
+      "title": "Knowledge Handover",
+      "subtitle": "When an employee leaves, transfer what they own to a colleague. An item only moves when its recipient is authorized for it: same department and clearance covering its confidentiality level.",
+      "pickDeparting": "Departing employee",
+      "pickSuccessor": "Recipient (apply to all)",
+      "suggested": "Suggested for you",
+      "canReceive": "receives {ok} of {total}",
+      "sameDepartment": "Same department",
+      "itemsTitle": "What the departing employee owns",
+      "noItems": "This employee owns nothing.",
+      "willTransfer": "Will transfer",
+      "blocked": "Blocked",
+      "perItemSuccessor": "Recipient for this item",
+      "defaultSuccessor": "Default recipient",
+      "execute": "Execute the handover",
+      "executing": "Executing…",
+      "resultTitle": "Handover result",
+      "transferredCount": "{count} item(s) transferred successfully.",
+      "blockedCount": "{count} item(s) stayed with the departing employee because the recipient is not authorized:",
+      "solutionsTitle": "What next for the blocked items?",
+      "solutions": "Pick another recipient for them, ask for the recipient's clearance to be raised first, or keep them temporarily with the Knowledge Manager by choosing them as recipient.",
+      "selectBoth": "Pick the departing employee and a recipient to see what will transfer and what will be blocked.",
+      "levelNone": "No confidentiality level"
+    },
+    "promote": {
+      "button": "Promote to official document",
+      "confirmTitle": "Promote to an official document and send for review",
+      "confirmBody": "An official document will be created from this note's latest saved version and sent straight to the department review queue. The note itself stays as it is and later note edits will not affect the document.",
+      "confirm": "Promote and send",
+      "cancel": "Cancel"
+    },
+    "notifications": {
+      "title": "Notifications",
+      "empty": "No notifications.",
+      "markAllRead": "Mark all as read",
+      "unread": "Unread"
     }
   }
 }

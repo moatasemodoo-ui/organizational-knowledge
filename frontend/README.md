@@ -4,6 +4,8 @@ The web frontend of the Organizational Knowledge Platform, built on the
 [TailAdmin](https://tailadmin.com/) free React template **v2.5.1**
 (React 19 + TypeScript + Tailwind CSS v4 + Vite).
 
+> **Phase 3 — Workflow (Modules 6 + 5) is done (2026-11-20).** Documents list (state colour chips: grey draft, orange in review, green approved, blue archived) + document detail (server-computed plain-language status banner, version lineage v1/v2, TipTap content — editable only for my drafts — and the state/role actions: submit, claim, approve, reject with a required reason, return-to-queue, new version, archive), the Review queue page, a real My Tasks page (review queue with waiting days / handovers received / my rejected documents with reasons), the Handover page (Admin / Knowledge Manager: departing picker, suggested successors first, "apply to all" + per-item recipient, live green/red preview from the dry-run endpoint, execute with a results summary), and the one-button "تحويل إلى وثيقة رسمية" on the Notes list (explainer confirm dialog; on success it opens the new document). API client: `src/services/workflow.ts`, hooks: `src/hooks/use-workflow.ts`, strings under the `workflow` namespace in both message files.
+>
 > **Phase 2 — Content (Modules 2 + 3) is done (2026-11-20).** Notes list + TipTap editor (Arabic labelled toolbar, 100-step undo, smart autosave with a status indicator, rule-based format assistant, version history with restore/compare, export), Templates page (suggest for everyone; manage for Admin / Knowledge Manager), and the Files page (folder tree, drag-drop + whole-folder upload with per-file progress and a same-name conflict dialog, state badges, trash view, preview). Frontend unit tests: `npm test` (vitest, 20 tests — the format-assistant rules and the template-structure conversion).
 >
 > **Phase 1 — Access (Module 1) is done (2026-11-19).** Login (username-only) + forced password change, admin Users / Departments / Reset-requests pages, route guards, and the header showing the logged-in user with logout. The API client is `src/services/api.ts` (axios + Sanctum token interceptor), auth state lives in `src/contexts/auth-context.tsx`, data hooks in `src/hooks/use-admin.ts` (React Query). The API base URL comes from `VITE_API_URL` (default `http://localhost:8000/api`).
@@ -34,22 +36,24 @@ Requires Node.js 20+ and npm.
 
 ## Pages
 
-Phase 1 (Access) pages are real; the rest are still placeholders in `src/pages/app/` (plain Arabic text explaining what will live there):
+Phases 1–3 pages are real; Search / Overview / Settings are still placeholders in `src/pages/app/` (plain Arabic text explaining what will live there):
 
 | Route | Arabic label | What lives here |
 | --- | --- | --- |
 | `/login` | تسجيل الدخول | Username + password, lockout message with remaining time, forgot-password request form (username + full name + phone → generic answer) |
 | `/change-password` | تغيير كلمة المرور | Forced change screen (temporary password, min 8 characters) |
 | `/` | الرئيسية (Home) | Placeholder |
-| `/my-tasks` | مهامي (My Tasks) | Placeholder |
-| `/notes` | الملاحظات (Notes) | Real: list with filters (search, department, project, mine), trash view, create from template (picker → field form) |
+| `/my-tasks` | مهامي (My Tasks) | Real: three sections from `GET /my-tasks` — documents waiting for my review (with waiting-age badges), my rejected documents with the reviewer's reason, items I received via handover |
+| `/notes` | الملاحظات (Notes) | Real: list with filters (search, department, project, mine), trash view, create from template (picker → field form); my notes with a saved version carry the one-button "تحويل إلى وثيقة رسمية" (explainer confirm → creates the document already in review and opens it) |
 | `/notes/new` | ملاحظة جديدة | Create form (title, department, project, confidentiality, tags) with in-screen title-conflict suggestion |
 | `/notes/:id` | محرر الملاحظة | TipTap editor: Arabic labelled toolbar, undo/redo (100 steps), link-to-note / web-link / table / image dialogs, paste-from-Word cleaned, smart autosave (instant local save, sync after 10 s pause / every 30 s / on blur) with status indicator, format-assistant panel (15 rules, one-click تطبيق), save-version, version history (restore + compare), export PDF / text file |
 | `/files` | الملفات (Files) | Real: folder tree (view-only — stated on the page), drag-drop + whole-folder upload with per-file progress, same-name conflict dialog (replace / keep both / cancel), state badges, 7 categories, whole-folder archive (Admin / KM), trash view (restore / delete for good), preview for images/PDF/text |
 | `/admin/templates` | القوالب | Everyone: template list + suggest-a-template form. Admin / Knowledge Manager: create/edit template definitions (fields + structure text), retire, suggestions list |
 | `/search` | البحث (Search) | Placeholder |
-| `/review` | المراجعة (Review) | Placeholder |
-| `/handover` | التسليم (Handover) | Placeholder |
+| `/documents` | المستندات (Documents) | Real: official documents with state colour chips and filters (status, department, mine, search) |
+| `/documents/:id` | المستند (Document) | Status banner (plain language from the server), version lineage, TipTap content (editable only while my draft), lifecycle actions per state + role (submit / claim / approve / reject with reason / return to queue / new version / archive) |
+| `/review` | المراجعة (Review) | Real: the shared department review queue for eligible reviewers — claim button, waiting days, claimed-by-me section via the document page |
+| `/handover` | التسليم (Handover) | Admin / Knowledge Manager only: departing-employee picker, suggested successors (who can receive the most), one successor for all + per-item override, live green/red preview (blocked items show the reason), execute with a transferred/blocked summary and the guided next steps |
 | `/overview` | نظرة عامة (Overview) | Placeholder |
 | `/settings` | الإعدادات (Settings) | Placeholder |
 | `/admin/users` | المستخدمون | Admin only: account list, create-account form (temporary password shown ONCE with copy button), issue temporary password, block / unblock |

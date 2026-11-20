@@ -47,6 +47,11 @@ export const navItems: NavItem[] = [
     path: "/search",
   },
   {
+    icon: <PageIcon className="size-6" />,
+    key: "documents",
+    path: "/documents",
+  },
+  {
     icon: <CheckCircleIcon className="size-6" />,
     key: "review",
     path: "/review",
@@ -55,6 +60,7 @@ export const navItems: NavItem[] = [
     icon: <ArrowLeftRightIcon className="size-6" />,
     key: "handover",
     path: "/handover",
+    roles: ["system_administrator", "knowledge_manager"],
   },
   {
     icon: <PieChartIcon className="size-6" />,

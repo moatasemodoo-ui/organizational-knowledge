@@ -8,6 +8,7 @@ use App\Http\Resources\UserResource;
 use App\Models\User;
 use App\Services\AuthService;
 use App\Services\AuthorizationService;
+use App\Services\HandoverService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
@@ -21,6 +22,7 @@ class AccountController extends Controller
     public function __construct(
         private AuthService $auth,
         private AuthorizationService $authz,
+        private HandoverService $handover,
     ) {
     }
 
@@ -75,6 +77,18 @@ class AccountController extends Controller
                 'code' => 'cannot_block_self',
                 'message' => 'You cannot block your own account.',
             ], 422);
+        }
+
+        // Handover guard (KH): an account cannot be disabled while its
+        // owner still owns notes / files / documents / projects — hand
+        // them over first (Module 5), then block.
+        $ownedCount = $this->handover->ownedItemsCount($account);
+        if ($ownedCount > 0) {
+            return response()->json([
+                'code' => 'owns_items',
+                'message' => 'لا يمكن تعطيل هذا الحساب الآن: ما زال صاحبه يملك '.$ownedCount.' من العناصر. أكمل التسليم أولًا ثم عطّل الحساب.',
+                'count' => $ownedCount,
+            ], 409);
         }
 
         $this->auth->blockUser($request->user(), $account, $request);

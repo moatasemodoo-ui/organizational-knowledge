@@ -1647,12 +1647,974 @@
       "description": "Placeholder until its phase.",
       "item": [
         {
-          "name": "GET My Tasks (Phase 3 — to be implemented)",
+          "name": "POST Login - workflow knowledge manager (1001)",
+          "request": {
+            "method": "POST",
+            "url": "{{base_url}}/api/auth/login",
+            "response": [],
+            "body": {
+              "mode": "raw",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              },
+              "raw": "{\n  \"username\": \"1001\",\n  \"password\": \"ChangeMe1\"\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status is 200', function () { pm.response.to.have.status(200); });",
+                  "pm.test('KM token saved, KM can review', function () {",
+                  "    var json = pm.response.json();",
+                  "    pm.expect(json.user.role).to.eql('knowledge_manager');",
+                  "    pm.expect(json.user.capabilities).to.include('review_approve');",
+                  "    pm.environment.set('wf_km_token', json.token);",
+                  "    pm.environment.set('wf_km_id', json.user.id);",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ]
+        },
+        {
+          "name": "POST Login - workflow author (1002)",
+          "request": {
+            "method": "POST",
+            "url": "{{base_url}}/api/auth/login",
+            "response": [],
+            "body": {
+              "mode": "raw",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              },
+              "raw": "{\n  \"username\": \"1002\",\n  \"password\": \"{{approved_temp_password}}\"\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status is 200', function () { pm.response.to.have.status(200); });",
+                  "pm.test('Author token saved', function () {",
+                  "    var json = pm.response.json();",
+                  "    pm.environment.set('wf_author_token', json.token);",
+                  "    pm.environment.set('wf_author_id', json.user.id);",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ]
+        },
+        {
+          "name": "POST Create note for workflow (author)",
+          "request": {
+            "method": "POST",
+            "url": "{{base_url}}/api/notes",
+            "response": [],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "type": "string",
+                  "value": "{{wf_author_token}}"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              },
+              "raw": "{\n  \"title\": \"دليل إجراءات الاستقبال\",\n  \"department_id\": 2,\n  \"content\": {\n    \"type\": \"doc\",\n    \"content\": [\n      {\n        \"type\": \"paragraph\",\n        \"content\": [\n          {\n            \"type\": \"text\",\n            \"text\": \"خطوات استقبال المراجعين\"\n          }\n        ]\n      }\n    ]\n  }\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status is 201', function () { pm.response.to.have.status(201); });",
+                  "pm.test('Note id saved', function () {",
+                  "    pm.environment.set('wf_note_id', pm.response.json().data.id);",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ]
+        },
+        {
+          "name": "POST Promote note - creates and submits (author)",
+          "request": {
+            "method": "POST",
+            "url": "{{base_url}}/api/notes/{{wf_note_id}}/promote",
+            "response": [],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "type": "string",
+                  "value": "{{wf_author_token}}"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status is 201', function () { pm.response.to.have.status(201); });",
+                  "pm.test('Document created already in review', function () {",
+                  "    var json = pm.response.json();",
+                  "    pm.expect(json.data.status).to.eql('in_review');",
+                  "    pm.expect(json.data.version_number).to.eql(1);",
+                  "    pm.environment.set('wf_doc_id', json.data.id);",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ]
+        },
+        {
+          "name": "GET Review queue contains the document (KM)",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/api/review-queue",
+            "response": [],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "type": "string",
+                  "value": "{{wf_km_token}}"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status is 200', function () { pm.response.to.have.status(200); });",
+                  "pm.test('Queue contains the promoted document', function () {",
+                  "    var ids = pm.response.json().data.map(function (d) { return d.id; });",
+                  "    pm.expect(ids).to.include(Number(pm.environment.get('wf_doc_id')));",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ]
+        },
+        {
+          "name": "GET My Tasks - review queue section (KM)",
           "request": {
             "method": "GET",
             "url": "{{base_url}}/api/my-tasks",
-            "response": []
-          }
+            "response": [],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "type": "string",
+                  "value": "{{wf_km_token}}"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status is 200', function () { pm.response.to.have.status(200); });",
+                  "pm.test('My Tasks has the document waiting', function () {",
+                  "    var q = pm.response.json().data.review_queue;",
+                  "    var found = q.find(function (d) { return d.document_id === Number(pm.environment.get('wf_doc_id')); });",
+                  "    pm.expect(found, 'document in review_queue').to.exist;",
+                  "    pm.expect(found.days_waiting).to.eql(0);",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ]
+        },
+        {
+          "name": "POST Claim document (KM)",
+          "request": {
+            "method": "POST",
+            "url": "{{base_url}}/api/documents/{{wf_doc_id}}/claim",
+            "response": [],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "type": "string",
+                  "value": "{{wf_km_token}}"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status is 200', function () { pm.response.to.have.status(200); });",
+                  "pm.test('Claimed by the KM', function () {",
+                  "    pm.expect(pm.response.json().data.claimed_by).to.eql(Number(pm.environment.get('wf_km_id')));",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ]
+        },
+        {
+          "name": "POST Approve document (KM)",
+          "request": {
+            "method": "POST",
+            "url": "{{base_url}}/api/documents/{{wf_doc_id}}/approve",
+            "response": [],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "type": "string",
+                  "value": "{{wf_km_token}}"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status is 200', function () { pm.response.to.have.status(200); });",
+                  "pm.test('Document approved', function () {",
+                  "    pm.expect(pm.response.json().data.status).to.eql('approved');",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ]
+        },
+        {
+          "name": "GET Document shows approved banner (author)",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/api/documents/{{wf_doc_id}}",
+            "response": [],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "type": "string",
+                  "value": "{{wf_author_token}}"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status is 200', function () { pm.response.to.have.status(200); });",
+                  "pm.test('Approved with a plain-language banner', function () {",
+                  "    var json = pm.response.json();",
+                  "    pm.expect(json.data.status).to.eql('approved');",
+                  "    pm.expect(json.data.status_banner.state).to.eql('approved');",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ]
+        },
+        {
+          "name": "POST New version v2 draft (author)",
+          "request": {
+            "method": "POST",
+            "url": "{{base_url}}/api/documents/{{wf_doc_id}}/new-version",
+            "response": [],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "type": "string",
+                  "value": "{{wf_author_token}}"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status is 201', function () { pm.response.to.have.status(201); });",
+                  "pm.test('V2 is a draft successor, v1 stays approved', function () {",
+                  "    var json = pm.response.json();",
+                  "    pm.expect(json.data.status).to.eql('draft');",
+                  "    pm.expect(json.data.version_number).to.eql(2);",
+                  "    pm.environment.set('wf_doc2_id', json.data.id);",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ]
+        },
+        {
+          "name": "POST Submit v2 (author)",
+          "request": {
+            "method": "POST",
+            "url": "{{base_url}}/api/documents/{{wf_doc2_id}}/submit",
+            "response": [],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "type": "string",
+                  "value": "{{wf_author_token}}"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status is 200', function () { pm.response.to.have.status(200); });",
+                  "pm.test('V2 in review', function () {",
+                  "    pm.expect(pm.response.json().data.status).to.eql('in_review');",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ]
+        },
+        {
+          "name": "POST Claim v2 (KM)",
+          "request": {
+            "method": "POST",
+            "url": "{{base_url}}/api/documents/{{wf_doc2_id}}/claim",
+            "response": [],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "type": "string",
+                  "value": "{{wf_km_token}}"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status is 200', function () { pm.response.to.have.status(200); });"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ]
+        },
+        {
+          "name": "POST Reject v2 without reason is refused (KM)",
+          "request": {
+            "method": "POST",
+            "url": "{{base_url}}/api/documents/{{wf_doc2_id}}/reject",
+            "response": [],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "type": "string",
+                  "value": "{{wf_km_token}}"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              },
+              "raw": "{}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status is 422', function () { pm.response.to.have.status(422); });",
+                  "pm.test('Rejection needs a written reason', function () {",
+                  "    pm.expect(pm.response.json().errors.reason).to.exist;",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ]
+        },
+        {
+          "name": "POST Reject v2 with reason (KM)",
+          "request": {
+            "method": "POST",
+            "url": "{{base_url}}/api/documents/{{wf_doc2_id}}/reject",
+            "response": [],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "type": "string",
+                  "value": "{{wf_km_token}}"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              },
+              "raw": "{\n  \"reason\": \"حدّث أرقام الجدول الأخير\"\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status is 200', function () { pm.response.to.have.status(200); });",
+                  "pm.test('Back to draft with the reason', function () {",
+                  "    var json = pm.response.json();",
+                  "    pm.expect(json.data.status).to.eql('draft');",
+                  "    pm.expect(json.data.rejection_reason).to.eql('حدّث أرقام الجدول الأخير');",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ]
+        },
+        {
+          "name": "GET My Tasks - my rejected section (author)",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/api/my-tasks",
+            "response": [],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "type": "string",
+                  "value": "{{wf_author_token}}"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status is 200', function () { pm.response.to.have.status(200); });",
+                  "pm.test('Rejected v2 listed with its reason', function () {",
+                  "    var r = pm.response.json().data.my_rejected;",
+                  "    var found = r.find(function (d) { return d.document_id === Number(pm.environment.get('wf_doc2_id')); });",
+                  "    pm.expect(found, 'v2 in my_rejected').to.exist;",
+                  "    pm.expect(found.rejection_reason).to.eql('حدّث أرقام الجدول الأخير');",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ]
+        },
+        {
+          "name": "GET Notifications (author)",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/api/notifications",
+            "response": [],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "type": "string",
+                  "value": "{{wf_author_token}}"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status is 200', function () { pm.response.to.have.status(200); });",
+                  "pm.test('Author was notified of approval and rejection', function () {",
+                  "    var types = pm.response.json().data.map(function (n) { return n.type; });",
+                  "    pm.expect(types).to.include('document_approved');",
+                  "    pm.expect(types).to.include('document_rejected');",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ]
+        },
+        {
+          "name": "POST Login - workflow admin",
+          "request": {
+            "method": "POST",
+            "url": "{{base_url}}/api/auth/login",
+            "response": [],
+            "body": {
+              "mode": "raw",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              },
+              "raw": "{\n  \"username\": \"admin\",\n  \"password\": \"ChangeMe1\"\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status is 200', function () { pm.response.to.have.status(200); });",
+                  "pm.test('Admin token saved', function () {",
+                  "    pm.environment.set('wf_admin_token', pm.response.json().token);",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ]
+        },
+        {
+          "name": "POST Create successor account 2003 (admin)",
+          "request": {
+            "method": "POST",
+            "url": "{{base_url}}/api/auth/accounts",
+            "response": [],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "type": "string",
+                  "value": "{{wf_admin_token}}"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              },
+              "raw": "{\n  \"username\": \"2003\",\n  \"full_name\": \"المستلم الجديد\",\n  \"phone\": \"0500000011\",\n  \"role\": \"contributor\",\n  \"capabilities\": [],\n  \"department_id\": 2,\n  \"clearance\": \"internal\"\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status is 201', function () { pm.response.to.have.status(201); });",
+                  "pm.test('Successor account saved', function () {",
+                  "    var json = pm.response.json();",
+                  "    pm.environment.set('wf_successor_id', json.user.id);",
+                  "    pm.environment.set('wf_successor_temp', json.temporary_password);",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ]
+        },
+        {
+          "name": "POST Create low-clearance account 2004 (admin)",
+          "request": {
+            "method": "POST",
+            "url": "{{base_url}}/api/auth/accounts",
+            "response": [],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "type": "string",
+                  "value": "{{wf_admin_token}}"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              },
+              "raw": "{\n  \"username\": \"2004\",\n  \"full_name\": \"مستلم بتصريح منخفض\",\n  \"phone\": \"0500000012\",\n  \"role\": \"contributor\",\n  \"capabilities\": [],\n  \"department_id\": 2,\n  \"clearance\": \"public\"\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status is 201', function () { pm.response.to.have.status(201); });",
+                  "pm.test('Low-clearance account saved', function () {",
+                  "    pm.environment.set('wf_low_id', pm.response.json().user.id);",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ]
+        },
+        {
+          "name": "GET Handover items of the author (admin)",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/api/handovers/{{wf_author_id}}/items",
+            "response": [],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "type": "string",
+                  "value": "{{wf_admin_token}}"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status is 200', function () { pm.response.to.have.status(200); });",
+                  "pm.test('Author owns the note and both documents', function () {",
+                  "    var items = pm.response.json().data.items;",
+                  "    pm.expect(items.length).to.be.at.least(3);",
+                  "    var types = items.map(function (i) { return i.item_type; });",
+                  "    pm.expect(types).to.include('note');",
+                  "    pm.expect(types).to.include('document');",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ]
+        },
+        {
+          "name": "POST Block author - refused while owning items (admin)",
+          "request": {
+            "method": "POST",
+            "url": "{{base_url}}/api/auth/accounts/{{wf_author_id}}/block",
+            "response": [],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "type": "string",
+                  "value": "{{wf_admin_token}}"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status is 409', function () { pm.response.to.have.status(409); });",
+                  "pm.test('Block refused with owns_items', function () {",
+                  "    var json = pm.response.json();",
+                  "    pm.expect(json.code).to.eql('owns_items');",
+                  "    pm.expect(json.count).to.be.at.least(3);",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ]
+        },
+        {
+          "name": "POST Handover preview - low clearance blocks everything (admin)",
+          "request": {
+            "method": "POST",
+            "url": "{{base_url}}/api/handovers/preview",
+            "response": [],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "type": "string",
+                  "value": "{{wf_admin_token}}"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              },
+              "raw": "{\n  \"from_user_id\": \"{{wf_author_id}}\",\n  \"successor_id\": \"{{wf_low_id}}\"\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status is 200', function () { pm.response.to.have.status(200); });",
+                  "pm.test('Nothing transfers to a public-clearance successor', function () {",
+                  "    var json = pm.response.json();",
+                  "    pm.expect(json.data.transferred.length).to.eql(0);",
+                  "    pm.expect(json.data.blocked.length).to.be.at.least(3);",
+                  "    pm.expect(json.data.blocked[0].reason).to.be.a('string').and.not.empty;",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ]
+        },
+        {
+          "name": "POST Handover preview - eligible successor (admin)",
+          "request": {
+            "method": "POST",
+            "url": "{{base_url}}/api/handovers/preview",
+            "response": [],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "type": "string",
+                  "value": "{{wf_admin_token}}"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              },
+              "raw": "{\n  \"from_user_id\": \"{{wf_author_id}}\",\n  \"successor_id\": \"{{wf_successor_id}}\"\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status is 200', function () { pm.response.to.have.status(200); });",
+                  "pm.test('Everything can transfer, nothing blocked', function () {",
+                  "    var json = pm.response.json();",
+                  "    pm.expect(json.data.blocked.length).to.eql(0);",
+                  "    pm.expect(json.data.transferred.length).to.be.at.least(3);",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ]
+        },
+        {
+          "name": "POST Handover execute (admin)",
+          "request": {
+            "method": "POST",
+            "url": "{{base_url}}/api/handovers",
+            "response": [],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "type": "string",
+                  "value": "{{wf_admin_token}}"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              },
+              "raw": "{\n  \"from_user_id\": \"{{wf_author_id}}\",\n  \"successor_id\": \"{{wf_successor_id}}\"\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status is 200', function () { pm.response.to.have.status(200); });",
+                  "pm.test('Transferred with no blocks', function () {",
+                  "    var json = pm.response.json();",
+                  "    pm.expect(json.data.blocked.length).to.eql(0);",
+                  "    pm.expect(json.data.transferred.length).to.be.at.least(3);",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ]
+        },
+        {
+          "name": "POST Login - successor 2003",
+          "request": {
+            "method": "POST",
+            "url": "{{base_url}}/api/auth/login",
+            "response": [],
+            "body": {
+              "mode": "raw",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              },
+              "raw": "{\n  \"username\": \"2003\",\n  \"password\": \"{{wf_successor_temp}}\"\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status is 200', function () { pm.response.to.have.status(200); });",
+                  "pm.test('Successor token saved', function () {",
+                  "    pm.environment.set('wf_successor_token', pm.response.json().token);",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ]
+        },
+        {
+          "name": "GET My Tasks - handovers received (successor)",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/api/my-tasks",
+            "response": [],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "type": "string",
+                  "value": "{{wf_successor_token}}"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status is 200', function () { pm.response.to.have.status(200); });",
+                  "pm.test('Successor received the items', function () {",
+                  "    var received = pm.response.json().data.handovers_received;",
+                  "    pm.expect(received.length).to.be.at.least(3);",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ]
+        },
+        {
+          "name": "POST Block author - succeeds after handover (admin)",
+          "request": {
+            "method": "POST",
+            "url": "{{base_url}}/api/auth/accounts/{{wf_author_id}}/block",
+            "response": [],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "type": "string",
+                  "value": "{{wf_admin_token}}"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status is 200', function () { pm.response.to.have.status(200); });",
+                  "pm.test('Author account now disabled', function () {",
+                  "    pm.expect(pm.response.json().data.status).to.eql('disabled');",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ]
         }
       ],
       "name": "Workflow"

@@ -48,6 +48,10 @@ class AuthorizationService
         // managed by Admin / Knowledge Manager.
         'templates.manage',
         'files.archive_folder',
+        // Phase 3: returning a stale claim to the queue and manually
+        // archiving an approved document are manager actions.
+        'documents.return_to_queue',
+        'documents.archive',
     ];
 
     /** Actions any active account may do (content checks still apply). */

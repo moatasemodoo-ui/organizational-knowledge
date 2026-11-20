@@ -3,9 +3,13 @@
 use App\Http\Controllers\Api\AccountController;
 use App\Http\Controllers\Api\AuthController;
 use App\Http\Controllers\Api\DepartmentController;
+use App\Http\Controllers\Api\DocumentController;
 use App\Http\Controllers\Api\FileController;
+use App\Http\Controllers\Api\HandoverController;
 use App\Http\Controllers\Api\HealthController;
+use App\Http\Controllers\Api\MyTasksController;
 use App\Http\Controllers\Api\NoteController;
+use App\Http\Controllers\Api\NotificationController;
 use App\Http\Controllers\Api\ProjectController;
 use App\Http\Controllers\Api\ResetRequestController;
 use App\Http\Controllers\Api\TemplateController;
@@ -80,6 +84,33 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::get('/notes/{note}/versions/compare', [NoteController::class, 'compare']);
     Route::post('/notes/{note}/versions/{version}/restore', [NoteController::class, 'restoreVersion']);
     Route::get('/notes/{note}/export', [NoteController::class, 'export']);
+
+    // Documents (Module 6): lifecycle + reviewer pool.
+    Route::post('/notes/{note}/promote', [DocumentController::class, 'promote']);
+    Route::get('/documents', [DocumentController::class, 'index']);
+    Route::get('/documents/{document}', [DocumentController::class, 'show']);
+    Route::put('/documents/{document}', [DocumentController::class, 'update']);
+    Route::post('/documents/{document}/submit', [DocumentController::class, 'submit']);
+    Route::post('/documents/{document}/claim', [DocumentController::class, 'claim']);
+    Route::post('/documents/{document}/approve', [DocumentController::class, 'approve']);
+    Route::post('/documents/{document}/reject', [DocumentController::class, 'reject']);
+    Route::post('/documents/{document}/return-to-queue', [DocumentController::class, 'returnToQueue']);
+    Route::post('/documents/{document}/new-version', [DocumentController::class, 'newVersion']);
+    Route::post('/documents/{document}/archive', [DocumentController::class, 'archive']);
+    Route::get('/review-queue', [DocumentController::class, 'reviewQueue']);
+
+    // My Tasks (DL-07) + notifications (Module 9, minimal).
+    Route::get('/my-tasks', MyTasksController::class);
+    Route::get('/notifications', [NotificationController::class, 'index']);
+    Route::post('/notifications/read-all', [NotificationController::class, 'readAll']);
+    Route::post('/notifications/{notification}/read', [NotificationController::class, 'read']);
+
+    // Handover (Module 5): KM / Admin only.
+    Route::get('/handovers/directory', [HandoverController::class, 'directory']);
+    Route::get('/handovers/{user}/items', [HandoverController::class, 'items']);
+    Route::get('/handovers/{user}/suggest', [HandoverController::class, 'suggest']);
+    Route::post('/handovers/preview', [HandoverController::class, 'preview']);
+    Route::post('/handovers', [HandoverController::class, 'execute']);
 
     // Files (Module 3).
     Route::get('/files', [FileController::class, 'index']);

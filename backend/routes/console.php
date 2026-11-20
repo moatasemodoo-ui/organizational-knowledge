@@ -10,3 +10,6 @@ Artisan::command('inspire', function () {
 
 // Module 3: trashed files are kept 30 days, then purged for good.
 Schedule::command('files:purge-expired')->daily();
+
+// Module 6: documents waiting in review 7+ days escalate to managers.
+Schedule::command('reviews:escalate')->daily();
