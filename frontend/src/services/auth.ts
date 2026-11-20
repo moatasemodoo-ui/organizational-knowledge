@@ -26,6 +26,8 @@ export interface User {
   last_department_id: number | null;
   clearance: Clearance;
   status: UserStatus;
+  /** Module 12 display preferences, carried by GET /auth/me. */
+  preferences?: { date_calendar: "gregorian" | "hijri"; numerals: "western" | "eastern" };
   must_change_password: boolean;
 }
 

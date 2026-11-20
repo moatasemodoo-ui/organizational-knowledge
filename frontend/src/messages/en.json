@@ -36,7 +36,9 @@
       "departments": "Departments",
       "resetRequests": "Password Reset Requests",
       "templates": "Templates",
-      "documents": "Documents"
+      "documents": "Documents",
+      "audit": "Audit log",
+      "notifications": "Notifications"
     }
   },
   "header": {
@@ -1419,5 +1421,166 @@
       "document": "Official document"
     },
     "notAvailable": "This item is not available to you."
+  },
+  "platform": {
+    "home": {
+      "greeting": "Hello, {name}",
+      "subtitle": "What would you like to do today?",
+      "journeys": {
+        "write_note": "Write a note",
+        "files_archive": "Files & archiving",
+        "search": "Search everything",
+        "review": "Review documents",
+        "my_tasks": "My tasks",
+        "handover": "Knowledge handover",
+        "overview": "Overview"
+      },
+      "recentNotes": "My recent notes",
+      "noRecentNotes": "No notes yet — start by writing your first note.",
+      "counts": {
+        "reviewQueue": "Documents waiting for your review",
+        "unreadNotifications": "Unread notifications",
+        "myRejected": "Rejected documents needing your edit"
+      }
+    },
+    "notifications": {
+      "title": "Notifications",
+      "empty": "No notifications.",
+      "markAllRead": "Mark all as read",
+      "preferencesTitle": "Notification settings",
+      "preferencesHint": "You can mute the optional types. Review and handover notifications are mandatory and always arrive.",
+      "mandatory": "Mandatory",
+      "muted": "Muted",
+      "on": "On",
+      "types": {
+        "document_for_review": "Document waiting for review",
+        "document_approved": "My documents approved",
+        "document_rejected": "My documents rejected",
+        "review_escalated": "Late review escalations",
+        "handover_received": "Handover received",
+        "password_reset_requested": "Password reset requests",
+        "project_archived": "Project archived"
+      }
+    },
+    "audit": {
+      "title": "Audit log",
+      "subtitle": "Every change in the system — who did what, and when. Reads and searches are never logged.",
+      "exportCsv": "Export CSV",
+      "filters": {
+        "action": "Action",
+        "itemType": "Item type",
+        "actorId": "User ID",
+        "from": "From",
+        "to": "To",
+        "apply": "Apply",
+        "clear": "Clear"
+      },
+      "columns": {
+        "time": "Time",
+        "actor": "User",
+        "action": "Action",
+        "item": "Item",
+        "ip": "IP"
+      },
+      "itemTypes": {
+        "note": "Note",
+        "file": "File",
+        "document": "Document",
+        "user": "User",
+        "department": "Department",
+        "project": "Project",
+        "password_reset_request": "Reset request",
+        "setting": "Setting",
+        "backup": "Backup"
+      },
+      "empty": "No matching records.",
+      "page": "Page {page} of {pages}"
+    },
+    "overview": {
+      "title": "Overview",
+      "subtitle": "Aggregates over your departments only — no confidential content appears here.",
+      "exportPdf": "Export PDF",
+      "exportExcel": "Export Excel",
+      "cards": {
+        "contentByDepartment": "Content by department",
+        "documentsInReview": "Documents in review",
+        "ongoingHandovers": "Ongoing handovers",
+        "mostActiveTags": "Most active tags",
+        "mostActiveProjects": "Most active projects",
+        "mostActiveUsers": "Most active users this month",
+        "filesArchivedThisMonth": "Files archived this month"
+      },
+      "notes": "Notes",
+      "files": "Files",
+      "documents": "Documents",
+      "total": "Total",
+      "daysWaiting": "Waiting {days} days",
+      "author": "Author",
+      "transferred": "{count} transferred",
+      "remaining": "{count} remaining",
+      "transfersLast30": "Transfers in the last 30 days: {count}",
+      "actions": "actions",
+      "hiddenTitle": "Unavailable",
+      "empty": "Nothing here yet."
+    },
+    "settings": {
+      "title": "System settings",
+      "save": "Save",
+      "saved": "Saved.",
+      "sections": {
+        "organization": "Organization",
+        "departments": "Departments",
+        "content": "Content",
+        "security": "Security",
+        "backup": "Backup"
+      },
+      "organization": {
+        "orgName": "Organization name",
+        "defaultLanguage": "Default language",
+        "logo": "Organization logo",
+        "uploadLogo": "Upload a new logo"
+      },
+      "departments": {
+        "summary": "Departments: {total} (active: {active}, archived: {archived})",
+        "manage": "Departments are managed on the Departments page.",
+        "goToDepartments": "Go to Departments",
+        "templatesNote": "Templates are managed on the Templates page.",
+        "goToTemplates": "Go to Templates"
+      },
+      "content": {
+        "filesMaxMb": "Maximum file size (MB)",
+        "trashDays": "Days to keep trash before permanent purge"
+      },
+      "security": {
+        "passwordMinLength": "Minimum password length",
+        "loginMaxAttempts": "Login attempts before lockout",
+        "loginLockMinutes": "Account lock duration (minutes)",
+        "resetTempBlockAttempts": "Reset attempts before temporary block",
+        "resetPermanentBlockAttempts": "Reset attempts before permanent block",
+        "maxSessions": "Maximum concurrent sessions"
+      },
+      "backup": {
+        "create": "Create a backup now",
+        "name": "Name",
+        "size": "Size",
+        "createdAt": "Created",
+        "restore": "Restore",
+        "delete": "Delete",
+        "empty": "No backups yet.",
+        "restoreConfirmTitle": "Restore this backup?",
+        "restoreConfirmBody": "Current data will be replaced by this backup's data. A backup of the current state is saved automatically first.",
+        "confirm": "Yes, restore",
+        "cancel": "Cancel"
+      }
+    },
+    "preferences": {
+      "title": "My preferences",
+      "calendar": "Calendar",
+      "gregorian": "Gregorian",
+      "hijri": "Hijri",
+      "numerals": "Numerals",
+      "western": "Western (123)",
+      "eastern": "Eastern Arabic (١٢٣)"
+    }
   }
 }

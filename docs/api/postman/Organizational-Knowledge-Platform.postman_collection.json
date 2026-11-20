@@ -2983,15 +2983,677 @@
    "name": "Workflow"
   },
   {
-   "description": "Placeholder until its phase.",
+   "description": "Phase 5 — Platform: home, overview + exports, audit, settings, backups, notification + display preferences.",
    "item": [
     {
-     "name": "GET Overview (Phase 5 — to be implemented)",
+     "name": "POST Login - platform admin",
+     "request": {
+      "method": "POST",
+      "url": "{{base_url}}/api/auth/login",
+      "response": [],
+      "body": {
+       "mode": "raw",
+       "options": {
+        "raw": {
+         "language": "json"
+        }
+       },
+       "raw": "{\n  \"username\": \"admin\",\n  \"password\": \"ChangeMe1\"\n}"
+      }
+     },
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "exec": [
+         "pm.test('Status is 200', function () { pm.response.to.have.status(200); });",
+         "pm.test('Platform admin token saved', function () {",
+         "    var json = pm.response.json();",
+         "    pm.expect(json.user.role).to.eql('system_administrator');",
+         "    pm.environment.set('pf_admin_token', json.token);",
+         "});"
+        ],
+        "type": "text/javascript"
+       }
+      }
+     ]
+    },
+    {
+     "name": "GET Home - journeys and counts (admin)",
+     "request": {
+      "method": "GET",
+      "url": "{{base_url}}/api/home",
+      "response": [],
+      "auth": {
+       "type": "bearer",
+       "bearer": [
+        {
+         "key": "token",
+         "type": "string",
+         "value": "{{pf_admin_token}}"
+        }
+       ]
+      }
+     },
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "exec": [
+         "pm.test('Status is 200', function () { pm.response.to.have.status(200); });",
+         "pm.test('Six journeys with visibility flags', function () {",
+         "    var data = pm.response.json().data;",
+         "    pm.expect(data.journeys).to.have.lengthOf(7);",
+         "    var overview = data.journeys.filter(function (j) { return j.key === 'overview'; })[0];",
+         "    pm.expect(overview.visible).to.eql(true);",
+         "    pm.expect(data.counts).to.have.property('review_queue');",
+         "    pm.expect(data.counts).to.have.property('unread_notifications');",
+         "});"
+        ],
+        "type": "text/javascript"
+       }
+      }
+     ]
+    },
+    {
+     "name": "GET Overview - six cards (admin)",
      "request": {
       "method": "GET",
       "url": "{{base_url}}/api/overview",
-      "response": []
-     }
+      "response": [],
+      "auth": {
+       "type": "bearer",
+       "bearer": [
+        {
+         "key": "token",
+         "type": "string",
+         "value": "{{pf_admin_token}}"
+        }
+       ]
+      }
+     },
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "exec": [
+         "pm.test('Status is 200', function () { pm.response.to.have.status(200); });",
+         "pm.test('All six cards are present', function () {",
+         "    var data = pm.response.json().data;",
+         "    pm.expect(data).to.have.property('content_by_department');",
+         "    pm.expect(data).to.have.property('documents_in_review');",
+         "    pm.expect(data).to.have.property('ongoing_handovers');",
+         "    pm.expect(data).to.have.property('most_active_tags_projects');",
+         "    pm.expect(data).to.have.property('most_active_users');",
+         "    pm.expect(data).to.have.property('files_archived_this_month');",
+         "    pm.expect(data.content_by_department.length).to.be.at.least(1);",
+         "});"
+        ],
+        "type": "text/javascript"
+       }
+      }
+     ]
+    },
+    {
+     "name": "GET Overview export PDF (admin)",
+     "request": {
+      "method": "GET",
+      "url": "{{base_url}}/api/overview/export?format=pdf",
+      "response": [],
+      "auth": {
+       "type": "bearer",
+       "bearer": [
+        {
+         "key": "token",
+         "type": "string",
+         "value": "{{pf_admin_token}}"
+        }
+       ]
+      }
+     },
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "exec": [
+         "pm.test('Status is 200', function () { pm.response.to.have.status(200); });",
+         "pm.test('Content type is PDF', function () {",
+         "    pm.expect(pm.response.headers.get('Content-Type')).to.include('application/pdf');",
+         "});"
+        ],
+        "type": "text/javascript"
+       }
+      }
+     ]
+    },
+    {
+     "name": "GET Overview export XLSX (admin)",
+     "request": {
+      "method": "GET",
+      "url": "{{base_url}}/api/overview/export?format=xlsx",
+      "response": [],
+      "auth": {
+       "type": "bearer",
+       "bearer": [
+        {
+         "key": "token",
+         "type": "string",
+         "value": "{{pf_admin_token}}"
+        }
+       ]
+      }
+     },
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "exec": [
+         "pm.test('Status is 200', function () { pm.response.to.have.status(200); });",
+         "pm.test('Content type is a spreadsheet', function () {",
+         "    pm.expect(pm.response.headers.get('Content-Type')).to.include('spreadsheetml');",
+         "});"
+        ],
+        "type": "text/javascript"
+       }
+      }
+     ]
+    },
+    {
+     "name": "GET Audit logs (admin)",
+     "request": {
+      "method": "GET",
+      "url": "{{base_url}}/api/audit-logs",
+      "response": [],
+      "auth": {
+       "type": "bearer",
+       "bearer": [
+        {
+         "key": "token",
+         "type": "string",
+         "value": "{{pf_admin_token}}"
+        }
+       ]
+      }
+     },
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "exec": [
+         "pm.test('Status is 200', function () { pm.response.to.have.status(200); });",
+         "pm.test('Paginated change-events with actor names', function () {",
+         "    var json = pm.response.json();",
+         "    pm.expect(json.data).to.be.an('array').and.not.empty;",
+         "    pm.expect(json.meta).to.have.property('total');",
+         "    pm.expect(json.data[0]).to.have.property('action');",
+         "});"
+        ],
+        "type": "text/javascript"
+       }
+      }
+     ]
+    },
+    {
+     "name": "GET Audit logs CSV export (admin)",
+     "request": {
+      "method": "GET",
+      "url": "{{base_url}}/api/audit-logs/export",
+      "response": [],
+      "auth": {
+       "type": "bearer",
+       "bearer": [
+        {
+         "key": "token",
+         "type": "string",
+         "value": "{{pf_admin_token}}"
+        }
+       ]
+      }
+     },
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "exec": [
+         "pm.test('Status is 200', function () { pm.response.to.have.status(200); });",
+         "pm.test('Content type is CSV', function () {",
+         "    pm.expect(pm.response.headers.get('Content-Type')).to.include('text/csv');",
+         "});"
+        ],
+        "type": "text/javascript"
+       }
+      }
+     ]
+    },
+    {
+     "name": "GET Settings - five sections (admin)",
+     "request": {
+      "method": "GET",
+      "url": "{{base_url}}/api/settings",
+      "response": [],
+      "auth": {
+       "type": "bearer",
+       "bearer": [
+        {
+         "key": "token",
+         "type": "string",
+         "value": "{{pf_admin_token}}"
+        }
+       ]
+      }
+     },
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "exec": [
+         "pm.test('Status is 200', function () { pm.response.to.have.status(200); });",
+         "pm.test('Five sections with the approved defaults', function () {",
+         "    var data = pm.response.json().data;",
+         "    pm.expect(data.organization.default_language).to.eql('ar');",
+         "    pm.expect(data.content.files_max_mb).to.eql(100);",
+         "    pm.expect(data.content.trash_days).to.eql(30);",
+         "    pm.expect(data.security.password_min_length).to.eql(8);",
+         "    pm.expect(data.security.max_sessions).to.eql(5);",
+         "    pm.expect(data.departments).to.have.property('total');",
+         "    pm.expect(data.backup).to.have.property('count');",
+         "});"
+        ],
+        "type": "text/javascript"
+       }
+      }
+     ]
+    },
+    {
+     "name": "PUT Settings - content round trip (admin)",
+     "request": {
+      "method": "PUT",
+      "url": "{{base_url}}/api/settings",
+      "response": [],
+      "body": {
+       "mode": "raw",
+       "options": {
+        "raw": {
+         "language": "json"
+        }
+       },
+       "raw": "{\n  \"section\": \"content\",\n  \"values\": {\n    \"files_max_mb\": 100,\n    \"trash_days\": 30\n  }\n}"
+      },
+      "auth": {
+       "type": "bearer",
+       "bearer": [
+        {
+         "key": "token",
+         "type": "string",
+         "value": "{{pf_admin_token}}"
+        }
+       ]
+      }
+     },
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "exec": [
+         "pm.test('Status is 200', function () { pm.response.to.have.status(200); });",
+         "pm.test('Section saved and echoed', function () {",
+         "    var data = pm.response.json().data;",
+         "    pm.expect(data.files_max_mb).to.eql(100);",
+         "    pm.expect(data.trash_days).to.eql(30);",
+         "});"
+        ],
+        "type": "text/javascript"
+       }
+      }
+     ]
+    },
+    {
+     "name": "POST Create backup (admin)",
+     "request": {
+      "method": "POST",
+      "url": "{{base_url}}/api/settings/backups",
+      "response": [],
+      "auth": {
+       "type": "bearer",
+       "bearer": [
+        {
+         "key": "token",
+         "type": "string",
+         "value": "{{pf_admin_token}}"
+        }
+       ]
+      }
+     },
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "exec": [
+         "pm.test('Status is 201', function () { pm.response.to.have.status(201); });",
+         "pm.test('Backup created with a manifest method', function () {",
+         "    var data = pm.response.json().data;",
+         "    pm.expect(data.name).to.match(/^backup-.*\\.zip$/);",
+         "    pm.expect(data.manifest.db_method).to.be.a('string').and.not.empty;",
+         "    pm.environment.set('pf_backup_name', data.name);",
+         "});"
+        ],
+        "type": "text/javascript"
+       }
+      }
+     ]
+    },
+    {
+     "name": "GET List backups (admin)",
+     "request": {
+      "method": "GET",
+      "url": "{{base_url}}/api/settings/backups",
+      "response": [],
+      "auth": {
+       "type": "bearer",
+       "bearer": [
+        {
+         "key": "token",
+         "type": "string",
+         "value": "{{pf_admin_token}}"
+        }
+       ]
+      }
+     },
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "exec": [
+         "pm.test('Status is 200', function () { pm.response.to.have.status(200); });",
+         "pm.test('The new backup is listed', function () {",
+         "    var names = pm.response.json().data.map(function (b) { return b.name; });",
+         "    pm.expect(names).to.include(pm.environment.get('pf_backup_name'));",
+         "});"
+        ],
+        "type": "text/javascript"
+       }
+      }
+     ]
+    },
+    {
+     "name": "GET Notification preferences (admin)",
+     "request": {
+      "method": "GET",
+      "url": "{{base_url}}/api/me/notification-preferences",
+      "response": [],
+      "auth": {
+       "type": "bearer",
+       "bearer": [
+        {
+         "key": "token",
+         "type": "string",
+         "value": "{{pf_admin_token}}"
+        }
+       ]
+      }
+     },
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "exec": [
+         "pm.test('Status is 200', function () { pm.response.to.have.status(200); });",
+         "pm.test('Seven types with two mandatory', function () {",
+         "    var data = pm.response.json().data;",
+         "    pm.expect(data).to.have.lengthOf(7);",
+         "    var mandatory = data.filter(function (p) { return p.mandatory; }).map(function (p) { return p.type; });",
+         "    pm.expect(mandatory).to.have.members(['document_for_review', 'handover_received']);",
+         "});"
+        ],
+        "type": "text/javascript"
+       }
+      }
+     ]
+    },
+    {
+     "name": "PUT Mute a mutable notification type (admin)",
+     "request": {
+      "method": "PUT",
+      "url": "{{base_url}}/api/me/notification-preferences",
+      "response": [],
+      "body": {
+       "mode": "raw",
+       "options": {
+        "raw": {
+         "language": "json"
+        }
+       },
+       "raw": "{\n  \"preferences\": {\n    \"document_approved\": true\n  }\n}"
+      },
+      "auth": {
+       "type": "bearer",
+       "bearer": [
+        {
+         "key": "token",
+         "type": "string",
+         "value": "{{pf_admin_token}}"
+        }
+       ]
+      }
+     },
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "exec": [
+         "pm.test('Status is 200', function () { pm.response.to.have.status(200); });",
+         "pm.test('document_approved is now muted', function () {",
+         "    var pref = pm.response.json().data.filter(function (p) { return p.type === 'document_approved'; })[0];",
+         "    pm.expect(pref.muted).to.eql(true);",
+         "});"
+        ],
+        "type": "text/javascript"
+       }
+      }
+     ]
+    },
+    {
+     "name": "PUT Unmute it again (admin)",
+     "request": {
+      "method": "PUT",
+      "url": "{{base_url}}/api/me/notification-preferences",
+      "response": [],
+      "body": {
+       "mode": "raw",
+       "options": {
+        "raw": {
+         "language": "json"
+        }
+       },
+       "raw": "{\n  \"preferences\": {\n    \"document_approved\": false\n  }\n}"
+      },
+      "auth": {
+       "type": "bearer",
+       "bearer": [
+        {
+         "key": "token",
+         "type": "string",
+         "value": "{{pf_admin_token}}"
+        }
+       ]
+      }
+     },
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "exec": [
+         "pm.test('Status is 200', function () { pm.response.to.have.status(200); });",
+         "pm.test('document_approved is unmuted again', function () {",
+         "    var pref = pm.response.json().data.filter(function (p) { return p.type === 'document_approved'; })[0];",
+         "    pm.expect(pref.muted).to.eql(false);",
+         "});"
+        ],
+        "type": "text/javascript"
+       }
+      }
+     ]
+    },
+    {
+     "name": "PUT Muting a mandatory type is refused (admin)",
+     "request": {
+      "method": "PUT",
+      "url": "{{base_url}}/api/me/notification-preferences",
+      "response": [],
+      "body": {
+       "mode": "raw",
+       "options": {
+        "raw": {
+         "language": "json"
+        }
+       },
+       "raw": "{\n  \"preferences\": {\n    \"document_for_review\": true\n  }\n}"
+      },
+      "auth": {
+       "type": "bearer",
+       "bearer": [
+        {
+         "key": "token",
+         "type": "string",
+         "value": "{{pf_admin_token}}"
+        }
+       ]
+      }
+     },
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "exec": [
+         "pm.test('Status is 422', function () { pm.response.to.have.status(422); });",
+         "pm.test('Error code is mandatory_notification', function () {",
+         "    pm.expect(pm.response.json().code).to.eql('mandatory_notification');",
+         "});"
+        ],
+        "type": "text/javascript"
+       }
+      }
+     ]
+    },
+    {
+     "name": "GET Display preferences - defaults (admin)",
+     "request": {
+      "method": "GET",
+      "url": "{{base_url}}/api/me/preferences",
+      "response": [],
+      "auth": {
+       "type": "bearer",
+       "bearer": [
+        {
+         "key": "token",
+         "type": "string",
+         "value": "{{pf_admin_token}}"
+        }
+       ]
+      }
+     },
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "exec": [
+         "pm.test('Status is 200', function () { pm.response.to.have.status(200); });",
+         "pm.test('Defaults are gregorian + western', function () {",
+         "    var data = pm.response.json().data;",
+         "    pm.expect(data.date_calendar).to.eql('gregorian');",
+         "    pm.expect(data.numerals).to.eql('western');",
+         "});"
+        ],
+        "type": "text/javascript"
+       }
+      }
+     ]
+    },
+    {
+     "name": "PUT Display preferences - hijri + eastern (admin)",
+     "request": {
+      "method": "PUT",
+      "url": "{{base_url}}/api/me/preferences",
+      "response": [],
+      "body": {
+       "mode": "raw",
+       "options": {
+        "raw": {
+         "language": "json"
+        }
+       },
+       "raw": "{\n  \"date_calendar\": \"hijri\",\n  \"numerals\": \"eastern\"\n}"
+      },
+      "auth": {
+       "type": "bearer",
+       "bearer": [
+        {
+         "key": "token",
+         "type": "string",
+         "value": "{{pf_admin_token}}"
+        }
+       ]
+      }
+     },
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "exec": [
+         "pm.test('Status is 200', function () { pm.response.to.have.status(200); });",
+         "pm.test('Preferences saved', function () {",
+         "    var data = pm.response.json().data;",
+         "    pm.expect(data.date_calendar).to.eql('hijri');",
+         "    pm.expect(data.numerals).to.eql('eastern');",
+         "});"
+        ],
+        "type": "text/javascript"
+       }
+      }
+     ]
+    },
+    {
+     "name": "PUT Display preferences - back to defaults (admin)",
+     "request": {
+      "method": "PUT",
+      "url": "{{base_url}}/api/me/preferences",
+      "response": [],
+      "body": {
+       "mode": "raw",
+       "options": {
+        "raw": {
+         "language": "json"
+        }
+       },
+       "raw": "{\n  \"date_calendar\": \"gregorian\",\n  \"numerals\": \"western\"\n}"
+      },
+      "auth": {
+       "type": "bearer",
+       "bearer": [
+        {
+         "key": "token",
+         "type": "string",
+         "value": "{{pf_admin_token}}"
+        }
+       ]
+      }
+     },
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "exec": [
+         "pm.test('Status is 200', function () { pm.response.to.have.status(200); });",
+         "pm.test('Defaults restored', function () {",
+         "    var data = pm.response.json().data;",
+         "    pm.expect(data.date_calendar).to.eql('gregorian');",
+         "    pm.expect(data.numerals).to.eql('western');",
+         "});"
+        ],
+        "type": "text/javascript"
+       }
+      }
+     ]
     }
    ],
    "name": "Platform"

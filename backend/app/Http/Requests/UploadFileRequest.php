@@ -3,6 +3,7 @@
 namespace App\Http\Requests;
 
 use App\Models\User;
+use App\Services\SettingsService;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
@@ -15,8 +16,9 @@ class UploadFileRequest extends FormRequest
 
     public function rules(): array
     {
-        // Max size comes from config (FILES_MAX_MB, default 100 MB).
-        $maxKb = (int) config('files.max_mb', 100) * 1024;
+        // Max size is an admin setting (Module 11); its default comes
+        // from config (FILES_MAX_MB, default 100 MB).
+        $maxKb = app(SettingsService::class)->getInt('files_max_mb') * 1024;
 
         return [
             'file' => ['required', 'file', "max:{$maxKb}"],

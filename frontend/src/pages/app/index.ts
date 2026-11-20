@@ -7,3 +7,4 @@ export { default as ReviewPage } from "./review";
 export { default as HandoverPage } from "./handover";
 export { default as OverviewPage } from "./overview";
 export { default as SettingsPage } from "./settings";
+export { default as NotificationsPage } from "./notifications";

@@ -37,6 +37,8 @@ class AuthorizationService
         'users.block',
         'users.unblock',
         'reset_requests.manage',
+        // Phase 5: the settings page and backups are the admin's alone.
+        'settings.manage',
     ];
 
     /** Actions the System Administrator or Knowledge Manager may do. */
@@ -44,6 +46,9 @@ class AuthorizationService
         'departments.create',
         'departments.archive',
         'handover.manage',
+        // Phase 5: managers may read the audit log and the Overview.
+        'audit.view',
+        'overview.view',
         // Phase 2: template definitions and whole-folder archive are
         // managed by Admin / Knowledge Manager.
         'templates.manage',

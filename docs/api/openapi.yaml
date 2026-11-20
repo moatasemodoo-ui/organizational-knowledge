@@ -1,14 +1,18 @@
 # OpenAPI contract — Organizational Knowledge Platform
+# ALL PHASES IMPLEMENTED (Phase 5 — Platform — completed the set):
 # Phase 1 (Module 1 — Authentication & Authorization), Phase 2
 # (Module 2 — Notes, Module 3 — Files), Phase 3 (Module 6 —
-# Documents + reviewer pool, Module 5 — Handover) and Phase 4
-# (Module 4 — Search, Module 8 — Knowledge Graph) are IMPLEMENTED.
+# Documents + reviewer pool, Module 5 — Handover), Phase 4
+# (Module 4 — Search, Module 8 — Knowledge Graph) and Phase 5
+# (Module 7 — Audit, Module 9 — Notifications centre, Module 10 —
+# Overview, Module 11 — Settings + Backup, Module 12 — Display
+# preferences, plus the Home aggregate).
 # Follows the Simplified Requirements: username-only authentication, NO email anywhere.
 # Later modules are added here slice by slice, in ROADMAP order.
 openapi: 3.1.0
 info:
   title: Organizational Knowledge Platform API
-  version: 0.6.0
+  version: 0.7.0
   description: >
     Single-organization REST API. All endpoints require authentication
     unless marked otherwise. Authorization (base role / capability +
@@ -922,6 +926,162 @@ paths:
         "200": { description: Per-item results (transferred / blocked) }
         "403": { description: Managers only }
 
+  /home:
+    get:
+      tags: [Platform]
+      summary: Home aggregate — the six journey entries with per-role visibility, my latest 5 authorized notes, and my pending counts (review queue, unread notifications, my rejected documents)
+      security: [{ bearerAuth: [] }]
+      responses:
+        "200": { description: Home data }
+  /audit-logs:
+    get:
+      tags: [Platform]
+      summary: Audit log (change-events only) — System Administrator + Knowledge Manager only; filters actor_id, action, item_type, item_id, from, to; newest first, paginated
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - { name: actor_id, in: query, schema: { type: integer } }
+        - { name: action, in: query, schema: { type: string } }
+        - { name: item_type, in: query, schema: { type: string } }
+        - { name: item_id, in: query, schema: { type: integer } }
+        - { name: from, in: query, schema: { type: string, format: date } }
+        - { name: to, in: query, schema: { type: string, format: date } }
+      responses:
+        "200": { description: Page of audit rows (actor id+name, action, item type/id/title snapshot, ip, created_at) }
+        "403": { description: Admin / Knowledge Manager only }
+  /audit-logs/export:
+    get:
+      tags: [Platform]
+      summary: The same audit filters as a CSV download (audit export stays CSV)
+      security: [{ bearerAuth: [] }]
+      responses:
+        "200": { description: text/csv attachment }
+        "403": { description: Admin / Knowledge Manager only }
+  /overview:
+    get:
+      tags: [Platform]
+      summary: Manager Overview — the SIX cards, aggregates computed ONLY over departments the caller can access; card lists hide titles the caller may not view (title null + title_hidden), counts still include them
+      security: [{ bearerAuth: [] }]
+      responses:
+        "200": { description: content_by_department, documents_in_review, ongoing_handovers, most_active_tags_projects, most_active_users, files_archived_this_month }
+        "403": { description: Admin / Knowledge Manager only }
+  /overview/export:
+    get:
+      tags: [Platform]
+      summary: The six cards as ONE report document — format=pdf (mPDF) or format=xlsx (PhpSpreadsheet)
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - { name: format, in: query, required: true, schema: { type: string, enum: [pdf, xlsx] } }
+      responses:
+        "200": { description: The report file }
+        "403": { description: Admin / Knowledge Manager only }
+        "422": { description: Unknown format }
+  /settings:
+    get:
+      tags: [Platform]
+      summary: The settings page data — five sections (organization, departments summary, content, security, backup summary). System Administrator only
+      security: [{ bearerAuth: [] }]
+      responses:
+        "200": { description: The five sections }
+        "403": { description: Administrators only }
+    put:
+      tags: [Platform]
+      summary: Update ONE section ({section, values}) with per-key validation; wired live — upload limit, trash days, password minimum, login lockout, reset thresholds, max sessions all read these values
+      security: [{ bearerAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [section, values]
+              properties:
+                section: { type: string, enum: [organization, content, security] }
+                values: { type: object, additionalProperties: true }
+      responses:
+        "200": { description: The saved section }
+        "403": { description: Administrators only }
+        "422": { description: Invalid key or value }
+  /settings/logo:
+    post:
+      tags: [Platform]
+      summary: Upload the organization logo (image, max 2 MB) — stored via the Storage facade; sets org_logo_path
+      security: [{ bearerAuth: [] }]
+      responses:
+        "200": { description: "{ org_logo_path, url }" }
+        "403": { description: Administrators only }
+        "422": { description: Not an image / too large }
+  /settings/backups:
+    get:
+      tags: [Platform]
+      summary: List backups (name, size, created_at) from storage/app/backups
+      security: [{ bearerAuth: [] }]
+      responses:
+        "200": { description: Backup list }
+        "403": { description: Administrators only }
+    post:
+      tags: [Platform]
+      summary: Create a backup zip — manifest.json + database (sqlite file copy / pg_dump / portable PDO JSON export of all tables, the method is recorded in the manifest) + the uploaded-files tree when it fits the 500 MB guard
+      security: [{ bearerAuth: [] }]
+      responses:
+        "201": { description: "{ name, size, manifest }" }
+        "403": { description: Administrators only }
+  /settings/backups/{name}/restore:
+    post:
+      tags: [Platform]
+      summary: "Restore a backup — body {confirm: true} is REQUIRED; a pre-restore backup of the current state is taken first; database restored in foreign-key dependency order"
+      security: [{ bearerAuth: [] }]
+      parameters: [{ name: name, in: path, required: true, schema: { type: string } }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                confirm: { type: boolean }
+      responses:
+        "200": { description: Restored }
+        "403": { description: Administrators only }
+        "422": { description: confirmation_required / restore_failed }
+  /settings/backups/{name}:
+    delete:
+      tags: [Platform]
+      summary: Delete a backup file
+      security: [{ bearerAuth: [] }]
+      parameters: [{ name: name, in: path, required: true, schema: { type: string } }]
+      responses:
+        "204": { description: Deleted }
+        "403": { description: Administrators only }
+        "404": { description: No such backup }
+  /me/notification-preferences:
+    get:
+      tags: [Platform]
+      summary: My notification preferences — every type with muted + mandatory flags (document_for_review and handover_received are mandatory)
+      security: [{ bearerAuth: [] }]
+      responses:
+        "200": { description: The preference sheet }
+    put:
+      tags: [Platform]
+      summary: "Update my mute preferences ({preferences: {type: bool}}); muting a mandatory type is refused with 422 mandatory_notification"
+      security: [{ bearerAuth: [] }]
+      responses:
+        "200": { description: The updated preference sheet }
+        "422": { description: mandatory_notification / unknown type }
+  /me/preferences:
+    get:
+      tags: [Platform]
+      summary: My display preferences — date_calendar (gregorian|hijri), numerals (western|eastern); also carried on the user object from GET /auth/me
+      security: [{ bearerAuth: [] }]
+      responses:
+        "200": { description: "{ date_calendar, numerals }" }
+    put:
+      tags: [Platform]
+      summary: Update my display preferences (partial updates allowed)
+      security: [{ bearerAuth: [] }]
+      responses:
+        "200": { description: The saved preferences }
+        "422": { description: Invalid value }
+
 components:
   securitySchemes:
     bearerAuth:
@@ -948,6 +1108,12 @@ components:
         department_id: { type: integer }
         department_name: { type: string, nullable: true }
         last_department_id: { type: integer, nullable: true, description: Last-used department, remembered automatically }
+        preferences:
+          type: object
+          description: Module 12 display preferences (defaults gregorian + western)
+          properties:
+            date_calendar: { type: string, enum: [gregorian, hijri] }
+            numerals: { type: string, enum: [western, eastern] }
         clearance:
           type: string
           enum: [public, internal, confidential]

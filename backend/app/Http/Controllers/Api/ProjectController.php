@@ -5,9 +5,11 @@ namespace App\Http\Controllers\Api;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\StoreProjectRequest;
 use App\Http\Resources\ProjectResource;
+use App\Models\Notification;
 use App\Models\Project;
 use App\Services\AuditService;
 use App\Services\AuthorizationService;
+use App\Services\NotificationService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
@@ -21,6 +23,7 @@ class ProjectController extends Controller
     public function __construct(
         private AuthorizationService $authz,
         private AuditService $audit,
+        private NotificationService $notifications,
     ) {
     }
 
@@ -79,6 +82,20 @@ class ProjectController extends Controller
         $this->audit->record($user, 'project.archived', 'project', $project->id, [
             'name' => $project->name,
         ], $request);
+
+        // Module 9: the project's owner learns it was archived
+        // (mutable type — the owner may mute it). Archiving your own
+        // project needs no notification.
+        $owner = $project->owner;
+        if ($owner !== null && (int) $owner->id !== (int) $user->id) {
+            $this->notifications->notify(
+                $owner,
+                Notification::TYPE_PROJECT_ARCHIVED,
+                'تمت أرشفة مشروع',
+                'تمت أرشفة مشروع «'.$project->name.'».',
+                ['project_id' => $project->id],
+            );
+        }
 
         return response()->json(['data' => new ProjectResource($project->fresh()->load(['department', 'owner']))]);
     }

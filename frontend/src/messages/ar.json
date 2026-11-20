@@ -36,7 +36,9 @@
       "departments": "الأقسام",
       "resetRequests": "طلبات استعادة كلمة المرور",
       "templates": "القوالب",
-      "documents": "المستندات"
+      "documents": "المستندات",
+      "audit": "سجل التدقيق",
+      "notifications": "الإشعارات"
     }
   },
   "header": {
@@ -1419,5 +1421,166 @@
       "document": "مستند رسمي"
     },
     "notAvailable": "هذا العنصر غير متاح لك."
+  },
+  "platform": {
+    "home": {
+      "greeting": "مرحبًا، {name}",
+      "subtitle": "ماذا تريد أن تفعل اليوم؟",
+      "journeys": {
+        "write_note": "كتابة ملاحظة",
+        "files_archive": "الملفات والأرشفة",
+        "search": "البحث في كل شيء",
+        "review": "مراجعة المستندات",
+        "my_tasks": "مهامي",
+        "handover": "تسليم المعرفة",
+        "overview": "نظرة عامة"
+      },
+      "recentNotes": "أحدث ملاحظاتي",
+      "noRecentNotes": "لا توجد ملاحظات بعد — ابدأ بكتابة أول ملاحظة.",
+      "counts": {
+        "reviewQueue": "مستندات بانتظار مراجعتك",
+        "unreadNotifications": "إشعارات غير مقروءة",
+        "myRejected": "مستندات مرفوضة تحتاج تعديلك"
+      }
+    },
+    "notifications": {
+      "title": "الإشعارات",
+      "empty": "لا توجد إشعارات.",
+      "markAllRead": "تحديد الكل كمقروء",
+      "preferencesTitle": "إعدادات الإشعارات",
+      "preferencesHint": "يمكنك كتم الأنواع الاختيارية. إشعارات المراجعة والتسليم إلزامية وتصل دائمًا.",
+      "mandatory": "إلزامي",
+      "muted": "مكتوم",
+      "on": "مفعّل",
+      "types": {
+        "document_for_review": "مستند بانتظار المراجعة",
+        "document_approved": "اعتماد مستنداتي",
+        "document_rejected": "رفض مستنداتي",
+        "review_escalated": "تصعيد مراجعة متأخرة",
+        "handover_received": "استلام تسليم",
+        "password_reset_requested": "طلبات إعادة تعيين كلمة المرور",
+        "project_archived": "أرشفة المشاريع"
+      }
+    },
+    "audit": {
+      "title": "سجل التدقيق",
+      "subtitle": "كل التغييرات في النظام — من فعل ماذا ومتى. القراءات وعمليات البحث لا تُسجَّل.",
+      "exportCsv": "تصدير CSV",
+      "filters": {
+        "action": "الإجراء",
+        "itemType": "نوع العنصر",
+        "actorId": "رقم المستخدم",
+        "from": "من تاريخ",
+        "to": "إلى تاريخ",
+        "apply": "تطبيق",
+        "clear": "مسح"
+      },
+      "columns": {
+        "time": "الوقت",
+        "actor": "المستخدم",
+        "action": "الإجراء",
+        "item": "العنصر",
+        "ip": "العنوان"
+      },
+      "itemTypes": {
+        "note": "ملاحظة",
+        "file": "ملف",
+        "document": "مستند",
+        "user": "مستخدم",
+        "department": "قسم",
+        "project": "مشروع",
+        "password_reset_request": "طلب إعادة تعيين",
+        "setting": "إعداد",
+        "backup": "نسخة احتياطية"
+      },
+      "empty": "لا توجد سجلات مطابقة.",
+      "page": "صفحة {page} من {pages}"
+    },
+    "overview": {
+      "title": "نظرة عامة",
+      "subtitle": "أرقام مجمعة عن أقسامك فقط — لا يظهر هنا أي محتوى سري.",
+      "exportPdf": "تصدير PDF",
+      "exportExcel": "تصدير Excel",
+      "cards": {
+        "contentByDepartment": "المحتوى حسب القسم",
+        "documentsInReview": "مستندات قيد المراجعة",
+        "ongoingHandovers": "عمليات تسليم جارية",
+        "mostActiveTags": "أكثر الوسوم نشاطًا",
+        "mostActiveProjects": "أكثر المشاريع نشاطًا",
+        "mostActiveUsers": "أكثر المستخدمين نشاطًا هذا الشهر",
+        "filesArchivedThisMonth": "ملفات أُرشفت هذا الشهر"
+      },
+      "notes": "ملاحظات",
+      "files": "ملفات",
+      "documents": "مستندات",
+      "total": "المجموع",
+      "daysWaiting": "بانتظار منذ {days} يوم",
+      "author": "المؤلف",
+      "transferred": "سُلّم {count}",
+      "remaining": "متبقٍّ {count}",
+      "transfersLast30": "عملية تسليم في آخر 30 يومًا: {count}",
+      "actions": "إجراء",
+      "hiddenTitle": "غير متاح",
+      "empty": "لا شيء هنا بعد."
+    },
+    "settings": {
+      "title": "إعدادات النظام",
+      "save": "حفظ",
+      "saved": "تم الحفظ.",
+      "sections": {
+        "organization": "المؤسسة",
+        "departments": "الأقسام",
+        "content": "المحتوى",
+        "security": "الأمان",
+        "backup": "النسخ الاحتياطي"
+      },
+      "organization": {
+        "orgName": "اسم المؤسسة",
+        "defaultLanguage": "اللغة الافتراضية",
+        "logo": "شعار المؤسسة",
+        "uploadLogo": "رفع شعار جديد"
+      },
+      "departments": {
+        "summary": "الأقسام: {total} (نشطة: {active}، مؤرشفة: {archived})",
+        "manage": "إدارة الأقسام تتم من صفحة الأقسام.",
+        "goToDepartments": "الذهاب إلى الأقسام",
+        "templatesNote": "القوالب تُدار من صفحة القوالب.",
+        "goToTemplates": "الذهاب إلى القوالب"
+      },
+      "content": {
+        "filesMaxMb": "الحد الأقصى لحجم الملف (ميغابايت)",
+        "trashDays": "أيام الاحتفاظ بالمهملات قبل الحذف النهائي"
+      },
+      "security": {
+        "passwordMinLength": "الحد الأدنى لطول كلمة المرور",
+        "loginMaxAttempts": "محاولات الدخول قبل القفل",
+        "loginLockMinutes": "مدة قفل الحساب (دقائق)",
+        "resetTempBlockAttempts": "محاولات إعادة التعيين قبل الحظر المؤقت",
+        "resetPermanentBlockAttempts": "محاولات إعادة التعيين قبل الحظر النهائي",
+        "maxSessions": "الحد الأقصى للجلسات المتزامنة"
+      },
+      "backup": {
+        "create": "إنشاء نسخة احتياطية الآن",
+        "name": "الاسم",
+        "size": "الحجم",
+        "createdAt": "تاريخ الإنشاء",
+        "restore": "استعادة",
+        "delete": "حذف",
+        "empty": "لا توجد نسخ احتياطية بعد.",
+        "restoreConfirmTitle": "استعادة النسخة الاحتياطية؟",
+        "restoreConfirmBody": "ستُستبدل البيانات الحالية ببيانات هذه النسخة. سيتم أولًا حفظ نسخة احتياطية من الحالة الحالية تلقائيًا.",
+        "confirm": "نعم، استعد",
+        "cancel": "إلغاء"
+      }
+    },
+    "preferences": {
+      "title": "تفضيلاتي",
+      "calendar": "التقويم",
+      "gregorian": "ميلادي",
+      "hijri": "هجري",
+      "numerals": "الأرقام",
+      "western": "غربية (123)",
+      "eastern": "عربية (١٢٣)"
+    }
   }
 }

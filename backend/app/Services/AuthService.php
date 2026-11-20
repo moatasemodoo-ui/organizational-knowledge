@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Models\Notification;
 use App\Models\PasswordResetRequest;
 use App\Models\User;
 use Illuminate\Http\Request;
@@ -24,6 +25,12 @@ use Illuminate\Support\Str;
  *   3 failed reset attempts -> 30-minute block; 6 failed attempts ->
  *   permanent block (status Disabled), unlockable only by an admin
  *   in person, who then issues a new temporary password.
+ *
+ * Phase 5: the security numbers (attempts, lock minutes, sessions,
+ * password minimum, reset thresholds) are read from SettingsService —
+ * the constants below are only the factory defaults a fresh install
+ * starts from. The 30-minute reset block length itself stays fixed
+ * product behaviour, as approved.
  */
 class AuthService
 {
@@ -36,8 +43,11 @@ class AuthService
     public const RESET_TEMP_BLOCK_MINUTES = 30;
     public const RESET_PERMANENT_BLOCK_AFTER = 6;
 
-    public function __construct(private AuditService $audit)
-    {
+    public function __construct(
+        private AuditService $audit,
+        private SettingsService $settings,
+        private NotificationService $notifications,
+    ) {
     }
 
     /**
@@ -114,10 +124,10 @@ class AuthService
         $user->increment('failed_login_attempts');
         $user->refresh();
 
-        if ($user->failed_login_attempts >= self::MAX_FAILED_LOGINS) {
+        if ($user->failed_login_attempts >= $this->settings->getInt('login_max_attempts')) {
             $user->update([
                 'status' => User::STATUS_LOCKED,
-                'locked_until' => now()->addMinutes(self::LOGIN_LOCK_MINUTES),
+                'locked_until' => now()->addMinutes($this->settings->getInt('login_lock_minutes')),
             ]);
 
             $this->audit->record($user, 'login.locked', 'user', $user->id, [
@@ -127,13 +137,14 @@ class AuthService
         }
     }
 
-    /** Maximum 5 sessions: a 6th login revokes the oldest token. */
+    /** Maximum sessions (setting, default 5): one more login revokes the oldest token. */
     private function enforceMaxSessions(User $user): void
     {
+        $maxSessions = $this->settings->getInt('max_sessions');
         $tokens = $user->tokens()->orderBy('created_at')->orderBy('id')->get();
 
-        if ($tokens->count() > self::MAX_SESSIONS) {
-            $tokens->slice(0, $tokens->count() - self::MAX_SESSIONS)
+        if ($tokens->count() > $maxSessions) {
+            $tokens->slice(0, $tokens->count() - $maxSessions)
                 ->each(fn ($token) => $token->delete());
         }
     }
@@ -262,13 +273,13 @@ class AuthService
             $user->increment('reset_failed_attempts');
             $user->refresh();
 
-            if ($user->reset_failed_attempts >= self::RESET_PERMANENT_BLOCK_AFTER) {
+            if ($user->reset_failed_attempts >= $this->settings->getInt('reset_permanent_block_attempts')) {
                 $user->update(['status' => User::STATUS_DISABLED]);
                 $this->audit->record($user, 'user.blocked', 'user', $user->id, [
                     'reason' => 'reset_failed_attempts',
                     'attempts' => $user->reset_failed_attempts,
                 ], $request);
-            } elseif ($user->reset_failed_attempts >= self::RESET_TEMP_BLOCK_AFTER) {
+            } elseif ($user->reset_failed_attempts >= $this->settings->getInt('reset_temp_block_attempts')) {
                 $user->update(['reset_blocked_until' => now()->addMinutes(self::RESET_TEMP_BLOCK_MINUTES)]);
                 $this->audit->record($user, 'password_reset.blocked', 'user', $user->id, [
                     'attempts' => $user->reset_failed_attempts,
@@ -302,6 +313,21 @@ class AuthService
         $this->audit->record($user, 'password_reset.requested', 'password_reset_request', $created?->id ?? $existing?->id, [
             'username' => $data['username'],
         ], $request);
+
+        // Module 9: a NEW pending request notifies every System
+        // Administrator (mutable type — an admin may mute it).
+        if ($created !== null) {
+            $admins = User::where('role', User::ROLE_ADMIN)
+                ->where('status', User::STATUS_ACTIVE)
+                ->get();
+            $this->notifications->notifyMany(
+                $admins,
+                Notification::TYPE_PASSWORD_RESET_REQUESTED,
+                'طلب إعادة تعيين كلمة مرور بانتظار المراجعة',
+                'وصل طلب إعادة تعيين كلمة مرور جديد ويحتاج إلى مراجعة المسؤول.',
+                ['reset_request_id' => $created->id, 'username' => $data['username']],
+            );
+        }
 
         return ['status' => 202];
     }

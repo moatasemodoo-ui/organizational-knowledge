@@ -1,19 +1,25 @@
 <?php
 
 use App\Http\Controllers\Api\AccountController;
+use App\Http\Controllers\Api\AuditLogController;
 use App\Http\Controllers\Api\AuthController;
+use App\Http\Controllers\Api\BackupController;
 use App\Http\Controllers\Api\DepartmentController;
 use App\Http\Controllers\Api\DocumentController;
 use App\Http\Controllers\Api\FileController;
 use App\Http\Controllers\Api\GraphController;
 use App\Http\Controllers\Api\HandoverController;
 use App\Http\Controllers\Api\HealthController;
+use App\Http\Controllers\Api\HomeController;
+use App\Http\Controllers\Api\MePreferencesController;
 use App\Http\Controllers\Api\MyTasksController;
 use App\Http\Controllers\Api\NoteController;
 use App\Http\Controllers\Api\NotificationController;
+use App\Http\Controllers\Api\OverviewController;
 use App\Http\Controllers\Api\ProjectController;
 use App\Http\Controllers\Api\ResetRequestController;
 use App\Http\Controllers\Api\SearchController;
+use App\Http\Controllers\Api\SettingsController;
 use App\Http\Controllers\Api\TemplateController;
 use Illuminate\Support\Facades\Route;
 
@@ -117,6 +123,34 @@ Route::middleware('auth:sanctum')->group(function () {
     // Discovery (Module 4 — Search, Module 8 — Knowledge Graph).
     Route::get('/search', SearchController::class);
     Route::get('/graph', GraphController::class);
+
+    // Home (Step 0): journeys + recent notes + attention counts.
+    Route::get('/home', HomeController::class);
+
+    // My preferences (Modules 9 + 12).
+    Route::get('/me/notification-preferences', [MePreferencesController::class, 'notificationPreferences']);
+    Route::put('/me/notification-preferences', [MePreferencesController::class, 'updateNotificationPreferences']);
+    Route::get('/me/preferences', [MePreferencesController::class, 'preferences']);
+    Route::put('/me/preferences', [MePreferencesController::class, 'updatePreferences']);
+
+    // Audit log (Module 7): Admin / KM, CSV export.
+    Route::get('/audit-logs', [AuditLogController::class, 'index']);
+    Route::get('/audit-logs/export', [AuditLogController::class, 'export']);
+
+    // Overview (Module 10): Admin / KM, PDF + Excel export.
+    Route::get('/overview', [OverviewController::class, 'index']);
+    Route::get('/overview/export', [OverviewController::class, 'export']);
+
+    // Settings + backups (Module 11): Admin only.
+    Route::get('/settings', [SettingsController::class, 'index']);
+    Route::put('/settings', [SettingsController::class, 'update']);
+    Route::post('/settings/logo', [SettingsController::class, 'logo']);
+    Route::get('/settings/backups', [BackupController::class, 'index']);
+    Route::post('/settings/backups', [BackupController::class, 'store']);
+    Route::post('/settings/backups/{name}/restore', [BackupController::class, 'restore'])
+        ->where('name', '[A-Za-z0-9._-]+');
+    Route::delete('/settings/backups/{name}', [BackupController::class, 'destroy'])
+        ->where('name', '[A-Za-z0-9._-]+');
 
     // Files (Module 3).
     Route::get('/files', [FileController::class, 'index']);

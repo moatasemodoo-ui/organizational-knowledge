@@ -20,8 +20,10 @@ use Illuminate\Support\Str;
  */
 class FileService
 {
-    public function __construct(private ClamAvService $scanner)
-    {
+    public function __construct(
+        private ClamAvService $scanner,
+        private SettingsService $settings,
+    ) {
     }
 
     public function extensionOf(string $filename): string
@@ -253,11 +255,11 @@ class FileService
         return $files->count();
     }
 
-    /** Purge trashed files older than the retention window. Returns count. */
+    /** Purge trashed files older than the retention window (trash_days setting, default 30). Returns count. */
     public function purgeExpired(): int
     {
         $expired = StoredFile::where('state', StoredFile::STATE_TRASHED)
-            ->where('trashed_at', '<', now()->subDays((int) config('files.trash_days', 30)))
+            ->where('trashed_at', '<', now()->subDays($this->settings->getInt('trash_days')))
             ->get();
 
         foreach ($expired as $file) {

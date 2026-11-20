@@ -1,4 +1,5 @@
 import { useMyTasks } from "@/hooks/use-workflow";
+import { useFormat } from "@/lib/format";
 import { useTranslations } from "@/i18n";
 import { Link } from "react-router";
 import { LevelBadge } from "./notes";
@@ -10,6 +11,7 @@ import { LevelBadge } from "./notes";
  */
 export default function MyTasksPage() {
   const t = useTranslations("workflow");
+  const { formatDate } = useFormat();
   const tasks = useMyTasks();
   const data = tasks.data;
 
@@ -74,7 +76,7 @@ export default function MyTasksPage() {
                     </p>
                     <p className="mt-1 text-xs text-gray-500 dark:text-gray-400">
                       {t("myTasks.rejectedBy")}: {item.decided_by_name}
-                      {item.decided_at && <> · {new Date(item.decided_at).toLocaleDateString()}</>}
+                      {item.decided_at && <> · {formatDate(item.decided_at)}</>}
                     </p>
                   </li>
                 ))}
@@ -99,7 +101,7 @@ export default function MyTasksPage() {
                     </span>
                     <span className="min-w-0 flex-1 font-medium text-gray-800 dark:text-white">{item.item_title}</span>
                     <span className="text-xs text-gray-500 dark:text-gray-400">
-                      {t("myTasks.fromUser")}: {item.from_user_name} · {new Date(item.created_at).toLocaleDateString()}
+                      {t("myTasks.fromUser")}: {item.from_user_name} · {formatDate(item.created_at)}
                     </span>
                   </li>
                 ))}

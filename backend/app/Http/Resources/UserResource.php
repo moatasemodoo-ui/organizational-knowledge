@@ -26,6 +26,10 @@ class UserResource extends JsonResource
             'clearance' => $this->clearance,
             'status' => $this->status,
             'must_change_password' => (bool) $this->must_change_password,
+            // Module 12 display preferences — the client seeds its
+            // preferences store from GET /auth/me (this resource).
+            'preferences' => ($this->preferences ?? \App\Models\UserPreference::defaultsFor($this->resource))
+                ->toDisplayArray(),
         ];
     }
 }

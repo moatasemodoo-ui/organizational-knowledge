@@ -11,6 +11,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown";
 import { useAuth } from "@/contexts/auth-context";
+import { usePreferences } from "@/contexts/preferences-context";
 import { useChangeLocale, useLocale, useTranslations } from "@/i18n";
 import { getLanguage, languages } from "@/i18n/languages";
 import type { Locale } from "@/i18n/routing";
@@ -34,6 +35,8 @@ export default function UserDropdown() {
   const { pathname } = useLocation();
   const [isOpen, setIsOpen] = useState(false);
   const { user, logout } = useAuth();
+  const tp = useTranslations("platform");
+  const { preferences, setPreferences } = usePreferences();
 
   const handleSignOut = async () => {
     setIsOpen(false);
@@ -154,6 +157,45 @@ export default function UserDropdown() {
             </DropdownMenuSubContent>
           </DropdownMenuPortal>
         </DropdownMenuSub>
+
+        <DropdownMenuSeparator />
+
+        {/* Module 12 — my display preferences (calendar + numerals). */}
+        <div className="px-3 py-2">
+          <span className="mb-2 block text-xs font-medium text-gray-500 dark:text-gray-400">
+            {tp("preferences.title")}
+          </span>
+          <label className="mb-2 block">
+            <span className="mb-1 block text-xs text-gray-500 dark:text-gray-400">
+              {tp("preferences.calendar")}
+            </span>
+            <select
+              className="w-full rounded-lg border border-gray-300 bg-white px-2 py-1.5 text-sm text-gray-800 dark:border-gray-700 dark:bg-gray-800 dark:text-white"
+              value={preferences.date_calendar}
+              onChange={(e) =>
+                void setPreferences({ date_calendar: e.target.value as "gregorian" | "hijri" })
+              }
+            >
+              <option value="gregorian">{tp("preferences.gregorian")}</option>
+              <option value="hijri">{tp("preferences.hijri")}</option>
+            </select>
+          </label>
+          <label className="block">
+            <span className="mb-1 block text-xs text-gray-500 dark:text-gray-400">
+              {tp("preferences.numerals")}
+            </span>
+            <select
+              className="w-full rounded-lg border border-gray-300 bg-white px-2 py-1.5 text-sm text-gray-800 dark:border-gray-700 dark:bg-gray-800 dark:text-white"
+              value={preferences.numerals}
+              onChange={(e) =>
+                void setPreferences({ numerals: e.target.value as "western" | "eastern" })
+              }
+            >
+              <option value="western">{tp("preferences.western")}</option>
+              <option value="eastern">{tp("preferences.eastern")}</option>
+            </select>
+          </label>
+        </div>
 
         <DropdownMenuSeparator />
 

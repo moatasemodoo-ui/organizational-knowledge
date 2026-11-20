@@ -38,13 +38,14 @@ Requires Node.js 20+ and npm.
 
 ## Pages
 
-Phases 1–4 pages are real; Overview / Settings are still placeholders in `src/pages/app/` (plain Arabic text explaining what will live there):
+All pages are real (Phases 1–5 complete):
 
 | Route | Arabic label | What lives here |
 | --- | --- | --- |
 | `/login` | تسجيل الدخول | Username + password, lockout message with remaining time, forgot-password request form (username + full name + phone → generic answer) |
 | `/change-password` | تغيير كلمة المرور | Forced change screen (temporary password, min 8 characters) |
-| `/` | الرئيسية (Home) | Placeholder |
+| `/` | الرئيسية (Home) | Real: greeting, the six journey entry cards (visibility from `GET /home`), pending-count cards (review queue / unread notifications / my rejected), my recent notes |
+| `/notifications` | الإشعارات (Notifications) | Real: my notifications with mark read / mark all read and click-through to the related item, plus my mute-preference toggles (review + handover are mandatory — toggles disabled). The header bell polls the same API every 30 s with an unread badge |
 | `/my-tasks` | مهامي (My Tasks) | Real: three sections from `GET /my-tasks` — documents waiting for my review (with waiting-age badges), my rejected documents with the reviewer's reason, items I received via handover |
 | `/notes` | الملاحظات (Notes) | Real: list with filters (search, department, project, mine), trash view, create from template (picker → field form); my notes with a saved version carry the one-button "تحويل إلى وثيقة رسمية" (explainer confirm → creates the document already in review and opens it) |
 | `/notes/new` | ملاحظة جديدة | Create form (title, department, project, confidentiality, tags) with in-screen title-conflict suggestion |
@@ -57,8 +58,9 @@ Phases 1–4 pages are real; Overview / Settings are still placeholders in `src/
 | `/documents/:id` | المستند (Document) | Status banner (plain language from the server), version lineage, TipTap content (editable only while my draft), lifecycle actions per state + role (submit / claim / approve / reject with reason / return to queue / new version / archive) |
 | `/review` | المراجعة (Review) | Real: the shared department review queue for eligible reviewers — claim button, waiting days, claimed-by-me section via the document page |
 | `/handover` | التسليم (Handover) | Admin / Knowledge Manager only: departing-employee picker, suggested successors (who can receive the most), one successor for all + per-item override, live green/red preview (blocked items show the reason), execute with a transferred/blocked summary and the guided next steps |
-| `/overview` | نظرة عامة (Overview) | Placeholder |
-| `/settings` | الإعدادات (Settings) | Placeholder |
+| `/overview` | نظرة عامة (Overview) | Admin / Knowledge Manager: the six manager cards from `GET /overview` with in-place lists (titles the manager may not view render as "غير متاح") and PDF / Excel export buttons |
+| `/settings` | الإعدادات (Settings) | Admin only: the five sections — Organization (name, default language, logo upload), Departments (summary + links to the Departments/Templates pages), Content (max file size, trash days), Security (password minimum, login lockout, reset rule, max sessions), Backup (list, create, restore behind a confirm dialog, delete) |
+| `/admin/audit` | سجل التدقيق (Audit) | Admin / Knowledge Manager: filter bar (action, item type, actor, date range), the change-event table, CSV export with the same filters |
 | `/admin/users` | المستخدمون | Admin only: account list, create-account form (temporary password shown ONCE with copy button), issue temporary password, block / unblock |
 | `/admin/departments` | الأقسام | Admin / Knowledge Manager: department tree, create, archive (blockers shown in-screen) |
 | `/admin/reset-requests` | طلبات استعادة كلمة المرور | Admin only: pending reset requests, approve (issues a temporary password, shown once) / reject |
@@ -91,6 +93,7 @@ variable (`.env` / `.env.example`), never hard-coded.
 
 ## Notes
 
+- **Display preferences (Module 12):** `src/lib/format.ts` + `PreferencesProvider` — dates render Gregorian or Hijri (Intl islamic calendar) and numbers Western or Eastern Arabic digits (٠-٩) per the signed-in user's preferences (`GET /auth/me` carries them; the two selects live in the header user menu and save via `PUT /me/preferences`). Applied across home, notes, my-tasks, search, overview, audit, notifications and the header bell.
 - The template's MIT license is kept as `LICENSE-TAILADMIN.md`.
 - `node_modules/` and `dist/` are local build artifacts and are not part
   of the repository.

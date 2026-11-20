@@ -10,6 +10,7 @@ import {
   useTrashNote,
 } from "@/hooks/use-content";
 import { usePromoteNote } from "@/hooks/use-workflow";
+import { useFormat } from "@/lib/format";
 import { useTranslations } from "@/i18n";
 import {
   contentError,
@@ -51,6 +52,7 @@ export default function NotesPage() {
   const t = useTranslations("content");
   const tw = useTranslations("workflow");
   const { user } = useAuth();
+  const { formatDate } = useFormat();
   const navigate = useNavigate();
 
   const promoteNote = usePromoteNote();
@@ -318,7 +320,7 @@ export default function NotesPage() {
               <div className="mt-1 flex flex-wrap items-center gap-2 text-xs text-gray-500 dark:text-gray-400">
                 <span>{note.department_name}</span>
                 <span>· {note.owner_name}</span>
-                <span>· {new Date(note.updated_at).toLocaleDateString()}</span>
+                <span>· {formatDate(note.updated_at)}</span>
                 {note.tags.map((tag) => (
                   <span key={tag} className="rounded-full bg-gray-100 px-2 py-0.5 dark:bg-gray-800">{tag}</span>
                 ))}

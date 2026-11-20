@@ -6,6 +6,7 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 use Laravel\Sanctum\HasApiTokens;
 
 /**
@@ -114,6 +115,18 @@ class User extends Authenticatable
     public function capabilities(): HasMany
     {
         return $this->hasMany(UserCapability::class);
+    }
+
+    /** Display preferences (Module 12); may be absent → defaults apply. */
+    public function preferences(): HasOne
+    {
+        return $this->hasOne(UserPreference::class);
+    }
+
+    /** Notification mute flags (Module 9). */
+    public function notificationPreferences(): HasMany
+    {
+        return $this->hasMany(UserNotificationPreference::class);
     }
 
     /** Capability names granted to this user, e.g. ['manage_projects']. */

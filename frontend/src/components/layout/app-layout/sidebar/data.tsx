@@ -1,7 +1,9 @@
 import {
   ArrowLeftRightIcon,
+  BellIcon,
   BoltIcon,
   CheckCircleIcon,
+  DocIcon,
   FolderIcon,
   KeyIcon,
   LayerIcon,
@@ -66,6 +68,18 @@ export const navItems: NavItem[] = [
     icon: <PieChartIcon className="size-6" />,
     key: "overview",
     path: "/overview",
+    roles: ["system_administrator", "knowledge_manager"],
+  },
+  {
+    icon: <BellIcon className="size-6" />,
+    key: "notifications",
+    path: "/notifications",
+  },
+  {
+    icon: <DocIcon className="size-6" />,
+    key: "audit",
+    path: "/admin/audit",
+    roles: ["system_administrator", "knowledge_manager"],
   },
   {
     icon: <BoltIcon className="size-6" />,

@@ -6,11 +6,13 @@ import {
   HomePage,
   MyTasksPage,
   NotesPage,
+  NotificationsPage,
   OverviewPage,
   ReviewPage,
   SearchPage,
   SettingsPage,
 } from "@/pages/app";
+import AuditPage from "@/pages/app/admin/audit";
 import DepartmentsPage from "@/pages/app/admin/departments";
 import TemplatesPage from "@/pages/app/admin/templates";
 import DocumentDetailPage from "@/pages/app/document-detail";
@@ -102,8 +104,31 @@ export default function App() {
             </RequireRole>
           }
         />
-        <Route path="/overview" element={<OverviewPage />} />
-        <Route path="/settings" element={<SettingsPage />} />
+        <Route path="/notifications" element={<NotificationsPage />} />
+        <Route
+          path="/overview"
+          element={
+            <RequireRole roles={["system_administrator", "knowledge_manager"]}>
+              <OverviewPage />
+            </RequireRole>
+          }
+        />
+        <Route
+          path="/settings"
+          element={
+            <RequireRole roles={["system_administrator"]}>
+              <SettingsPage />
+            </RequireRole>
+          }
+        />
+        <Route
+          path="/admin/audit"
+          element={
+            <RequireRole roles={["system_administrator", "knowledge_manager"]}>
+              <AuditPage />
+            </RequireRole>
+          }
+        />
         <Route path="/blank" element={<BlankPage />} />
         <Route
           path="/admin/users"

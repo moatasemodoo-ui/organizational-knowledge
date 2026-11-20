@@ -9,7 +9,7 @@
 | **University** | Sana'a University — Faculty of Computer & Information Technology, Computer Science |
 | **Project** | Graduation Project (Team of 5) |
 | **Repository** | Private — [ahmedsaeedalasali-a11y/organizational-knowledge-platform](https://github.com/ahmedsaeedalasali-a11y/organizational-knowledge-platform) (development repository; the original main repository `AhmedAlasali/organizational-knowledge-platform` is kept as reference) |
-| **Status** | Term 1 complete (analysis, requirements, design — see [`docs/documentation/`](docs/documentation/)). Term 2 in progress: implementation. Phase 0 (scaffold), Phase 1 (Access — username-only auth, roles, departments, offline reset) and Phase 2 (Content — notes, templates, files) are done; implementation continues phase by phase, see [`ROADMAP.md`](ROADMAP.md). |
+| **Status** | Term 1 complete (analysis, requirements, design — see [`docs/documentation/`](docs/documentation/)). **Term 2 implementation COMPLETE (2026-11-20): all five phases are built, tested and pushed** — Phase 0 scaffold, Phase 1 Access, Phase 2 Content, Phase 3 Workflow, Phase 4 Discovery, Phase 5 Platform. The system is feature-complete per the Simplified Requirements; see [`ROADMAP.md`](ROADMAP.md) and [`PROGRESS.md`](PROGRESS.md). |
 | **Stack** | React 19 + TypeScript (TailAdmin v2.5.1 UI shell) · Laravel 12 REST API · PostgreSQL · MinIO · Meilisearch + Apache Tika · ClamAV · Docker Compose |
 | **Requirements** | Simplified Requirements (English full-format edition) — the authority for implementation. See [`docs/requirements/`](docs/requirements/). The original v1.0 requirements are superseded and must not be implemented. |
 | **Languages** | العربية (RTL, default) · English (LTR) |
@@ -97,9 +97,9 @@ Supervisors follow the work in this repository and in [`PROGRESS.md`](PROGRESS.m
 | [`docs/06-auth-and-authorization.md`](docs/06-auth-and-authorization.md) | Roles, departments, confidentiality |
 | [`docs/08-team-workflow.md`](docs/08-team-workflow.md) | Clone, fork, branch, commit, push, Pull Request — step by step |
 | [`docs/09-two-team-organization.md`](docs/09-two-team-organization.md) | Two-team organization: backend & frontend teams, API contract, board, labels |
-| [`docs/api/README.md`](docs/api/README.md) | API contract rules + [`openapi.yaml`](docs/api/openapi.yaml) (Modules 1–3 implemented in Phases 1–2) |
+| [`docs/api/README.md`](docs/api/README.md) | API contract rules + [`openapi.yaml`](docs/api/openapi.yaml) (v0.7.0 — all 12 modules implemented) |
 | [`docs/api/postman/Local.postman_environment.json`](docs/api/postman/Local.postman_environment.json) | Postman Local environment (username-based test values) |
-| [`docs/api/postman/Organizational-Knowledge-Platform.postman_collection.json`](docs/api/postman/Organizational-Knowledge-Platform.postman_collection.json) | Postman collection — Health, Auth, Notes and Files folders are real with tests (47 requests); later folders are placeholders until their phase |
+| [`docs/api/postman/Organizational-Knowledge-Platform.postman_collection.json`](docs/api/postman/Organizational-Knowledge-Platform.postman_collection.json) | Postman collection — all folders are real with tests (99 requests, 166 assertions, 0 failures on the final full Newman run). Run Newman from this folder so the fixture paths resolve |
 | [`backend/README.md`](backend/README.md) | Backend team guide (Laravel API + database) |
 | [`frontend/README.md`](frontend/README.md) | Frontend team guide (React + TypeScript, TailAdmin v2.5.1) |
 | [`docs/glossary.md`](docs/glossary.md) | Terms exactly as defined in the Simplified Requirements |

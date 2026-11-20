@@ -13,3 +13,6 @@ Schedule::command('files:purge-expired')->daily();
 
 // Module 6: documents waiting in review 7+ days escalate to managers.
 Schedule::command('reviews:escalate')->daily();
+
+// Module 7: audit rows older than 5 years move to yearly archives.
+Schedule::command('audit:archive-yearly')->yearly();

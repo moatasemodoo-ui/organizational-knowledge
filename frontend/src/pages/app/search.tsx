@@ -1,5 +1,6 @@
 import { flattenDepartments, useDepartments, useProjects } from "@/hooks/use-content";
 import { useSearch } from "@/hooks/use-discovery";
+import { useFormat } from "@/lib/format";
 import { useTranslations } from "@/i18n";
 import { itemPath, type SearchItemType } from "@/services/discovery";
 import { useMemo, useState } from "react";
@@ -65,6 +66,7 @@ export default function SearchPage() {
 
 function SearchWorkspace({ urlQuery }: { urlQuery: string }) {
   const t = useTranslations("search");
+  const { formatDate } = useFormat();
   const tg = useTranslations("graph");
   const [, setSearchParams] = useSearchParams();
 
@@ -269,7 +271,7 @@ function SearchWorkspace({ urlQuery }: { urlQuery: string }) {
                   <LevelBadge level={item.confidentiality_level} />
                   <span className="text-xs text-gray-400">
                     {departmentNames.get(item.department_id) ?? ""}
-                    {item.updated_at ? ` · ${new Date(item.updated_at).toLocaleDateString()}` : ""}
+                    {item.updated_at ? ` · ${formatDate(item.updated_at)}` : ""}
                   </span>
                   <Link
                     to={`/graph?type=${item.type}&id=${item.id}`}
