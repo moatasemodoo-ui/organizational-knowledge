@@ -1,11 +1,12 @@
 # OpenAPI contract — Organizational Knowledge Platform
-# Phase 1 (Module 1 — Authentication & Authorization) is IMPLEMENTED.
+# Phase 1 (Module 1 — Authentication & Authorization) and Phase 2
+# (Module 2 — Notes, Module 3 — Files) are IMPLEMENTED.
 # Follows the Simplified Requirements: username-only authentication, NO email anywhere.
 # Later modules are added here slice by slice, in ROADMAP order.
 openapi: 3.1.0
 info:
   title: Organizational Knowledge Platform API
-  version: 0.3.0
+  version: 0.4.0
   description: >
     Single-organization REST API. All endpoints require authentication
     unless marked otherwise. Authorization (base role / capability +
@@ -22,6 +23,10 @@ tags:
     description: Module 1 — Authentication & Authorization
   - name: Departments
     description: Module 1 — Department tree
+  - name: Notes
+    description: Module 2 — Notes, drafts, versions, templates, projects
+  - name: Files
+    description: Module 3 — Files, folders, scan, states
 paths:
   /auth/login:
     post:
@@ -420,6 +425,251 @@ paths:
                   blockers:
                     type: array
                     items: { type: string }
+  /templates:
+    get:
+      summary: List templates (active only, unless ?all=1 for managers)
+      security: [{ bearerAuth: [] }]
+      responses:
+        "200": { description: OK }
+    post:
+      summary: Create a template definition (System Administrator / Knowledge Manager)
+      security: [{ bearerAuth: [] }]
+      responses:
+        "201": { description: Created }
+        "403": { description: Not allowed }
+        "422": { description: Invalid definition (unknown placeholder or field type) }
+  /templates/{template}:
+    get:
+      summary: Show one template
+      security: [{ bearerAuth: [] }]
+      parameters: [{ name: template, in: path, required: true, schema: { type: integer } }]
+      responses:
+        "200": { description: OK }
+        "404": { description: Not available }
+    put:
+      summary: Edit a template (creates a new template version; notes already created are unaffected)
+      security: [{ bearerAuth: [] }]
+      parameters: [{ name: template, in: path, required: true, schema: { type: integer } }]
+      responses:
+        "200": { description: Updated }
+        "403": { description: Not allowed }
+  /templates/{template}/retire:
+    post:
+      summary: Retire a template (no longer offered for new notes)
+      security: [{ bearerAuth: [] }]
+      parameters: [{ name: template, in: path, required: true, schema: { type: integer } }]
+      responses:
+        "200": { description: Retired }
+        "403": { description: Not allowed }
+  /templates/{template}/versions:
+    get:
+      summary: Template definition history
+      security: [{ bearerAuth: [] }]
+      parameters: [{ name: template, in: path, required: true, schema: { type: integer } }]
+      responses:
+        "200": { description: OK }
+  /template-suggestions:
+    get:
+      summary: List template suggestions (System Administrator / Knowledge Manager)
+      security: [{ bearerAuth: [] }]
+      responses:
+        "200": { description: OK }
+        "403": { description: Not allowed }
+    post:
+      summary: Suggest a template (any signed-in user)
+      security: [{ bearerAuth: [] }]
+      responses:
+        "201": { description: Suggestion recorded }
+  /projects:
+    get:
+      summary: List projects in departments the user can access
+      security: [{ bearerAuth: [] }]
+      responses:
+        "200": { description: OK }
+    post:
+      summary: Create a project (needs the manage_projects capability)
+      security: [{ bearerAuth: [] }]
+      responses:
+        "201": { description: Created }
+        "403": { description: Not allowed }
+  /projects/{project}/archive:
+    post:
+      summary: Archive a project
+      security: [{ bearerAuth: [] }]
+      parameters: [{ name: project, in: path, required: true, schema: { type: integer } }]
+      responses:
+        "200": { description: Archived }
+        "403": { description: Not allowed }
+  /notes:
+    get:
+      summary: List notes the user may read (filters search, department_id, project_id, mine, trashed)
+      security: [{ bearerAuth: [] }]
+      responses:
+        "200": { description: OK }
+    post:
+      summary: Create a blank note (409 title_taken returns a suggested_title)
+      security: [{ bearerAuth: [] }]
+      responses:
+        "201": { description: Created }
+        "409": { description: Title already used in this department (incl. previous names) }
+  /notes/from-template:
+    post:
+      summary: Create a note from a template, filling its fields and the automatic placeholders
+      security: [{ bearerAuth: [] }]
+      responses:
+        "201": { description: Created }
+        "409": { description: Title already used in this department }
+        "422": { description: A required template field is missing }
+  /notes/{note}:
+    get:
+      summary: Show one note (content + the caller's own draft, when one exists)
+      security: [{ bearerAuth: [] }]
+      parameters: [{ name: note, in: path, required: true, schema: { type: integer } }]
+      responses:
+        "200": { description: OK }
+        "404": { description: Not available (generic — never leaks existence) }
+    put:
+      summary: Update note settings (title, department, project, confidentiality, tags)
+      security: [{ bearerAuth: [] }]
+      parameters: [{ name: note, in: path, required: true, schema: { type: integer } }]
+      responses:
+        "200": { description: Updated }
+        "409": { description: Title already used in this department }
+    delete:
+      summary: Move a note to the trash (kept 30 days)
+      security: [{ bearerAuth: [] }]
+      parameters: [{ name: note, in: path, required: true, schema: { type: integer } }]
+      responses:
+        "200": { description: Trashed }
+  /notes/{note}/restore:
+    post:
+      summary: Restore a trashed note
+      security: [{ bearerAuth: [] }]
+      parameters: [{ name: note, in: path, required: true, schema: { type: integer } }]
+      responses:
+        "200": { description: Restored }
+  /notes/{note}/draft:
+    get:
+      summary: The caller's own draft for this note (autosave state)
+      security: [{ bearerAuth: [] }]
+      parameters: [{ name: note, in: path, required: true, schema: { type: integer } }]
+      responses:
+        "200": { description: OK (data may be null) }
+    put:
+      summary: Save the caller's draft (one row per note+user, upserted; never creates a version)
+      security: [{ bearerAuth: [] }]
+      parameters: [{ name: note, in: path, required: true, schema: { type: integer } }]
+      responses:
+        "200": { description: Draft saved }
+  /notes/{note}/versions:
+    get:
+      summary: Saved-version history of a note
+      security: [{ bearerAuth: [] }]
+      parameters: [{ name: note, in: path, required: true, schema: { type: integer } }]
+      responses:
+        "200": { description: OK }
+    post:
+      summary: Save the current draft as a new saved version (the only way versions are created, besides restore)
+      security: [{ bearerAuth: [] }]
+      parameters: [{ name: note, in: path, required: true, schema: { type: integer } }]
+      responses:
+        "201": { description: Version saved }
+  /notes/{note}/versions/compare:
+    get:
+      summary: Compare two saved versions (returns both versions' content; ?from=&to= are version ids)
+      security: [{ bearerAuth: [] }]
+      parameters: [{ name: note, in: path, required: true, schema: { type: integer } }]
+      responses:
+        "200": { description: OK }
+  /notes/{note}/versions/{version}/restore:
+    post:
+      summary: Restore a saved version (non-destructive — creates a NEW version)
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - { name: note, in: path, required: true, schema: { type: integer } }
+        - { name: version, in: path, required: true, schema: { type: integer } }
+      responses:
+        "201": { description: Restored as a new version }
+  /notes/{note}/export:
+    get:
+      summary: Export one note (?format=md|pdf); links to notes the reader may not open render as generic unavailable text
+      security: [{ bearerAuth: [] }]
+      parameters: [{ name: note, in: path, required: true, schema: { type: integer } }]
+      responses:
+        "200": { description: File download }
+  /files:
+    get:
+      summary: List files the user may read (filters folder_path, department_id, project_id, category, state, search; trash shows only own files)
+      security: [{ bearerAuth: [] }]
+      responses:
+        "200": { description: OK }
+    post:
+      summary: Upload a file (multipart; scanned before it becomes available; ?conflict=replace|keep_both for same-name files)
+      security: [{ bearerAuth: [] }]
+      responses:
+        "201": { description: Uploaded }
+        "409": { description: name_conflict — a file with this name exists in the folder }
+        "422": { description: Blocked type, too large, or failed the safety scan }
+  /files/archive-folder:
+    post:
+      summary: Archive or un-archive a WHOLE folder in one action (System Administrator / Knowledge Manager; body archive=true|false)
+      security: [{ bearerAuth: [] }]
+      responses:
+        "200": { description: Done (files_affected) }
+        "403": { description: Not allowed }
+  /files/{file}:
+    get:
+      summary: Show one file's details
+      security: [{ bearerAuth: [] }]
+      parameters: [{ name: file, in: path, required: true, schema: { type: integer } }]
+      responses:
+        "200": { description: OK }
+        "404": { description: Not available (generic) }
+  /files/{file}/download:
+    get:
+      summary: Download a file (downloads of confidential files are audited)
+      security: [{ bearerAuth: [] }]
+      parameters: [{ name: file, in: path, required: true, schema: { type: integer } }]
+      responses:
+        "200": { description: File download }
+        "404": { description: Not available (generic) }
+  /files/{file}/preview:
+    get:
+      summary: Preview a file in the browser (previewable types only)
+      security: [{ bearerAuth: [] }]
+      parameters: [{ name: file, in: path, required: true, schema: { type: integer } }]
+      responses:
+        "200": { description: File content }
+        "422": { description: This type cannot be previewed — download it instead }
+  /files/{file}/versions:
+    get:
+      summary: Previous versions of a file (created by replace uploads)
+      security: [{ bearerAuth: [] }]
+      parameters: [{ name: file, in: path, required: true, schema: { type: integer } }]
+      responses:
+        "200": { description: OK }
+  /files/{file}/trash:
+    post:
+      summary: Move a file to the trash (kept 30 days, then purged automatically)
+      security: [{ bearerAuth: [] }]
+      parameters: [{ name: file, in: path, required: true, schema: { type: integer } }]
+      responses:
+        "200": { description: Trashed }
+  /files/{file}/restore:
+    post:
+      summary: Restore a trashed file
+      security: [{ bearerAuth: [] }]
+      parameters: [{ name: file, in: path, required: true, schema: { type: integer } }]
+      responses:
+        "200": { description: Restored }
+  /files/{file}/purge:
+    post:
+      summary: Delete a trashed file for good (owner, System Administrator or Knowledge Manager)
+      security: [{ bearerAuth: [] }]
+      parameters: [{ name: file, in: path, required: true, schema: { type: integer } }]
+      responses:
+        "200": { description: Purged }
+
 components:
   securitySchemes:
     bearerAuth:

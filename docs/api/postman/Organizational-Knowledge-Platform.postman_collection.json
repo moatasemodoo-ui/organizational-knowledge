@@ -950,32 +950,684 @@
       "name": "Auth"
     },
     {
-      "description": "Placeholder until its phase.",
+      "name": "Notes",
+      "description": "Module 2 — Notes: templates, drafts (autosave), versions, title conflicts, export. Run after the Auth folder, against a freshly seeded database. Uses the seeded knowledge-manager account 1001 (the Auth folder changes user 1002's password during its reset-flow test, so 1002 cannot be reused here).",
       "item": [
         {
-          "name": "GET Notes (Phase 2 — to be implemented)",
+          "name": "POST Login - knowledge manager (1001)",
+          "request": {
+            "method": "POST",
+            "url": "{{base_url}}/api/auth/login",
+            "response": [],
+            "body": {
+              "mode": "raw",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              },
+              "raw": "{\n  \"username\": \"1001\",\n  \"password\": \"ChangeMe1\"\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status is 200', function () { pm.response.to.have.status(200); });",
+                  "pm.test('Knowledge manager token saved', function () {",
+                  "    var json = pm.response.json();",
+                  "    pm.expect(json.user.role).to.eql('knowledge_manager');",
+                  "    pm.environment.set('contributor_token', json.token);",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ]
+        },
+        {
+          "name": "GET Templates - 8 built-in",
           "request": {
             "method": "GET",
+            "url": "{{base_url}}/api/templates",
+            "response": [],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "type": "string",
+                  "value": "{{contributor_token}}"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status is 200', function () { pm.response.to.have.status(200); });",
+                  "pm.test('Eight built-in templates', function () {",
+                  "    var json = pm.response.json();",
+                  "    pm.expect(json.data.length).to.eql(8);",
+                  "    var meeting = json.data.find(function (t) { return t.key === 'meeting-minutes'; });",
+                  "    pm.expect(meeting, 'meeting-minutes template').to.exist;",
+                  "    pm.environment.set('template_id', meeting.id);",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ]
+        },
+        {
+          "name": "POST Create note from template",
+          "request": {
+            "method": "POST",
+            "url": "{{base_url}}/api/notes/from-template",
+            "response": [],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "type": "string",
+                  "value": "{{contributor_token}}"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              },
+              "raw": "{\n  \"template_id\": \"{{template_id}}\",\n  \"title\": \"محضر اجتماع الاثنين\",\n  \"department_id\": 2,\n  \"fields\": {\n    \"attendees\": \"أحمد وسارة\",\n    \"decisions\": \"اعتماد الخطة\"\n  }\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status is 201', function () { pm.response.to.have.status(201); });",
+                  "pm.test('Placeholders were filled', function () {",
+                  "    var json = pm.response.json();",
+                  "    pm.expect(json.data.plain_text).to.include('أحمد وسارة');",
+                  "    pm.expect(json.data.plain_text).to.include('اعتماد الخطة');",
+                  "    pm.expect(json.data.plain_text).to.not.include('{field:');",
+                  "    pm.environment.set('note_id', json.data.id);",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ]
+        },
+        {
+          "name": "PUT Save draft (autosave)",
+          "request": {
+            "method": "PUT",
+            "url": "{{base_url}}/api/notes/{{note_id}}/draft",
+            "response": [],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "type": "string",
+                  "value": "{{contributor_token}}"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              },
+              "raw": "{\n  \"content\": {\n    \"type\": \"doc\",\n    \"content\": [\n      {\n        \"type\": \"paragraph\",\n        \"content\": [\n          {\n            \"type\": \"text\",\n            \"text\": \"نص المسودة\"\n          }\n        ]\n      }\n    ]\n  }\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status is 200', function () { pm.response.to.have.status(200); });"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ]
+        },
+        {
+          "name": "GET Versions - draft created none",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/api/notes/{{note_id}}/versions",
+            "response": [],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "type": "string",
+                  "value": "{{contributor_token}}"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Still exactly one version (autosave never versions)', function () {",
+                  "    var json = pm.response.json();",
+                  "    pm.expect(json.data.length).to.eql(1);",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ]
+        },
+        {
+          "name": "POST Save version",
+          "request": {
+            "method": "POST",
+            "url": "{{base_url}}/api/notes/{{note_id}}/versions",
+            "response": [],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "type": "string",
+                  "value": "{{contributor_token}}"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              },
+              "raw": "{\n  \"change_note\": \"حفظ من بوستمان\"\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status is 201 and version number is 2', function () {",
+                  "    pm.response.to.have.status(201);",
+                  "    var json = pm.response.json();",
+                  "    pm.expect(json.data.version_number).to.eql(2);",
+                  "    pm.expect(json.data.plain_text).to.include('نص المسودة');",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ]
+        },
+        {
+          "name": "POST Create note - duplicate title conflicts with suggestion",
+          "request": {
+            "method": "POST",
             "url": "{{base_url}}/api/notes",
-            "response": []
-          }
+            "response": [],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "type": "string",
+                  "value": "{{contributor_token}}"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              },
+              "raw": "{\n  \"title\": \"محضر اجتماع الاثنين\",\n  \"department_id\": 2,\n  \"content\": {\n    \"type\": \"doc\",\n    \"content\": [\n      {\n        \"type\": \"paragraph\",\n        \"content\": []\n      }\n    ]\n  }\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status is 409 with a suggested title', function () {",
+                  "    pm.response.to.have.status(409);",
+                  "    var json = pm.response.json();",
+                  "    pm.expect(json.code).to.eql('title_taken');",
+                  "    pm.expect(json.suggested_title).to.include('(2)');",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ]
+        },
+        {
+          "name": "GET Export note (Markdown)",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/api/notes/{{note_id}}/export?format=md",
+            "response": [],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "type": "string",
+                  "value": "{{contributor_token}}"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status is 200', function () { pm.response.to.have.status(200); });",
+                  "pm.test('Export contains the note title and content', function () {",
+                  "    pm.expect(pm.response.text()).to.include('محضر اجتماع الاثنين');",
+                  "    pm.expect(pm.response.text()).to.include('نص المسودة');",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ]
+        },
+        {
+          "name": "DELETE Trash note",
+          "request": {
+            "method": "DELETE",
+            "url": "{{base_url}}/api/notes/{{note_id}}",
+            "response": [],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "type": "string",
+                  "value": "{{contributor_token}}"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status is 200', function () { pm.response.to.have.status(200); });"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ]
+        },
+        {
+          "name": "POST Restore note",
+          "request": {
+            "method": "POST",
+            "url": "{{base_url}}/api/notes/{{note_id}}/restore",
+            "response": [],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "type": "string",
+                  "value": "{{contributor_token}}"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status is 200', function () { pm.response.to.have.status(200); });"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ]
         }
-      ],
-      "name": "Notes"
+      ]
     },
     {
-      "description": "Placeholder until its phase.",
+      "name": "Files",
+      "description": "Module 3 — Files: upload (the fixture file is fixtures/hello.txt, resolved relative to this folder — run Newman from docs/api/postman), same-name conflicts, download, trash/restore. The local server for this run uses FILES_SCAN_REQUIRED=false (no ClamAV daemon here); scan behaviour itself is covered by the PHPUnit suite against a fake clamd and by real clamd verification.",
       "item": [
         {
-          "name": "GET Files (Phase 2 — to be implemented)",
+          "name": "POST Upload file",
+          "request": {
+            "method": "POST",
+            "url": "{{base_url}}/api/files",
+            "response": [],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "type": "string",
+                  "value": "{{contributor_token}}"
+                }
+              ]
+            },
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "file",
+                  "type": "file",
+                  "src": "fixtures/hello.txt"
+                },
+                {
+                  "key": "department_id",
+                  "type": "text",
+                  "value": "2"
+                },
+                {
+                  "key": "folder_path",
+                  "type": "text",
+                  "value": "newman"
+                },
+                {
+                  "key": "category",
+                  "type": "text",
+                  "value": "report"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status is 201 and file is available', function () {",
+                  "    pm.response.to.have.status(201);",
+                  "    var json = pm.response.json();",
+                  "    pm.expect(json.data.state).to.eql('available');",
+                  "    pm.expect(json.data.original_name).to.eql('hello.txt');",
+                  "    pm.environment.set('file_id', json.data.id);",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ]
+        },
+        {
+          "name": "POST Upload same name - conflict",
+          "request": {
+            "method": "POST",
+            "url": "{{base_url}}/api/files",
+            "response": [],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "type": "string",
+                  "value": "{{contributor_token}}"
+                }
+              ]
+            },
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "file",
+                  "type": "file",
+                  "src": "fixtures/hello.txt"
+                },
+                {
+                  "key": "department_id",
+                  "type": "text",
+                  "value": "2"
+                },
+                {
+                  "key": "folder_path",
+                  "type": "text",
+                  "value": "newman"
+                },
+                {
+                  "key": "category",
+                  "type": "text",
+                  "value": "report"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status is 409 name_conflict', function () {",
+                  "    pm.response.to.have.status(409);",
+                  "    pm.expect(pm.response.json().code).to.eql('name_conflict');",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ]
+        },
+        {
+          "name": "POST Upload same name - keep both",
+          "request": {
+            "method": "POST",
+            "url": "{{base_url}}/api/files",
+            "response": [],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "type": "string",
+                  "value": "{{contributor_token}}"
+                }
+              ]
+            },
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "file",
+                  "type": "file",
+                  "src": "fixtures/hello.txt"
+                },
+                {
+                  "key": "department_id",
+                  "type": "text",
+                  "value": "2"
+                },
+                {
+                  "key": "folder_path",
+                  "type": "text",
+                  "value": "newman"
+                },
+                {
+                  "key": "category",
+                  "type": "text",
+                  "value": "report"
+                },
+                {
+                  "key": "conflict",
+                  "type": "text",
+                  "value": "keep_both"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status is 201 with numbered name', function () {",
+                  "    pm.response.to.have.status(201);",
+                  "    pm.expect(pm.response.json().data.original_name).to.eql('hello (2).txt');",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ]
+        },
+        {
+          "name": "GET Files in folder",
           "request": {
             "method": "GET",
-            "url": "{{base_url}}/api/files",
-            "response": []
-          }
+            "url": "{{base_url}}/api/files?folder_path=newman",
+            "response": [],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "type": "string",
+                  "value": "{{contributor_token}}"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Two files in the folder', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "    pm.expect(pm.response.json().data.length).to.eql(2);",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ]
+        },
+        {
+          "name": "GET Download file",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/api/files/{{file_id}}/download",
+            "response": [],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "type": "string",
+                  "value": "{{contributor_token}}"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status is 200 with fixture content', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "    pm.expect(pm.response.text()).to.include('Hello from the Phase 2 Newman fixture.');",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ]
+        },
+        {
+          "name": "POST Trash file",
+          "request": {
+            "method": "POST",
+            "url": "{{base_url}}/api/files/{{file_id}}/trash",
+            "response": [],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "type": "string",
+                  "value": "{{contributor_token}}"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('File is trashed', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "    pm.expect(pm.response.json().data.state).to.eql('trashed');",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ]
+        },
+        {
+          "name": "POST Restore file",
+          "request": {
+            "method": "POST",
+            "url": "{{base_url}}/api/files/{{file_id}}/restore",
+            "response": [],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "type": "string",
+                  "value": "{{contributor_token}}"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('File is available again', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "    pm.expect(pm.response.json().data.state).to.eql('available');",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ]
         }
-      ],
-      "name": "Files"
+      ]
     },
     {
       "description": "Placeholder until its phase.",

@@ -34,7 +34,8 @@
       "blankPage": "Blank Page",
       "users": "Users",
       "departments": "Departments",
-      "resetRequests": "Password Reset Requests"
+      "resetRequests": "Password Reset Requests",
+      "templates": "Templates"
     }
   },
   "header": {
@@ -1057,5 +1058,200 @@
     "approve": "Approve and issue a new password",
     "reject": "Reject",
     "noPendingRequests": "No requests waiting for review."
+  },
+  "content": {
+    "notes": {
+      "title": "Notes",
+      "newNote": "New note",
+      "fromTemplate": "From a template",
+      "searchPlaceholder": "Search by title…",
+      "mineOnly": "My notes only",
+      "allDepartments": "All departments",
+      "allProjects": "All projects",
+      "empty": "No notes yet. Create the first one from the button above.",
+      "trash": "Trash",
+      "backToNotes": "Back to notes",
+      "hasDraft": "Unsaved draft",
+      "restore": "Restore",
+      "versions": "Saved versions",
+      "chooseTemplate": "Choose a template",
+      "fillTemplate": "Fill in the template",
+      "create": "Create note",
+      "cancel": "Cancel",
+      "noteTitle": "Note title",
+      "titleTaken": "This title is already used in the same department. Try the suggested title or change it.",
+      "useSuggested": "Use the suggested title"
+    },
+    "editor": {
+      "titlePlaceholder": "Note title",
+      "department": "Department",
+      "project": "Project (optional)",
+      "noProject": "No project",
+      "confidentiality": "Confidentiality",
+      "levels": {
+        "public": "Public",
+        "internal": "Internal",
+        "confidential": "Confidential"
+      },
+      "tags": "Tags (comma separated)",
+      "tagsHint": "Tags are for organisation only; they never change who can see the note.",
+      "saveVersion": "Save as a saved version",
+      "changeNote": "What changed? (optional)",
+      "savedLocally": "Saved on this device",
+      "syncing": "Saving…",
+      "synced": "Saved",
+      "draftRestored": "You have a draft that was never saved as a version — it has been restored for you.",
+      "toolbar": {
+        "undo": "Undo",
+        "redo": "Redo",
+        "bold": "Bold",
+        "italic": "Italic",
+        "underline": "Underline",
+        "strike": "Strikethrough",
+        "heading1": "Main heading",
+        "heading2": "Sub heading",
+        "heading3": "Smaller heading",
+        "bulletList": "Bullet list",
+        "orderedList": "Numbered list",
+        "quote": "Quote",
+        "code": "Fixed text",
+        "linkNote": "Link to a note",
+        "linkWeb": "Link to a website",
+        "table": "Table",
+        "image": "Image",
+        "clear": "Clear formatting"
+      },
+      "linkDialog": {
+        "title": "Choose the note to link to",
+        "search": "Search by note title…",
+        "empty": "No matching notes."
+      },
+      "webLinkDialog": {
+        "title": "Enter the website address",
+        "apply": "Add link",
+        "remove": "Remove link"
+      },
+      "tableDialog": {
+        "title": "Insert a table",
+        "rows": "Rows",
+        "cols": "Columns",
+        "insert": "Insert"
+      },
+      "imageDialog": {
+        "title": "Insert an image",
+        "url": "Image address on the web",
+        "insert": "Insert"
+      },
+      "assistant": {
+        "title": "Format assistant",
+        "empty": "Formatting looks good — no suggestions.",
+        "apply": "Apply"
+      },
+      "history": {
+        "title": "Saved versions",
+        "restore": "Restore this version",
+        "compare": "Compare",
+        "compareWith": "Compare with",
+        "empty": "No saved versions yet.",
+        "current": "Current",
+        "from": "From",
+        "to": "To"
+      },
+      "export": "Export",
+      "exportPdf": "PDF file",
+      "exportText": "Text file",
+      "delete": "Move to trash",
+      "aliases": "Previous names"
+    },
+    "files": {
+      "title": "Files",
+      "upload": "Upload files",
+      "uploadFolder": "Upload a whole folder",
+      "dropHint": "Drag and drop files here, or use the upload buttons.",
+      "folder": "Folder",
+      "rootFolder": "Main folder",
+      "allFolders": "All folders",
+      "category": "File type",
+      "categories": {
+        "report": "Report",
+        "contract": "Contract",
+        "guide": "Guide",
+        "form": "Form",
+        "image": "Image",
+        "code": "Code",
+        "other": "Other"
+      },
+      "states": {
+        "checking": "Checking",
+        "available": "Available",
+        "archived": "Archived",
+        "trashed": "Trashed",
+        "purged": "Deleted for good"
+      },
+      "previewClasses": {
+        "preview": "Can be previewed",
+        "download": "Download only",
+        "blocked": "Rejected"
+      },
+      "download": "Download",
+      "preview": "Preview",
+      "trashAction": "Move to trash",
+      "restore": "Restore",
+      "purge": "Delete for good",
+      "archiveFolder": "Archive the whole folder",
+      "unarchiveFolder": "Un-archive the folder",
+      "folderArchived": "Done — applied to the folder's files.",
+      "foldersViewOnly": "Folders are for organisation and display only — each file's access comes from its department and confidentiality level.",
+      "conflictTitle": "A file with this name exists",
+      "conflictBody": "Choose what to do with the new file:",
+      "conflictReplace": "Replace (the old one stays as a previous version)",
+      "conflictKeepBoth": "Keep both",
+      "conflictCancel": "Cancel uploading this file",
+      "trashView": "Trash",
+      "backToFiles": "Back to files",
+      "trashHint": "Files stay here for 30 days, then they are deleted for good automatically.",
+      "empty": "No files here yet.",
+      "size": "Size",
+      "owner": "Owner",
+      "checkingNote": "This file is being checked and becomes available when the check completes.",
+      "close": "Close"
+    },
+    "templates": {
+      "title": "Templates",
+      "new": "New template",
+      "name": "Template name",
+      "description": "Short description",
+      "fields": "Fields the user fills in",
+      "fieldLabel": "Field name as shown to the user",
+      "fieldType": "Field type",
+      "types": {
+        "text": "Short text",
+        "textarea": "Long text",
+        "date": "Date"
+      },
+      "required": "Required",
+      "addField": "Add field",
+      "structure": "Template text",
+      "structureHint": "Each line becomes a paragraph; a line starting with \"# \" becomes a heading. Insert a field with {field:attendees} using the field's short key. You can also use {date}, {user}, {department} and {title} — filled in automatically.",
+      "save": "Save template",
+      "retire": "Retire template",
+      "retired": "Retired",
+      "active": "Active",
+      "builtin": "Built-in",
+      "version": "Version",
+      "suggest": "Suggest a template",
+      "suggestHint": "Your suggestion goes to the knowledge manager for review.",
+      "suggestName": "Suggested template name",
+      "suggestSend": "Send suggestion",
+      "suggestSent": "Your suggestion was sent — thank you.",
+      "edit": "Edit",
+      "fieldName": "Short key (Latin letters, e.g. attendees)"
+    },
+    "projects": {
+      "new": "New project",
+      "name": "Project name",
+      "create": "Create project",
+      "archive": "Archive project"
+    }
   }
 }

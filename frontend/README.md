@@ -4,6 +4,8 @@ The web frontend of the Organizational Knowledge Platform, built on the
 [TailAdmin](https://tailadmin.com/) free React template **v2.5.1**
 (React 19 + TypeScript + Tailwind CSS v4 + Vite).
 
+> **Phase 2 — Content (Modules 2 + 3) is done (2026-11-20).** Notes list + TipTap editor (Arabic labelled toolbar, 100-step undo, smart autosave with a status indicator, rule-based format assistant, version history with restore/compare, export), Templates page (suggest for everyone; manage for Admin / Knowledge Manager), and the Files page (folder tree, drag-drop + whole-folder upload with per-file progress and a same-name conflict dialog, state badges, trash view, preview). Frontend unit tests: `npm test` (vitest, 20 tests — the format-assistant rules and the template-structure conversion).
+>
 > **Phase 1 — Access (Module 1) is done (2026-11-19).** Login (username-only) + forced password change, admin Users / Departments / Reset-requests pages, route guards, and the header showing the logged-in user with logout. The API client is `src/services/api.ts` (axios + Sanctum token interceptor), auth state lives in `src/contexts/auth-context.tsx`, data hooks in `src/hooks/use-admin.ts` (React Query). The API base URL comes from `VITE_API_URL` (default `http://localhost:8000/api`).
 
 ## How to run it
@@ -13,6 +15,7 @@ cd frontend
 npm install
 npm run dev        # development server (Vite)
 npm run build      # type-check (tsc) + production build
+npm test           # unit tests (vitest) — format-assistant rules etc.
 npm run preview    # serve the production build locally
 ```
 
@@ -39,8 +42,11 @@ Phase 1 (Access) pages are real; the rest are still placeholders in `src/pages/a
 | `/change-password` | تغيير كلمة المرور | Forced change screen (temporary password, min 8 characters) |
 | `/` | الرئيسية (Home) | Placeholder |
 | `/my-tasks` | مهامي (My Tasks) | Placeholder |
-| `/notes` | الملاحظات (Notes) | Placeholder |
-| `/files` | الملفات (Files) | Placeholder |
+| `/notes` | الملاحظات (Notes) | Real: list with filters (search, department, project, mine), trash view, create from template (picker → field form) |
+| `/notes/new` | ملاحظة جديدة | Create form (title, department, project, confidentiality, tags) with in-screen title-conflict suggestion |
+| `/notes/:id` | محرر الملاحظة | TipTap editor: Arabic labelled toolbar, undo/redo (100 steps), link-to-note / web-link / table / image dialogs, paste-from-Word cleaned, smart autosave (instant local save, sync after 10 s pause / every 30 s / on blur) with status indicator, format-assistant panel (15 rules, one-click تطبيق), save-version, version history (restore + compare), export PDF / text file |
+| `/files` | الملفات (Files) | Real: folder tree (view-only — stated on the page), drag-drop + whole-folder upload with per-file progress, same-name conflict dialog (replace / keep both / cancel), state badges, 7 categories, whole-folder archive (Admin / KM), trash view (restore / delete for good), preview for images/PDF/text |
+| `/admin/templates` | القوالب | Everyone: template list + suggest-a-template form. Admin / Knowledge Manager: create/edit template definitions (fields + structure text), retire, suggestions list |
 | `/search` | البحث (Search) | Placeholder |
 | `/review` | المراجعة (Review) | Placeholder |
 | `/handover` | التسليم (Handover) | Placeholder |

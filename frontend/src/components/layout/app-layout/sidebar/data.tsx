@@ -79,6 +79,11 @@ export const navItems: NavItem[] = [
     roles: ["system_administrator", "knowledge_manager"],
   },
   {
+    icon: <LayerIcon className="size-6" />,
+    key: "templates",
+    path: "/admin/templates",
+  },
+  {
     icon: <KeyIcon className="size-6" />,
     key: "resetRequests",
     path: "/admin/reset-requests",

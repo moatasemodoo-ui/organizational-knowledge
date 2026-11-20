@@ -12,6 +12,8 @@ import {
   SettingsPage,
 } from "@/pages/app";
 import DepartmentsPage from "@/pages/app/admin/departments";
+import TemplatesPage from "@/pages/app/admin/templates";
+import NoteEditorPage, { NoteCreatePage } from "@/pages/app/note-editor";
 import ResetRequestsPage from "@/pages/app/admin/reset-requests";
 import UsersPage from "@/pages/app/admin/users";
 import ForbiddenPage from "@/pages/app/forbidden";
@@ -80,6 +82,9 @@ export default function App() {
         <Route index element={<HomePage />} />
         <Route path="/my-tasks" element={<MyTasksPage />} />
         <Route path="/notes" element={<NotesPage />} />
+        <Route path="/notes/new" element={<NoteCreatePage />} />
+        <Route path="/notes/:id" element={<NoteEditorPage />} />
+        <Route path="/admin/templates" element={<TemplatesPage />} />
         <Route path="/files" element={<FilesPage />} />
         <Route path="/search" element={<SearchPage />} />
         <Route path="/review" element={<ReviewPage />} />

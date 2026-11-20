@@ -44,6 +44,10 @@ class AuthorizationService
         'departments.create',
         'departments.archive',
         'handover.manage',
+        // Phase 2: template definitions and whole-folder archive are
+        // managed by Admin / Knowledge Manager.
+        'templates.manage',
+        'files.archive_folder',
     ];
 
     /** Actions any active account may do (content checks still apply). */
@@ -53,6 +57,11 @@ class AuthorizationService
         'files.read',
         'documents.read',
         'search.use',
+        // Phase 2: everyone picks from active templates and may suggest
+        // new ones; everyone may list projects in their departments.
+        'templates.view',
+        'templates.suggest',
+        'projects.view',
     ];
 
     /** Actions any active Contributor / Knowledge Manager / Admin may do. */

@@ -1,0 +1,295 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Models\Department;
+use App\Models\Note;
+use App\Models\NoteDraft;
+use App\Models\Project;
+use App\Models\User;
+use Database\Seeders\TemplateSeeder;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Tests\Support\ActsAsUsers;
+use Tests\TestCase;
+
+/**
+ * Module 2 — Notes: titles + aliases, drafts (single-row upsert),
+ * versions (explicit only), restore, templates, export link privacy,
+ * and can() denials per role / department / clearance.
+ */
+class NoteTest extends TestCase
+{
+    use RefreshDatabase;
+    use ActsAsUsers;
+
+    private Department $root;
+    private Department $child;
+    private Department $other;
+    private User $km;
+    private User $contributor;
+    private User $viewer;
+    private User $outsider;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        $this->root = Department::factory()->create(['name' => 'الإدارة العامة']);
+        $this->child = Department::factory()->create(['name' => 'الشؤون الإدارية', 'parent_id' => $this->root->id]);
+        $this->other = Department::factory()->create(['name' => 'قسم آخر']);
+
+        $this->km = $this->user(User::ROLE_KNOWLEDGE_MANAGER, $this->root, User::CLEARANCE_CONFIDENTIAL);
+        $this->contributor = $this->user(User::ROLE_CONTRIBUTOR, $this->child, User::CLEARANCE_INTERNAL);
+        $this->viewer = $this->user(User::ROLE_VIEWER, $this->child, User::CLEARANCE_PUBLIC);
+        $this->outsider = $this->user(User::ROLE_CONTRIBUTOR, $this->other, User::CLEARANCE_CONFIDENTIAL);
+    }
+
+    private function user(string $role, Department $dept, string $clearance): User
+    {
+        return User::factory()->create([
+            'role' => $role,
+            'department_id' => $dept->id,
+            'clearance' => $clearance,
+            'password' => 'password123',
+        ]);
+    }
+
+    private function doc(string $text): array
+    {
+        return ['type' => 'doc', 'content' => [
+            ['type' => 'paragraph', 'content' => [['type' => 'text', 'text' => $text]]],
+        ]];
+    }
+
+    private function createNote(User $as, array $overrides = []): \Illuminate\Testing\TestResponse
+    {
+        $this->asUser($as);
+
+        return $this->postJson('/api/notes', array_merge([
+            'title' => 'ملاحظة تجريبية',
+            'department_id' => $this->child->id,
+            'content' => $this->doc('المحتوى الأول'),
+        ], $overrides));
+    }
+
+    public function test_contributor_creates_note_with_first_version(): void
+    {
+        $response = $this->createNote($this->contributor);
+        $response->assertCreated()->assertJsonPath('data.title', 'ملاحظة تجريبية');
+
+        $note = Note::first();
+        $this->assertSame(1, $note->versions()->count());
+        $this->assertSame('المحتوى الأول', $note->plain_text);
+    }
+
+    public function test_viewer_cannot_create_note(): void
+    {
+        $this->createNote($this->viewer)->assertForbidden();
+    }
+
+    public function test_title_must_be_unique_per_department_case_insensitive(): void
+    {
+        $this->createNote($this->contributor, ['title' => 'Report'])->assertCreated();
+
+        $response = $this->createNote($this->contributor, ['title' => 'report']);
+        $response->assertStatus(409)
+            ->assertJsonPath('code', 'title_taken')
+            ->assertJsonPath('suggested_title', 'report (2)');
+
+        // The same title in ANOTHER department is fine.
+        $this->createNote($this->outsider, ['title' => 'Report', 'department_id' => $this->other->id])->assertCreated();
+    }
+
+    public function test_rename_saves_alias_and_alias_blocks_new_titles(): void
+    {
+        $id = $this->createNote($this->contributor, ['title' => 'العنوان القديم'])->json('data.id');
+
+        $this->asUser($this->contributor);
+        $this->putJson("/api/notes/{$id}", ['title' => 'العنوان الجديد'])->assertOk();
+
+        $note = Note::find($id);
+        $this->assertSame(['العنوان القديم'], $note->aliases->pluck('title')->all());
+
+        // A new note may not take the old title — it is an alias now.
+        $this->createNote($this->contributor, ['title' => 'العنوان القديم'])->assertStatus(409);
+    }
+
+    public function test_link_survives_rename_and_export_shows_new_title(): void
+    {
+        $targetId = $this->createNote($this->contributor, ['title' => 'الهدف'])->json('data.id');
+
+        $linkedDoc = ['type' => 'doc', 'content' => [
+            ['type' => 'paragraph', 'content' => [
+                ['type' => 'text', 'text' => 'راجع '],
+                ['type' => 'noteLink', 'attrs' => ['noteId' => $targetId, 'title' => 'الهدف']],
+            ]],
+        ]];
+        $linkerId = $this->createNote($this->contributor, ['title' => 'الرابطة', 'content' => $linkedDoc])->json('data.id');
+
+        $this->asUser($this->contributor);
+        $this->putJson("/api/notes/{$targetId}", ['title' => 'الهدف الجديد'])->assertOk();
+
+        $response = $this->get("/api/notes/{$linkerId}/export?format=md");
+        $response->assertOk();
+        $this->assertStringContainsString('الهدف الجديد', $response->getContent());
+    }
+
+    public function test_export_hides_unauthorized_links(): void
+    {
+        $secretId = $this->createNote($this->km, [
+            'title' => 'وثيقة سرية',
+            'department_id' => $this->root->id,
+            'confidentiality_level' => User::CLEARANCE_CONFIDENTIAL,
+        ])->json('data.id');
+
+        $linkedDoc = ['type' => 'doc', 'content' => [
+            ['type' => 'paragraph', 'content' => [
+                ['type' => 'noteLink', 'attrs' => ['noteId' => $secretId, 'title' => 'وثيقة سرية']],
+            ]],
+        ]];
+        $linkerId = $this->createNote($this->contributor, ['title' => 'ملاحظة عادية', 'content' => $linkedDoc])->json('data.id');
+
+        // The contributor (internal clearance) exports: the confidential
+        // target must render as the generic "not available".
+        $this->asUser($this->contributor);
+        $response = $this->get("/api/notes/{$linkerId}/export?format=md");
+        $this->assertStringContainsString('غير متاح', $response->getContent());
+        $this->assertStringNotContainsString('وثيقة سرية', $response->getContent());
+
+        // The KM (confidential clearance, parent department) sees the title.
+        $this->asUser($this->km);
+        $response = $this->get("/api/notes/{$linkerId}/export?format=md");
+        $this->assertStringContainsString('وثيقة سرية', $response->getContent());
+    }
+
+    public function test_draft_upsert_is_a_single_row_and_never_a_version(): void
+    {
+        $id = $this->createNote($this->contributor)->json('data.id');
+
+        $this->asUser($this->contributor);
+        $this->putJson("/api/notes/{$id}/draft", ['content' => $this->doc('مسودة ١')])->assertOk();
+        $this->putJson("/api/notes/{$id}/draft", ['content' => $this->doc('مسودة ٢')])->assertOk();
+
+        $this->assertSame(1, NoteDraft::where('note_id', $id)->count());
+        $this->assertSame('مسودة ٢', NoteDraft::where('note_id', $id)->first()->plain_text);
+        // Still only the first version from creation — autosave adds none.
+        $this->assertSame(1, Note::find($id)->versions()->count());
+    }
+
+    public function test_save_version_snapshots_and_clears_draft(): void
+    {
+        $id = $this->createNote($this->contributor)->json('data.id');
+
+        $this->asUser($this->contributor);
+        $this->putJson("/api/notes/{$id}/draft", ['content' => $this->doc('نص المسودة')])->assertOk();
+        $response = $this->postJson("/api/notes/{$id}/versions", ['change_note' => 'حفظ']);
+        $response->assertCreated()->assertJsonPath('data.version_number', 2)
+            ->assertJsonPath('data.plain_text', 'نص المسودة');
+
+        $this->assertSame(0, NoteDraft::where('note_id', $id)->count());
+        $this->assertSame('نص المسودة', Note::find($id)->plain_text);
+    }
+
+    public function test_restore_creates_a_new_version(): void
+    {
+        $id = $this->createNote($this->contributor)->json('data.id');
+
+        $this->asUser($this->contributor);
+        $this->postJson("/api/notes/{$id}/versions", ['content' => $this->doc('النص الثاني')])->assertCreated();
+
+        $versions = $this->getJson("/api/notes/{$id}/versions")->json('data');
+        $this->assertCount(2, $versions);
+        $firstId = collect($versions)->firstWhere('version_number', 1)['id'];
+
+        $response = $this->postJson("/api/notes/{$id}/versions/{$firstId}/restore");
+        $response->assertCreated()->assertJsonPath('data.version_number', 3)
+            ->assertJsonPath('data.plain_text', 'المحتوى الأول');
+        $this->assertSame('المحتوى الأول', Note::find($id)->plain_text);
+        $this->assertSame(3, Note::find($id)->versions()->count());
+    }
+
+    public function test_compare_returns_both_versions(): void
+    {
+        $id = $this->createNote($this->contributor)->json('data.id');
+
+        $this->asUser($this->contributor);
+        $this->postJson("/api/notes/{$id}/versions", ['content' => $this->doc('الثاني')])->assertCreated();
+        [$v1, $v2] = Note::find($id)->versions()->pluck('id')->all();
+
+        $this->getJson("/api/notes/{$id}/versions/compare?from={$v1}&to={$v2}")
+            ->assertOk()
+            ->assertJsonPath('data.from.plain_text', 'المحتوى الأول')
+            ->assertJsonPath('data.to.plain_text', 'الثاني');
+    }
+
+    public function test_create_from_template_fills_placeholders(): void
+    {
+        $this->seed(TemplateSeeder::class);
+
+        $this->asUser($this->contributor);
+        $templateId = \App\Models\Template::where('key', 'meeting-minutes')->first()->id;
+
+        $response = $this->postJson('/api/notes/from-template', [
+            'template_id' => $templateId,
+            'title' => 'محضر الاثنين',
+            'department_id' => $this->child->id,
+            'fields' => ['attendees' => 'أحمد وسارة', 'decisions' => 'اعتماد الخطة'],
+        ]);
+        $response->assertCreated();
+
+        $note = Note::find($response->json('data.id'));
+        $this->assertStringContainsString('أحمد وسارة', $note->plain_text);
+        $this->assertStringContainsString('اعتماد الخطة', $note->plain_text);
+        $this->assertStringContainsString($this->contributor->full_name, $note->plain_text);
+        $this->assertStringContainsString('الشؤون الإدارية', $note->plain_text);
+        $this->assertStringContainsString(now()->toDateString(), $note->plain_text);
+        $this->assertStringNotContainsString('{field:', $note->plain_text);
+        $this->assertStringNotContainsString('{date}', $note->plain_text);
+    }
+
+    public function test_read_denied_across_departments_and_clearance(): void
+    {
+        $id = $this->createNote($this->contributor)->json('data.id');
+
+        $this->asUser($this->outsider);
+        $this->getJson("/api/notes/{$id}")->assertNotFound();
+
+        $secretId = $this->createNote($this->km, [
+            'title' => 'سري',
+            'department_id' => $this->root->id,
+            'confidentiality_level' => User::CLEARANCE_CONFIDENTIAL,
+        ])->json('data.id');
+
+        // The viewer is in a sub-department but lacks the clearance.
+        $this->asUser($this->viewer);
+        $this->getJson("/api/notes/{$secretId}")->assertNotFound();
+
+        // A public note in the viewer's own department is readable.
+        $publicId = $this->createNote($this->contributor, [
+            'title' => 'عام',
+            'confidentiality_level' => User::CLEARANCE_PUBLIC,
+        ])->json('data.id');
+        $this->asUser($this->viewer);
+        $this->getJson("/api/notes/{$publicId}")->assertOk();
+    }
+
+    public function test_trash_and_restore_note(): void
+    {
+        $id = $this->createNote($this->contributor)->json('data.id');
+
+        $this->asUser($this->contributor);
+        $this->deleteJson("/api/notes/{$id}")->assertOk();
+        $this->getJson("/api/notes/{$id}")->assertNotFound();
+        $this->getJson('/api/notes?trashed=1')->assertJsonCount(1, 'data');
+
+        $this->postJson("/api/notes/{$id}/restore")->assertOk();
+        $this->getJson("/api/notes/{$id}")->assertOk();
+    }
+
+    public function test_note_can_belong_to_a_project(): void
+    {
+        $project = Project::factory()->create(['department_id' => $this->child->id]);
+        $response = $this->createNote($this->contributor, ['project_id' => $project->id]);
+        $response->assertCreated()->assertJsonPath('data.project_id', $project->id);
+    }
+}

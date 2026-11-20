@@ -1,0 +1,197 @@
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import {
+  archiveProject,
+  compareVersions,
+  createNote,
+  createNoteFromTemplate,
+  createProject,
+  createTemplate,
+  exportNote,
+  fetchAllTemplates,
+  fetchFiles,
+  fetchNote,
+  fetchNotes,
+  fetchProjects,
+  fetchTemplateSuggestions,
+  fetchTemplates,
+  fetchVersions,
+  restoreNote,
+  restoreVersion,
+  retireTemplate,
+  saveVersion,
+  suggestTemplate,
+  trashNote,
+  updateNote,
+  updateTemplate,
+} from "@/services/content";
+import { listDepartments, type DepartmentNode } from "@/services/auth";
+
+/** React Query hooks for Modules 2 + 3 (notes, templates, projects, files). */
+
+export function useDepartments() {
+  return useQuery({ queryKey: ["departments"], queryFn: listDepartments });
+}
+
+/** Flatten the department tree into an indented option list. */
+export function flattenDepartments(nodes: DepartmentNode[], depth = 0): { id: number; label: string }[] {
+  return nodes.flatMap((node) => [
+    { id: node.id, label: "  ".repeat(depth) + node.name },
+    ...flattenDepartments(node.children ?? [], depth + 1),
+  ]);
+}
+
+export function useTemplates(all = false) {
+  return useQuery({
+    queryKey: ["templates", all ? "all" : "active"],
+    queryFn: () => (all ? fetchAllTemplates() : fetchTemplates()),
+  });
+}
+
+export function useProjects() {
+  return useQuery({ queryKey: ["projects"], queryFn: fetchProjects });
+}
+
+export function useNotes(params: Parameters<typeof fetchNotes>[0]) {
+  return useQuery({
+    queryKey: ["notes", params],
+    queryFn: () => fetchNotes(params),
+  });
+}
+
+export function useNote(id: number | null) {
+  return useQuery({
+    queryKey: ["note", id],
+    queryFn: () => fetchNote(id as number),
+    enabled: id !== null,
+  });
+}
+
+export function useNoteVersions(id: number | null, enabled = true) {
+  return useQuery({
+    queryKey: ["note-versions", id],
+    queryFn: () => fetchVersions(id as number),
+    enabled: id !== null && enabled,
+  });
+}
+
+export function useFiles(params: Parameters<typeof fetchFiles>[0]) {
+  return useQuery({ queryKey: ["files", params], queryFn: () => fetchFiles(params) });
+}
+
+function useInvalidate() {
+  const qc = useQueryClient();
+  return (...keys: string[]) => keys.forEach((k) => qc.invalidateQueries({ queryKey: [k] }));
+}
+
+export function useCreateNote() {
+  const invalidate = useInvalidate();
+  return useMutation({
+    mutationFn: createNote,
+    onSuccess: () => invalidate("notes"),
+  });
+}
+
+export function useCreateNoteFromTemplate() {
+  const invalidate = useInvalidate();
+  return useMutation({
+    mutationFn: createNoteFromTemplate,
+    onSuccess: () => invalidate("notes"),
+  });
+}
+
+export function useUpdateNote(id: number) {
+  const invalidate = useInvalidate();
+  return useMutation({
+    mutationFn: (payload: Parameters<typeof updateNote>[1]) => updateNote(id, payload),
+    onSuccess: () => {
+      invalidate("notes");
+      invalidate("note");
+    },
+  });
+}
+
+export function useSaveVersion(id: number) {
+  const invalidate = useInvalidate();
+  return useMutation({
+    mutationFn: (changeNote?: string) => saveVersion(id, changeNote),
+    onSuccess: () => {
+      invalidate("note");
+      invalidate("note-versions");
+      invalidate("notes");
+    },
+  });
+}
+
+export function useRestoreVersion(id: number) {
+  const invalidate = useInvalidate();
+  return useMutation({
+    mutationFn: (versionId: number) => restoreVersion(id, versionId),
+    onSuccess: () => {
+      invalidate("note");
+      invalidate("note-versions");
+    },
+  });
+}
+
+export function useCompareVersions(id: number) {
+  return useMutation({
+    mutationFn: ({ a, b }: { a: number; b: number }) => compareVersions(id, a, b),
+  });
+}
+
+export function useTrashNote() {
+  const invalidate = useInvalidate();
+  return useMutation({ mutationFn: trashNote, onSuccess: () => invalidate("notes") });
+}
+
+export function useRestoreNote() {
+  const invalidate = useInvalidate();
+  return useMutation({ mutationFn: restoreNote, onSuccess: () => invalidate("notes") });
+}
+
+export function useExportNote() {
+  return useMutation({
+    mutationFn: ({ id, format }: { id: number; format: "md" | "pdf" }) => exportNote(id, format),
+  });
+}
+
+export function useTemplateSuggestions(enabled: boolean) {
+  return useQuery({
+    queryKey: ["template-suggestions"],
+    queryFn: fetchTemplateSuggestions,
+    enabled,
+  });
+}
+
+export function useCreateTemplate() {
+  const invalidate = useInvalidate();
+  return useMutation({ mutationFn: createTemplate, onSuccess: () => invalidate("templates") });
+}
+
+export function useUpdateTemplate() {
+  const invalidate = useInvalidate();
+  return useMutation({
+    mutationFn: ({ id, payload }: { id: number; payload: Parameters<typeof updateTemplate>[1] }) =>
+      updateTemplate(id, payload),
+    onSuccess: () => invalidate("templates"),
+  });
+}
+
+export function useRetireTemplate() {
+  const invalidate = useInvalidate();
+  return useMutation({ mutationFn: retireTemplate, onSuccess: () => invalidate("templates") });
+}
+
+export function useSuggestTemplate() {
+  return useMutation({ mutationFn: suggestTemplate });
+}
+
+export function useCreateProject() {
+  const invalidate = useInvalidate();
+  return useMutation({ mutationFn: createProject, onSuccess: () => invalidate("projects") });
+}
+
+export function useArchiveProject() {
+  const invalidate = useInvalidate();
+  return useMutation({ mutationFn: archiveProject, onSuccess: () => invalidate("projects") });
+}

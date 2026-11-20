@@ -3,8 +3,12 @@
 use App\Http\Controllers\Api\AccountController;
 use App\Http\Controllers\Api\AuthController;
 use App\Http\Controllers\Api\DepartmentController;
+use App\Http\Controllers\Api\FileController;
 use App\Http\Controllers\Api\HealthController;
+use App\Http\Controllers\Api\NoteController;
+use App\Http\Controllers\Api\ProjectController;
 use App\Http\Controllers\Api\ResetRequestController;
+use App\Http\Controllers\Api\TemplateController;
 use Illuminate\Support\Facades\Route;
 
 /*
@@ -44,4 +48,48 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::get('/departments', [DepartmentController::class, 'index']);
     Route::post('/departments', [DepartmentController::class, 'store']);
     Route::post('/departments/{department}/archive', [DepartmentController::class, 'archive']);
+
+    // Templates (Module 2): list/show for everyone, manage for Admin / KM,
+    // suggestions by anyone.
+    Route::get('/templates', [TemplateController::class, 'index']);
+    Route::post('/templates', [TemplateController::class, 'store']);
+    Route::get('/templates/{template}', [TemplateController::class, 'show']);
+    Route::put('/templates/{template}', [TemplateController::class, 'update']);
+    Route::post('/templates/{template}/retire', [TemplateController::class, 'retire']);
+    Route::get('/templates/{template}/versions', [TemplateController::class, 'versions']);
+    Route::get('/template-suggestions', [TemplateController::class, 'suggestions']);
+    Route::post('/template-suggestions', [TemplateController::class, 'suggest']);
+
+    // Projects (minimal, Phase 2).
+    Route::get('/projects', [ProjectController::class, 'index']);
+    Route::post('/projects', [ProjectController::class, 'store']);
+    Route::post('/projects/{project}/archive', [ProjectController::class, 'archive']);
+
+    // Notes (Module 2).
+    Route::get('/notes', [NoteController::class, 'index']);
+    Route::post('/notes', [NoteController::class, 'store']);
+    Route::post('/notes/from-template', [NoteController::class, 'fromTemplate']);
+    Route::get('/notes/{note}', [NoteController::class, 'show']);
+    Route::put('/notes/{note}', [NoteController::class, 'update']);
+    Route::delete('/notes/{note}', [NoteController::class, 'destroy']);
+    Route::post('/notes/{note}/restore', [NoteController::class, 'restore']);
+    Route::get('/notes/{note}/draft', [NoteController::class, 'showDraft']);
+    Route::put('/notes/{note}/draft', [NoteController::class, 'saveDraft']);
+    Route::get('/notes/{note}/versions', [NoteController::class, 'versions']);
+    Route::post('/notes/{note}/versions', [NoteController::class, 'saveVersion']);
+    Route::get('/notes/{note}/versions/compare', [NoteController::class, 'compare']);
+    Route::post('/notes/{note}/versions/{version}/restore', [NoteController::class, 'restoreVersion']);
+    Route::get('/notes/{note}/export', [NoteController::class, 'export']);
+
+    // Files (Module 3).
+    Route::get('/files', [FileController::class, 'index']);
+    Route::post('/files', [FileController::class, 'store']);
+    Route::post('/files/archive-folder', [FileController::class, 'archiveFolder']);
+    Route::get('/files/{file}', [FileController::class, 'show']);
+    Route::get('/files/{file}/download', [FileController::class, 'download']);
+    Route::get('/files/{file}/preview', [FileController::class, 'preview']);
+    Route::get('/files/{file}/versions', [FileController::class, 'versions']);
+    Route::post('/files/{file}/trash', [FileController::class, 'trash']);
+    Route::post('/files/{file}/restore', [FileController::class, 'restore']);
+    Route::post('/files/{file}/purge', [FileController::class, 'purge']);
 });

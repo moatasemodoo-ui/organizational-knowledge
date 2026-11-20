@@ -11,7 +11,8 @@
     "lint:fast": "oxlint",
     "lint:eslint": "eslint .",
     "lint:fix": "oxlint --fix && eslint --fix .",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "test": "vitest run"
   },
   "dependencies": {
     "@base-ui/react": "^1.8.0",
@@ -19,6 +20,11 @@
     "@hookform/resolvers": "^5.9.1",
     "@tanstack/react-query": "^5.108.0",
     "@tanstack/react-table": "^9.2.8",
+    "@tiptap/extension-image": "^3.34.0",
+    "@tiptap/extension-link": "^3.34.0",
+    "@tiptap/extension-table": "^3.34.0",
+    "@tiptap/react": "^3.34.0",
+    "@tiptap/starter-kit": "^3.34.0",
     "apexcharts": "^7.8.0",
     "axios": "^1.21.1",
     "class-variance-authority": "^0.7.1",
@@ -78,6 +84,7 @@
     "typescript": "~6.0.2",
     "typescript-eslint": "^8.71.1",
     "vite": "^8.3.0",
-    "vite-plugin-svgr": "^5.2.0"
+    "vite-plugin-svgr": "^5.2.0",
+    "vitest": "^5.1.1"
   }
 }

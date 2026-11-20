@@ -42,6 +42,20 @@ Username-only authentication is implemented and tested (see [`../docs/api/openap
 - The test app instance persists across HTTP calls in one test and the auth guard caches the first user — `tests/TestCase.php` now forgets guards before every request so each request re-authenticates from its own token, like production.
 - `mockery/mockery` was missing from dev dependencies (needed by `RefreshDatabase`); added to `composer.json` (dev).
 
+## Status — Phase 2 done (2026-11-20): Content (Modules 2 + 3)
+
+Notes, templates, projects and files are implemented (see [`../docs/api/openapi.yaml`](../docs/api/openapi.yaml) v0.4.0):
+
+- **Notes** — content stored as TipTap JSON + a `plain_text` column (for Phase 4 search). Title unique per department case-insensitively INCLUDING aliases; renaming auto-saves the old title as an alias; a conflict returns `409 title_taken` with a `suggested_title`. `[[Title]]` links bind to the immutable note id and survive renames. Drafts: ONE upserted row per (note, user) in `note_drafts` — autosave never creates a version, is never audited and never indexed. Versions are created ONLY by explicit save-version or restore (restore is non-destructive). Trash keeps a note 30 days. Export: one note, Markdown or PDF (`barryvdh/laravel-dompdf`); links to notes the exporter may not open render as generic "غير متاح". Known limitation: dompdf's Arabic shaping is weak in PDF export.
+- **Templates** — the 8 built-in templates are seeded DB definitions (`templates` + `template_versions` + `template_suggestions`): fields (name, label, type, required) + structure; only the placeholders `{date} {user} {department} {title}` and `{field:key}` are allowed. Create/edit/retire: System Administrator / Knowledge Manager only (each edit snapshots the previous definition). Any user can suggest a template. Notes created from a template are fully independent.
+- **Projects** — minimal: name, department, owner, `archived_at`; create/list/archive gated by the `manage_projects` capability. Notes and files can belong to a project.
+- **Files** — bytes stored under an internal UUID name through the Storage facade (MinIO/S3 in Docker, local disk in dev/tests); metadata in `files`, previous versions in `file_versions`. 5 states: `checking`, `available`, `archived` (read-only, long-term; whole-folder archive/un-archive in one action, KM/Admin), `trashed` (30 days), `purged` (scheduled `files:purge-expired`, daily). Same-name upload in a folder: `409 name_conflict` until the client sends `conflict=replace` (old becomes a previous version) or `conflict=keep_both` (saved as "name (2)"). Blocked extensions (`.exe .bat .sh .msi` …) are rejected at upload; size limit `FILES_MAX_MB` (default 100, `config/files.php`). 7 fixed Business Categories. Folders are a `folder_path` string only — permission is always per file (department + confidentiality). Downloads of confidential files are audited.
+- **Virus scan** — `ClamAvService` speaks the clamd INSTREAM protocol over TCP (`CLAMAV_HOST`/`CLAMAV_PORT`). A file becomes `available` only after a clean scan; infected → rejected immediately (record + bytes deleted, NO quarantine, plain reason to the uploader); scanner unreachable → the file stays `checking`, never silently available. `FILES_SCAN_REQUIRED=false` may bypass ONLY for local/testing (default `true`). Verified here three ways: PHPUnit against a fake clamd speaking real INSTREAM (`tests/Support/FakeClamdServer.php`), the real service against a real `clamd` (minimal local signature DB with the EICAR signature — the full virus DB cannot be downloaded through this sandbox's proxy), and end-to-end HTTP uploads (EICAR rejected, clean accepted).
+- **Phase 4 hooks** — `files.extracted_text` exists (nullable) and stays empty; Tika extraction + Meilisearch indexing land in Phase 4 (TODO comments mark the spots). Drafts are never indexed.
+- **Key files** — migrations `2026_11_20_000001`–`000004`, `config/files.php`, services `NoteService` / `TemplateService` / `FileService` / `ClamAvService` / `DocumentContentService`, controllers `NoteController` / `TemplateController` / `ProjectController` / `FileController`, `app/Console/Commands/PurgeExpiredFilesCommand.php`, tests `tests/Feature/NoteTest.php` / `TemplateTest.php` / `ProjectTest.php` / `FileTest.php`.
+
+**Verified on the dev machine (2026-11-20):** `php artisan test` → **OK (77 tests, 297 assertions)** (Phase 1's 39 included); Newman full collection → **47 requests, 62 assertions, 0 failures** (Notes/Files folders use the seeded KM account `1001` — the Auth folder's reset-flow test changes user `1002`'s password; the upload fixture is `docs/api/postman/fixtures/hello.txt`, resolved relative to the collection folder, so run Newman from `docs/api/postman`).
+
 ## Seeded accounts (development / demo ONLY — never real user data)
 
 `php artisan migrate:fresh --seed` creates 2 departments (الإدارة العامة, with sub-department الشؤون الإدارية) and 4 accounts. Every account starts with the one-time temporary password **`ChangeMe1`** (valid 7 days from seeding) and must change it on first login:
@@ -62,7 +76,7 @@ composer install
 php artisan key:generate
 php artisan migrate
 php artisan serve          # API on http://localhost:8000
-php artisan test           # runs the full suite (39 tests)
+php artisan test           # runs the full suite (77 tests)
 ```
 
 To verify against SQLite instead of PostgreSQL (no Docker needed):

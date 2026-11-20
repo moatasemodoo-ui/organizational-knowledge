@@ -30,5 +30,6 @@
         <env name="HASH_DRIVER" value="argon2id" force="true"/>
         <env name="QUEUE_CONNECTION" value="sync" force="true"/>
         <env name="SESSION_DRIVER" value="array" force="true"/>
+        <env name="FILESYSTEM_DISK" value="local" force="true"/>
     </php>
 </phpunit>
