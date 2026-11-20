@@ -7,8 +7,10 @@ FROM php:8.3-fpm-alpine
 RUN apk add --no-cache \
         git \
         unzip \
+        curl \
         postgresql-dev \
         libzip-dev \
+        libpng-dev \
         oniguruma-dev \
         libxml2-dev \
     && docker-php-ext-install -j"$(nproc)" \
@@ -17,6 +19,7 @@ RUN apk add --no-cache \
         xml \
         zip \
         bcmath \
+        gd \
     && rm -rf /var/cache/apk/*
 
 # Composer (from the official image — no curl|sh installer).
@@ -34,6 +37,16 @@ RUN if [ -f composer.json ]; then \
 
 # Application code (bind-mounted over this in compose for local development).
 COPY . .
+
+# Arabic font for PDF export (mPDF). The .ttf files are binaries, so they
+# are downloaded at image build time instead of being committed to the
+# repository. Local development downloads the same files once into
+# backend/storage/fonts/ — see backend/README.md, "PDF export".
+RUN mkdir -p storage/fonts \
+    && curl -fsSL -o storage/fonts/Almarai-Regular.ttf \
+        https://github.com/google/fonts/raw/main/ofl/almarai/Almarai-Regular.ttf \
+    && curl -fsSL -o storage/fonts/Almarai-Bold.ttf \
+        https://github.com/google/fonts/raw/main/ofl/almarai/Almarai-Bold.ttf
 
 RUN if [ -f composer.json ]; then \
         composer dump-autoload --optimize || true; \

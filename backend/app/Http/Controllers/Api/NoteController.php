@@ -17,11 +17,10 @@ use App\Services\AuditService;
 use App\Services\AuthorizationService;
 use App\Services\DocumentContentService;
 use App\Services\NoteService;
+use App\Services\PdfExportService;
 use App\Services\TemplateService;
-use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
-use Illuminate\Http\Response;
 
 /**
  * Notes (Module 2). Every action re-checks AuthorizationService::can()
@@ -36,6 +35,7 @@ class NoteController extends Controller
         private NoteService $notes,
         private TemplateService $templates,
         private DocumentContentService $content,
+        private PdfExportService $pdf,
     ) {
     }
 
@@ -323,7 +323,7 @@ class NoteController extends Controller
 
     // -- export --------------------------------------------------------------
 
-    public function export(Request $request, Note $note): Response
+    public function export(Request $request, Note $note): \Symfony\Component\HttpFoundation\Response
     {
         $user = $request->user();
         if ($note->isTrashed() || ! $this->authz->can($user, 'notes.read', $note)) {
@@ -344,14 +344,23 @@ class NoteController extends Controller
         $format = $request->string('format', 'md')->toString();
 
         if ($format === 'pdf') {
-            $html = '<html dir="rtl" lang="ar"><head><meta charset="utf-8">'
-                .'<style>body{font-family:"DejaVu Sans",sans-serif;font-size:12px;line-height:1.7}'
-                .'.unavailable{color:#888}table{border-collapse:collapse}td,th{border:1px solid #ccc;padding:4px 8px}</style>'
-                .'</head><body><h1>'.htmlspecialchars($note->title, ENT_QUOTES, 'UTF-8').'</h1>'
-                .$this->content->toHtml($note->content, $resolver)
-                .'</body></html>';
+            // mPDF + the Almarai font shape Arabic correctly (connected
+            // letters, RTL). A missing font is a server configuration
+            // problem: the service logs it and we refuse with a clear
+            // error instead of printing disconnected letters.
+            try {
+                $bytes = $this->pdf->render($note->title, $this->content->toHtml($note->content, $resolver));
+            } catch (\RuntimeException) {
+                return response()->json([
+                    'code' => 'pdf_unavailable',
+                    'message' => 'PDF export is temporarily unavailable.',
+                ], 500);
+            }
 
-            return Pdf::loadHTML($html)->download($note->title.'.pdf');
+            return response($bytes, 200, [
+                'Content-Type' => 'application/pdf',
+                'Content-Disposition' => 'attachment; filename="note-'.$note->id.'.pdf"',
+            ]);
         }
 
         $markdown = "# {$note->title}\n\n".$this->content->toMarkdown($note->content, $resolver);

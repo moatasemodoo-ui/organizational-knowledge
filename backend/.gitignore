@@ -16,3 +16,6 @@ yarn-error.log
 /.fleet
 /.idea
 /.vscode
+# Arabic font for PDF export — a binary, downloaded (never committed).
+# See backend/README.md, "PDF export".
+/storage/fonts/*.ttf

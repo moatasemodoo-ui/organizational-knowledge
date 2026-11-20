@@ -292,4 +292,45 @@ class NoteTest extends TestCase
         $response = $this->createNote($this->contributor, ['project_id' => $project->id]);
         $response->assertCreated()->assertJsonPath('data.project_id', $project->id);
     }
+
+    public function test_export_pdf_returns_valid_pdf_with_arabic_font(): void
+    {
+        // The font is a downloaded binary (never committed); without it
+        // this test cannot run — see backend/README.md, "PDF export".
+        if (! is_file((string) config('pdf.font_path'))) {
+            $this->markTestSkipped('PDF font not installed in storage/fonts/.');
+        }
+
+        $id = $this->createNote($this->contributor, [
+            'content' => $this->doc('السلام عليكم ورحمة الله وبركاته، المعرفة لا تضيع عندما توثق جيدا.'),
+        ])->json('data.id');
+
+        $this->asUser($this->contributor);
+        $response = $this->get("/api/notes/{$id}/export?format=pdf");
+        $response->assertOk()->assertHeader('Content-Type', 'application/pdf');
+
+        $bytes = $response->baseResponse->getContent();
+        $this->assertStringStartsWith('%PDF', $bytes);
+        // Non-trivial size: the embedded Arabic font subset alone is
+        // several KB, so a real shaped PDF is well above this floor.
+        $this->assertGreaterThan(5000, strlen($bytes));
+        // The embedded font descriptor proves mPDF rendered the document
+        // with the configured Almarai font (not a silent fallback).
+        $this->assertStringContainsString('Almarai', $bytes);
+    }
+
+    public function test_export_pdf_fails_loudly_when_font_is_missing(): void
+    {
+        // A missing font must never become a silently broken PDF with
+        // disconnected Arabic letters: the export refuses with a clear
+        // error code (and the service logs the missing path).
+        config(['pdf.font_path' => storage_path('fonts/DoesNotExist-Regular.ttf')]);
+
+        $id = $this->createNote($this->contributor)->json('data.id');
+
+        $this->asUser($this->contributor);
+        $this->getJson("/api/notes/{$id}/export?format=pdf")
+            ->assertStatus(500)
+            ->assertJsonPath('code', 'pdf_unavailable');
+    }
 }
