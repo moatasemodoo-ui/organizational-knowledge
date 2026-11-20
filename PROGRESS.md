@@ -18,6 +18,13 @@
 
 ## Log
 
+### 2026-11-20 — Fix: MinIO image source (Docker Hub removal) + Phase 5 push landed
+
+- The Phase 5 push below landed after this entry's predecessor was written: commit `2271867` (see the Phase 5 entry for its content).
+- **Problem found while preparing a tester's first run:** MinIO removed its official images (`minio/minio`, `minio/mc`) from Docker Hub — the Hub API returns 404 and registry pulls return 401 — and the quay.io copy also refuses anonymous pulls (401). Any fresh `docker compose up` would have failed at the storage service. All other compose images were re-checked against their registries and still resolve.
+- **Fix (this commit):** `docker-compose.yml` now uses `ghcr.io/netvark/minio:latest` — a mirror of MinIO's own builds on GitHub Container Registry, verified to resolve and pull anonymously (62 MB) — and `docker/minio/README.md` uses `ghcr.io/netvark/mc` for the one-time bucket creation, explains the change, and drops the stale "Phase 3 will create the bucket automatically" note (the app does not create the bucket; the one-time command stands). Same MinIO server and behaviour — only the registry changed. No application code touched.
+- **Files changed:** `docker-compose.yml`, `docker/minio/README.md`, `PROGRESS.md` (this entry).
+
 ### 2026-11-20 — Phase 5 done: Platform (Modules 7 + 9 + 10 + 11 + 12) — audit, notifications centre, overview, settings, backup — **IMPLEMENTATION COMPLETE: all 5 phases are built and tested; the GitHub push is pending Ahmed's approval**
 
 - **Done:**

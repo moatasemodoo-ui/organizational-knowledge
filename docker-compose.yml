@@ -138,10 +138,12 @@ services:
       - okp
 
   # MinIO — S3-compatible local file storage (no cloud needed).
-  # The bucket is created on first start by the init step in README;
-  # see docker/minio/README.md.
+  # Image source: MinIO removed its official images from Docker Hub and
+  # quay.io refuses anonymous pulls, so the server comes from the netvark
+  # mirror of MinIO's own builds on GHCR (same server, anonymous pull).
+  # The bucket is created once after the first start; see docker/minio/README.md.
   minio:
-    image: minio/minio:latest
+    image: ghcr.io/netvark/minio:latest
     container_name: okp-minio
     restart: unless-stopped
     command: server /data --console-address ":9001"
