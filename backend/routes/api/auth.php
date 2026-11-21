@@ -16,8 +16,10 @@ use Illuminate\Support\Facades\Route;
 */
 
 // Public: login + offline password-reset request (generic 202 always).
-Route::post('/auth/login', [AuthController::class, 'login']);
-Route::post('/auth/reset-requests', [AuthController::class, 'submitResetRequest']);
+// Both are rate-limited by name (see AppServiceProvider) — a second
+// layer on top of the account lockout, against automated hammering.
+Route::post('/auth/login', [AuthController::class, 'login'])->middleware('throttle:login');
+Route::post('/auth/reset-requests', [AuthController::class, 'submitResetRequest'])->middleware('throttle:reset-requests');
 
 Route::middleware('auth:sanctum')->group(function () {
     Route::post('/auth/logout', [AuthController::class, 'logout']);

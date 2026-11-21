@@ -34,11 +34,12 @@ return [
     |--------------------------------------------------------------------------
     | Expiration Minutes
     |--------------------------------------------------------------------------
-    | Null = tokens do not expire on their own; the system revokes them
-    | on password change, block, and logout (Phase 1). Sessions are
-    | capped at 5 per user (see the security rules in docs/06-*).
+    | Tokens expire 7 days after issue (audit 2026-11-21): a stolen
+    | token must not work forever. The system still revokes tokens on
+    | password change, block, and logout, and sessions are capped at
+    | 5 per user (see the security rules in docs/06-*).
     */
-    'expiration' => null,
+    'expiration' => env('SANCTUM_EXPIRATION', 10080),
 
     /*
     |--------------------------------------------------------------------------

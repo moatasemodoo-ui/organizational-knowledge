@@ -22,6 +22,9 @@ RUN apk add --no-cache \
         gd \
     && rm -rf /var/cache/apk/*
 
+# Hardening: do not advertise the PHP version in the X-Powered-By header.
+RUN echo 'expose_php = Off' > /usr/local/etc/php/conf.d/00-hardening.ini
+
 # Composer (from the official image — no curl|sh installer).
 COPY --from=composer:2 /usr/bin/composer /usr/bin/composer
 

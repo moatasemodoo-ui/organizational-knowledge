@@ -1,10 +1,12 @@
 <?php
 
 use Illuminate\Auth\AuthenticationException;
+use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
 use Illuminate\Http\Request;
+use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 
 return Application::configure(basePath: dirname(__DIR__))
     ->withRouting(
@@ -26,6 +28,10 @@ return Application::configure(basePath: dirname(__DIR__))
         // JSON (401 JSON, validation errors as JSON).
         $middleware->append(\App\Http\Middleware\ForceJsonResponse::class);
 
+        // Hardening headers (nosniff, no framing, CSP, HSTS) on every
+        // /api response — see App\Http\Middleware\SecurityHeaders.
+        $middleware->appendToGroup('api', \App\Http\Middleware\SecurityHeaders::class);
+
         // There is no `login` route in this API-only app: guests are
         // never redirected anywhere. (The framework default redirects
         // guests to route('login'), which throws here.)
@@ -43,6 +49,38 @@ return Application::configure(basePath: dirname(__DIR__))
                     'code' => 'unauthenticated',
                     'message' => 'Not authenticated.',
                 ], 401);
+            }
+
+            return null;
+        });
+
+        // A missing model (implicit route binding) gets the same generic
+        // 404 shape the controllers use — Laravel's default message
+        // ("No query results for model [App\Models\...]") would leak the
+        // internal class name, and for protected content even confirming
+        // the resource type is too much information.
+        $exceptions->render(function (ModelNotFoundException $e, Request $request) {
+            if ($request->is('api/*')) {
+                return response()->json([
+                    'code' => 'not_found',
+                    'message' => 'Not available.',
+                ], 404);
+            }
+
+            return null;
+        });
+
+        // Implicit route-model binding wraps the ModelNotFoundException
+        // in a NotFoundHttpException before it reaches the handler, so
+        // the same generic shape is applied to that wrapped form too.
+        // (A plain unknown-URL 404 has no such previous exception and
+        // keeps the framework rendering.)
+        $exceptions->render(function (NotFoundHttpException $e, Request $request) {
+            if ($request->is('api/*') && $e->getPrevious() instanceof ModelNotFoundException) {
+                return response()->json([
+                    'code' => 'not_found',
+                    'message' => 'Not available.',
+                ], 404);
             }
 
             return null;

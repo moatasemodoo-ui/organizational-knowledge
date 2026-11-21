@@ -18,6 +18,15 @@
 
 ## Log
 
+### 2026-11-21 — Hardening: five fixes from the security audit
+
+- **Security headers:** new `SecurityHeaders` middleware on the whole API group sets `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`, `Referrer-Policy: no-referrer`, `Content-Security-Policy: default-src 'none'` and HSTS, and strips `X-Powered-By`; the Docker image also sets `expose_php = Off` (`00-hardening.ini`).
+- **Rate limiting (public endpoints only):** named limiters in `AppServiceProvider` — login 30/min per username + IP, reset requests 20/hour per IP — applied to the two public routes in `routes/api/auth.php`. Authenticated routes are deliberately not throttled; the account lockout stays the first line of defence.
+- **Token expiration:** Sanctum `expiration` is now 7 days (`SANCTUM_EXPIRATION`, default 10080 minutes) instead of never; revocation on password change/block/logout is unchanged.
+- **Safer defaults:** `APP_DEBUG=false` in both `.env.example` files, with a comment that `true` is for local debugging only, never production.
+- **Generic API 404:** a missing model (via `findOrFail` or implicit route binding, which wraps it in `NotFoundHttpException`) now returns the standard `{"code": "not_found", "message": "Not available."}` shape instead of Laravel's default message naming the internal model class.
+- **Tests:** new `tests/Feature/HardeningTest.php` (4 tests, 48 assertions) covers the headers, the login 429, the expired-token 401, and the leak-free 404. Full suite: **170 tests, 892 assertions, all green** (was 166 / 844).
+
 ### 2026-11-21 — Refactor: per-module route files, note-editor split, dead template code removed
 
 - **Routes (backend):** `routes/api.php` is now a slim index that `require`s one file per module from `routes/api/` — `health`, `auth` (Module 1), `notes` (Module 2), `files` (Module 3), `projects`, `workflow` (Modules 6 + 5), `discovery` (Modules 4 + 8), `platform` (Modules 7 + 9 + 10 + 11 + 12 + Home). No route changed: `php artisan route:list` before/after shows the identical 93 routes with identical middleware, and the full suite stays green (166 tests, 844 assertions).
