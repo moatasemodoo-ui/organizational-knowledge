@@ -18,6 +18,12 @@
 
 ## Log
 
+### 2026-11-22 — Fix: app health check too strict for Windows (healthy app blocked worker + nginx)
+
+- **Also found by the first laptop run:** on Windows, `okp-app` was permanently labelled "unhealthy" although the API served fine — the health check ran `php artisan --version` with only a 5 s timeout, while artisan boots slower than that through the Windows bind mount (the same mount slowness behind the Composer timeout below). Because `worker` and `nginx` wait for `service_healthy`, a fresh `docker compose up` refused to start them; the workaround was a manual `up -d --no-deps`.
+- **Fix:** the app health check in `docker-compose.yml` now allows `timeout: 30s` plus `start_period: 60s`, with a comment recording why. On a Linux server the check answers in ~1 s, so the headroom changes nothing there; on Windows a normal `docker compose up -d` now starts the whole stack in one command.
+- **Files changed:** `docker-compose.yml`, `PROGRESS.md`.
+
 ### 2026-11-22 — Fix: missing cache table broke fresh Docker installs (login 500, worker crash loop)
 
 - **Found by the first real Docker run (Ahmed's laptop, same day):** login returned HTTP 500 and the queue worker crash-looped, both ending at `SQLSTATE[42P01]: relation "cache" does not exist`. The app is configured for the database cache store (`CACHE_STORE=database`, the Laravel default in `config/cache.php` and `backend/.env.example`), and two things depend on it on every request cycle: the login rate limiter (`throttle:login`) and the queue worker's restart-timestamp check. But the hand-written Phase 0 skeleton never included the stock cache-table migration — it kept `jobs` / `job_batches` / `failed_jobs` only. Sandbox development never caught it: PHPUnit uses the array cache store, and the native runs did not exercise the database cache path the way the Docker stack does.

@@ -53,10 +53,17 @@ services:
       meilisearch:
         condition: service_started
     healthcheck:
+      # Generous limits on purpose: on Windows the backend is bind-mounted
+      # from the host filesystem, where `php artisan` can take well over
+      # 5 s just to boot — the original 5 s timeout marked a perfectly
+      # healthy app "unhealthy" and blocked worker + nginx from starting
+      # (first seen on Ahmed's laptop, 2026-11-22). On a Linux server the
+      # check answers in about a second, so the headroom costs nothing.
       test: ["CMD", "php", "artisan", "--version"]
       interval: 30s
-      timeout: 5s
+      timeout: 30s
       retries: 3
+      start_period: 60s
     networks:
       - okp
 
