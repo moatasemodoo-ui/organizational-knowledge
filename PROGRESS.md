@@ -18,6 +18,12 @@
 
 ## Log
 
+### 2026-11-22 — Build fix: Alpine package mirror in the backend image
+
+- **Problem (found during the first run on Ahmed's laptop):** on some networks the Alpine package CDN `dl-cdn.alpinelinux.org` refuses connections, so the image build dies at the `apk add` step — "Connection refused" fetching `APKINDEX.tar.gz`, then every package reports "no such package" — before anything is installed. The Dockerfile itself was fine; the package index was simply unreachable.
+- **Fix:** `backend/Dockerfile` now rewrites the apk repository host to `mirrors.edge.kernel.org` (an official Alpine mirror with the identical layout) before installing packages. Verified before pushing: both v3.24 indexes (main + community, x86_64) return 200 on the mirror.
+- **Files changed:** `backend/Dockerfile`, `PROGRESS.md`.
+
 ### 2026-11-21 — Hardening: five fixes from the security audit
 
 - **Security headers:** new `SecurityHeaders` middleware on the whole API group sets `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`, `Referrer-Policy: no-referrer`, `Content-Security-Policy: default-src 'none'` and HSTS, and strips `X-Powered-By`; the Docker image also sets `expose_php = Off` (`00-hardening.ini`).

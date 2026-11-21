@@ -2,6 +2,12 @@
 # Used by the `app` service and the `worker` service (same image, different command).
 FROM php:8.3-fpm-alpine
 
+# Build-time package mirror: some networks refuse dl-cdn.alpinelinux.org
+# ("Connection refused" while fetching APKINDEX), which fails the build
+# before any package is found. mirrors.edge.kernel.org is an official
+# Alpine mirror with the identical layout, so only the host changes.
+RUN sed -i 's|dl-cdn.alpinelinux.org|mirrors.edge.kernel.org|' /etc/apk/repositories
+
 # System packages: git + unzip for Composer, postgresql client libs,
 # and the tools the app shells out to (ClamAV talks over TCP, so no daemon here).
 RUN apk add --no-cache \
