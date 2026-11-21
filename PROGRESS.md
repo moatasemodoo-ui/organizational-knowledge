@@ -18,6 +18,12 @@
 
 ## Log
 
+### 2026-11-22 — Fix: missing cache table broke fresh Docker installs (login 500, worker crash loop)
+
+- **Found by the first real Docker run (Ahmed's laptop, same day):** login returned HTTP 500 and the queue worker crash-looped, both ending at `SQLSTATE[42P01]: relation "cache" does not exist`. The app is configured for the database cache store (`CACHE_STORE=database`, the Laravel default in `config/cache.php` and `backend/.env.example`), and two things depend on it on every request cycle: the login rate limiter (`throttle:login`) and the queue worker's restart-timestamp check. But the hand-written Phase 0 skeleton never included the stock cache-table migration — it kept `jobs` / `job_batches` / `failed_jobs` only. Sandbox development never caught it: PHPUnit uses the array cache store, and the native runs did not exercise the database cache path the way the Docker stack does.
+- **Fix:** added `backend/database/migrations/2026_11_22_000001_create_cache_table.php` — the standard Laravel `cache` + `cache_locks` tables, in the project's migration style. Existing installs (including Ahmed's laptop) are repaired by a plain `php artisan migrate`; no data is touched.
+- **Files changed:** `backend/database/migrations/2026_11_22_000001_create_cache_table.php`, `PROGRESS.md`.
+
 ### 2026-11-22 — Build fix: Alpine package mirror in the backend image
 
 - **Problem (found during the first run on Ahmed's laptop):** on some networks the Alpine package CDN `dl-cdn.alpinelinux.org` refuses connections, so the image build dies at the `apk add` step — "Connection refused" fetching `APKINDEX.tar.gz`, then every package reports "no such package" — before anything is installed. The Dockerfile itself was fine; the package index was simply unreachable.
