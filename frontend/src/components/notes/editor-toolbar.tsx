@@ -1,0 +1,86 @@
+import { useTranslations } from "@/i18n";
+import { useEditorState, type Editor } from "@tiptap/react";
+import type { EditorDialogKind } from "./shared";
+
+/**
+ * The editor's formatting toolbar (Module 2).
+ * Word-like labelled buttons; insert actions open dialogs via onDialog.
+ */
+export function EditorToolbar({
+  editor,
+  onDialog,
+}: {
+  editor: Editor;
+  onDialog: (dialog: EditorDialogKind) => void;
+}) {
+  const t = useTranslations("content");
+
+  const state = useEditorState({
+    editor,
+    selector: ({ editor: ed }) => ({
+      bold: ed?.isActive("bold") ?? false,
+      italic: ed?.isActive("italic") ?? false,
+      underline: ed?.isActive("underline") ?? false,
+      strike: ed?.isActive("strike") ?? false,
+      h1: ed?.isActive("heading", { level: 1 }) ?? false,
+      h2: ed?.isActive("heading", { level: 2 }) ?? false,
+      h3: ed?.isActive("heading", { level: 3 }) ?? false,
+      bullet: ed?.isActive("bulletList") ?? false,
+      ordered: ed?.isActive("orderedList") ?? false,
+      quote: ed?.isActive("blockquote") ?? false,
+      code: ed?.isActive("codeBlock") ?? false,
+      canUndo: ed?.can().undo() ?? false,
+      canRedo: ed?.can().redo() ?? false,
+    }),
+  });
+
+  const toolBtn = (
+    label: string,
+    action: () => void,
+    active = false,
+    disabled = false,
+  ) => (
+    <button
+      key={label}
+      type="button"
+      disabled={disabled}
+      onClick={action}
+      className={`rounded-md px-2 py-1 text-xs ${
+        active
+          ? "bg-brand-500 text-white"
+          : "text-gray-600 hover:bg-gray-100 dark:text-gray-300 dark:hover:bg-gray-800"
+      } disabled:opacity-40`}
+    >
+      {label}
+    </button>
+  );
+
+  const sep = <span className="mx-1 h-5 w-px bg-gray-300 dark:bg-gray-700" />;
+
+  return (
+    <div className="mt-4 flex flex-wrap items-center gap-1 rounded-t-xl border border-b-0 border-gray-200 bg-gray-50 px-2 py-1.5 dark:border-gray-800 dark:bg-gray-900">
+      {toolBtn(t("editor.toolbar.undo"), () => editor.chain().focus().undo().run(), false, !state?.canUndo)}
+      {toolBtn(t("editor.toolbar.redo"), () => editor.chain().focus().redo().run(), false, !state?.canRedo)}
+      {sep}
+      {toolBtn(t("editor.toolbar.bold"), () => editor.chain().focus().toggleBold().run(), state?.bold)}
+      {toolBtn(t("editor.toolbar.italic"), () => editor.chain().focus().toggleItalic().run(), state?.italic)}
+      {toolBtn(t("editor.toolbar.underline"), () => editor.chain().focus().toggleUnderline().run(), state?.underline)}
+      {toolBtn(t("editor.toolbar.strike"), () => editor.chain().focus().toggleStrike().run(), state?.strike)}
+      {sep}
+      {toolBtn(t("editor.toolbar.heading1"), () => editor.chain().focus().toggleHeading({ level: 1 }).run(), state?.h1)}
+      {toolBtn(t("editor.toolbar.heading2"), () => editor.chain().focus().toggleHeading({ level: 2 }).run(), state?.h2)}
+      {toolBtn(t("editor.toolbar.heading3"), () => editor.chain().focus().toggleHeading({ level: 3 }).run(), state?.h3)}
+      {sep}
+      {toolBtn(t("editor.toolbar.bulletList"), () => editor.chain().focus().toggleBulletList().run(), state?.bullet)}
+      {toolBtn(t("editor.toolbar.orderedList"), () => editor.chain().focus().toggleOrderedList().run(), state?.ordered)}
+      {toolBtn(t("editor.toolbar.quote"), () => editor.chain().focus().toggleBlockquote().run(), state?.quote)}
+      {toolBtn(t("editor.toolbar.code"), () => editor.chain().focus().toggleCodeBlock().run(), state?.code)}
+      {sep}
+      {toolBtn(t("editor.toolbar.linkNote"), () => onDialog("noteLink"))}
+      {toolBtn(t("editor.toolbar.linkWeb"), () => onDialog("webLink"))}
+      {toolBtn(t("editor.toolbar.table"), () => onDialog("table"))}
+      {toolBtn(t("editor.toolbar.image"), () => onDialog("image"))}
+      {toolBtn(t("editor.toolbar.clear"), () => editor.chain().focus().unsetAllMarks().clearNodes().run())}
+    </div>
+  );
+}

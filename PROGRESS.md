@@ -18,6 +18,13 @@
 
 ## Log
 
+### 2026-11-21 — Refactor: per-module route files, note-editor split, dead template code removed
+
+- **Routes (backend):** `routes/api.php` is now a slim index that `require`s one file per module from `routes/api/` — `health`, `auth` (Module 1), `notes` (Module 2), `files` (Module 3), `projects`, `workflow` (Modules 6 + 5), `discovery` (Modules 4 + 8), `platform` (Modules 7 + 9 + 10 + 11 + 12 + Home). No route changed: `php artisan route:list` before/after shows the identical 93 routes with identical middleware, and the full suite stays green (166 tests, 844 assertions).
+- **Note editor (frontend):** `pages/app/note-editor.tsx` went from 846 lines to ~405 (page state + the smart-autosave engine). The visible pieces moved to reusable components in `src/components/notes/`: `note-create-page`, `editor-toolbar`, `meta-bar`, `format-assistant-panel`, `version-history`, `editor-dialogs`, plus a `shared.ts` for the common classes/types.
+- **Dead code (frontend):** an import-graph reachability pass from the app entry points found 133 unreachable files; the 2 test files were kept and **131 unused TailAdmin demo files were deleted** (the `pages/main` form/table demos, the `pages/others` UI-element demos, unused `components/ui` primitives, the vector map). Verified after deletion: `npm run build` (tsc + vite) passes and vitest stays 20/20.
+- **Files changed:** `backend/routes/api.php`, `backend/routes/api/*.php` (8 new), `frontend/src/pages/app/note-editor.tsx`, `frontend/src/components/notes/*` (7 new), `PROGRESS.md`. The 131 deletions are recorded locally; removing files from GitHub needs a separate step (the snapshot push tool only creates/updates), agreed with Ahmed.
+
 ### 2026-11-20 — Fix: MinIO image source (Docker Hub removal) + Phase 5 push landed
 
 - The Phase 5 push below landed after this entry's predecessor was written: commit `2271867` (see the Phase 5 entry for its content).
