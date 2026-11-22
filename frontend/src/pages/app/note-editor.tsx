@@ -1,3 +1,4 @@
+import { ComponentCard } from "@/components/shared/component-card";
 import { EditorToolbar } from "@/components/notes/editor-toolbar";
 import {
   ImageDialog,
@@ -71,10 +72,10 @@ export default function NoteEditorPage() {
   if (note.isError || !note.data) {
     return (
       <div className="mx-auto max-w-2xl p-6">
-        <p className="rounded-lg bg-gray-100 p-4 text-gray-600 dark:bg-gray-800 dark:text-gray-300">
+        <p className="rounded-2xl border border-dashed border-gray-300 p-8 text-center text-sm text-gray-500 dark:border-gray-700 dark:text-gray-400">
           هذه الملاحظة غير متاحة.
         </p>
-        <Link to="/notes" className="mt-3 inline-block text-brand-600 hover:underline">
+        <Link to="/notes" className="mt-4 inline-block text-xs font-semibold text-brand-500 hover:text-brand-600">
           ← عودة إلى الملاحظات
         </Link>
       </div>
@@ -135,7 +136,7 @@ function Editor({ note }: { note: NoteDetail }) {
     editorProps: {
       attributes: {
         class:
-          "prose prose-sm sm:prose dark:prose-invert max-w-none min-h-[320px] rounded-b-xl border border-gray-200 bg-white p-4 focus:outline-none dark:border-gray-800 dark:bg-gray-900",
+          "prose prose-sm sm:prose dark:prose-invert max-w-none min-h-[320px] px-4 py-4 focus:outline-none sm:px-6",
       },
       // Paste from Word: strip Word's private styles/classes so the
       // note keeps the system's own clean formatting.
@@ -223,42 +224,54 @@ function Editor({ note }: { note: NoteDetail }) {
   const statusText =
     status === "local" ? t("editor.savedLocally") : status === "syncing" ? t("editor.syncing") : t("editor.synced");
 
+  const statusPill =
+    status === "local"
+      ? "bg-warning-50 text-warning-600 dark:bg-warning-500/15 dark:text-orange-400"
+      : status === "syncing"
+        ? "bg-blue-light-50 text-blue-light-500 dark:bg-blue-light-500/15 dark:text-blue-light-500"
+        : "bg-success-50 text-success-600 dark:bg-success-500/15 dark:text-success-500";
+
   return (
-    <div className="mx-auto max-w-5xl p-4 md:p-6">
-      <div className="flex items-center justify-between gap-3">
-        <Link to="/notes" className="text-sm text-brand-600 hover:underline">
+    <div className="mx-auto max-w-6xl p-4 md:p-6">
+      <div className="mb-4 flex items-center justify-between gap-3">
+        <Link to="/notes" className="text-xs font-semibold text-brand-500 hover:text-brand-600">
           ← {t("notes.backToNotes")}
         </Link>
         <Link
           to={`/graph?type=note&id=${note.id}`}
-          className="text-sm text-brand-600 hover:underline"
+          className="text-xs font-semibold text-brand-500 hover:text-brand-600"
         >
           {tGraph("title")}
         </Link>
       </div>
 
-      <div className="mt-3 flex flex-wrap items-start gap-3">
-        <input
-          value={title}
-          disabled={!canEdit}
-          onChange={(e) => setTitle(e.target.value)}
-          onBlur={() => title !== note.title && applyMeta({ title })}
-          placeholder={t("editor.titlePlaceholder")}
-          className="min-w-64 flex-1 rounded-lg border border-gray-300 px-3 py-2 text-lg font-semibold dark:border-gray-700 dark:bg-gray-800 dark:text-white"
-        />
-        <LevelBadge level={note.confidentiality_level} />
-        <span className="rounded-full bg-gray-100 px-2 py-1 text-xs text-gray-500 dark:bg-gray-800 dark:text-gray-400">
-          {statusText}
-        </span>
-      </div>
+      {/* Editor surface (prototype NoteDetail composition): one white
+          card holding title, meta strip, toolbar and the page itself. */}
+      <div className="overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-xs dark:border-gray-800 dark:bg-gray-900">
+        <div className="flex flex-wrap items-center gap-3 px-4 pt-5 sm:px-6">
+          <input
+            value={title}
+            disabled={!canEdit}
+            onChange={(e) => setTitle(e.target.value)}
+            onBlur={() => title !== note.title && applyMeta({ title })}
+            placeholder={t("editor.titlePlaceholder")}
+            className="min-w-64 flex-1 bg-transparent text-xl font-bold text-gray-800 placeholder:text-gray-400 focus:outline-none dark:text-white"
+          />
+          <LevelBadge level={note.confidentiality_level} />
+          <span
+            className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-theme-xs font-medium ${statusPill}`}
+          >
+            {statusText}
+          </span>
+        </div>
 
-      {note.draft && (
-        <p className="mt-3 rounded-lg bg-blue-50 p-3 text-sm text-blue-800 dark:bg-blue-900/30 dark:text-blue-200">
-          {t("editor.draftRestored")}
-        </p>
-      )}
-      {metaError && (
-        <div className="mt-3 rounded-lg bg-red-50 p-3 text-sm text-red-700 dark:bg-red-900/30 dark:text-red-300">
+        {note.draft && (
+          <p className="mx-4 mt-4 rounded-xl bg-blue-light-50 p-4 text-sm font-medium text-blue-light-700 sm:mx-6 dark:bg-blue-light-950/30 dark:text-blue-light-400">
+            {t("editor.draftRestored")}
+          </p>
+        )}
+        {metaError && (
+          <div className="mx-4 mt-3 rounded-xl bg-error-50 p-4 text-sm font-medium text-error-700 sm:mx-6 dark:bg-error-950/30 dark:text-error-400">
           <p>{metaError}</p>
           {suggested && (
             <button
@@ -273,69 +286,80 @@ function Editor({ note }: { note: NoteDetail }) {
             </button>
           )}
         </div>
-      )}
-      {note.aliases.length > 0 && (
-        <p className="mt-2 text-xs text-gray-500">
-          {t("editor.aliases")}: {note.aliases.join("، ")}
-        </p>
-      )}
+        )}
+        {note.aliases.length > 0 && (
+          <p className="mt-3 px-4 text-xs text-gray-500 sm:px-6 dark:text-gray-400">
+            {t("editor.aliases")}: {note.aliases.join("، ")}
+          </p>
+        )}
 
-      <MetaBar note={note} canEdit={canEdit} onApply={applyMeta} />
+        <div className="mt-4">
+          <MetaBar note={note} canEdit={canEdit} onApply={applyMeta} />
+        </div>
 
-      {canEdit && <EditorToolbar editor={editor} onDialog={setDialog} />}
-      <EditorContent editor={editor} />
+        {canEdit && <EditorToolbar editor={editor} onDialog={setDialog} />}
+        <EditorContent editor={editor} />
+      </div>
 
-      <div className="mt-4 grid gap-4 lg:grid-cols-[1fr_320px]">
-        <div className="flex flex-wrap items-start gap-2">
-          {canEdit && (
-            <>
-              <input
-                value={changeNote}
-                onChange={(e) => setChangeNote(e.target.value)}
-                placeholder={t("editor.changeNote")}
-                className="w-64 rounded-lg border border-gray-300 px-3 py-2 text-sm dark:border-gray-700 dark:bg-gray-800 dark:text-white"
-              />
+      <div className="mt-6 grid gap-4 md:gap-6 lg:grid-cols-12">
+        <div className="lg:col-span-7">
+          <ComponentCard>
+            <div className="flex flex-wrap items-center gap-2">
+              {canEdit && (
+                <>
+                  <div className="w-64 max-w-full">
+                    <input
+                      value={changeNote}
+                      onChange={(e) => setChangeNote(e.target.value)}
+                      placeholder={t("editor.changeNote")}
+                      className="h-11 w-full rounded-lg border border-gray-300 bg-transparent px-4 py-2.5 text-sm shadow-theme-xs placeholder:text-gray-400 focus:border-brand-300 focus:outline-hidden focus:ring-3 focus:ring-brand-500/10 dark:border-gray-700 dark:bg-gray-900 dark:text-white"
+                    />
+                  </div>
+                  <button
+                    type="button"
+                    disabled={saveVersionMutation.isPending}
+                    onClick={async () => {
+                      await syncNow();
+                      saveVersionMutation.mutate(changeNote || undefined, {
+                        onSuccess: () => setChangeNote(""),
+                      });
+                    }}
+                    className="inline-flex h-11 items-center gap-1.5 rounded-xl bg-brand-500 px-4 text-xs font-bold text-white shadow-xs transition hover:bg-brand-600 disabled:opacity-50"
+                  >
+                    {t("editor.saveVersion")}
+                  </button>
+                </>
+              )}
               <button
                 type="button"
-                disabled={saveVersionMutation.isPending}
-                onClick={async () => {
-                  await syncNow();
-                  saveVersionMutation.mutate(changeNote || undefined, {
-                    onSuccess: () => setChangeNote(""),
-                  });
+                className={btnCls}
+                onClick={() => {
+                  setShowHistory((v) => !v);
+                  if (!versionsQuery.data) void versionsQuery.refetch();
                 }}
-                className="rounded-lg bg-brand-500 px-4 py-2 text-sm font-medium text-white hover:bg-brand-600 disabled:opacity-50"
               >
-                {t("editor.saveVersion")}
+                {t("editor.history.title")} ({note.versions_count})
               </button>
-            </>
-          )}
-          <button
-            type="button"
-            className={btnCls}
-            onClick={() => {
-              setShowHistory((v) => !v);
-              if (!versionsQuery.data) void versionsQuery.refetch();
-            }}
-          >
-            {t("editor.history.title")} ({note.versions_count})
-          </button>
-          <button type="button" className={btnCls} onClick={() => doExport("pdf")}>
-            {t("editor.export")}: {t("editor.exportPdf")}
-          </button>
-          <button type="button" className={btnCls} onClick={() => doExport("md")}>
-            {t("editor.export")}: {t("editor.exportText")}
-          </button>
+              <button type="button" className={btnCls} onClick={() => doExport("pdf")}>
+                {t("editor.export")}: {t("editor.exportPdf")}
+              </button>
+              <button type="button" className={btnCls} onClick={() => doExport("md")}>
+                {t("editor.export")}: {t("editor.exportText")}
+              </button>
+            </div>
+          </ComponentCard>
         </div>
 
         {canEdit && (
-          <FormatAssistantPanel
-            suggestions={suggestions}
-            onApply={(suggestion) => {
-              const next = applySuggestion(docJson, suggestion, { title });
-              editor.commands.setContent(next);
-            }}
-          />
+          <div className="lg:col-span-5">
+            <FormatAssistantPanel
+              suggestions={suggestions}
+              onApply={(suggestion) => {
+                const next = applySuggestion(docJson, suggestion, { title });
+                editor.commands.setContent(next);
+              }}
+            />
+          </div>
         )}
       </div>
 

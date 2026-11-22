@@ -5,12 +5,21 @@ import { useTranslations } from "@/i18n";
 import { itemPath, type SearchItemType } from "@/services/discovery";
 import { useMemo, useState } from "react";
 import { Link, useSearchParams } from "react-router";
+import {
+  ComponentCard,
+  emptyStateClass,
+  filterInputClass,
+  primaryBtnClass,
+  secondaryBtnClass,
+} from "@/components/shared/component-card";
+import { PageBreadcrumb } from "@/components/shared/page-breadcrumb";
+import { SearchIcon } from "@/icons";
 import { LevelBadge } from "./notes";
 
 const TYPE_CHIP_STYLES: Record<SearchItemType, string> = {
-  note: "bg-brand-50 text-brand-700 dark:bg-brand-500/10 dark:text-brand-300",
-  file: "bg-green-50 text-green-700 dark:bg-green-500/10 dark:text-green-300",
-  document: "bg-orange-50 text-orange-700 dark:bg-orange-500/10 dark:text-orange-300",
+  note: "bg-brand-50 text-brand-600 dark:bg-brand-500/15 dark:text-brand-300",
+  file: "bg-success-50 text-success-600 dark:bg-success-500/15 dark:text-success-500",
+  document: "bg-warning-50 text-warning-600 dark:bg-warning-500/15 dark:text-warning-500",
 };
 
 /** Split a snippet into plain / highlighted segments (see Snippet). */
@@ -39,7 +48,7 @@ function Snippet({ snippet }: { snippet: string }) {
     <p className="mt-1 line-clamp-3 text-sm text-gray-600 dark:text-gray-300">
       {snippetSegments(snippet).map((segment, i) =>
         segment.highlighted ? (
-          <mark key={i} className="rounded bg-yellow-200 px-0.5 dark:bg-yellow-500/40">
+          <mark key={i} className="rounded bg-warning-100 px-0.5 text-warning-800 dark:bg-warning-500/30 dark:text-warning-100">
             {segment.text}
           </mark>
         ) : (
@@ -110,31 +119,32 @@ function SearchWorkspace({ urlQuery }: { urlQuery: string }) {
     setSearchParams(input.trim() ? { q: input.trim() } : {});
   };
 
-  const inputClass =
-    "rounded-lg border border-gray-300 px-3 py-2 dark:border-gray-700 dark:bg-gray-800 dark:text-white";
+  const inputClass = filterInputClass;
 
   return (
-    <div className="mx-auto max-w-5xl p-4 md:p-6">
-      <h1 className="mb-5 text-2xl font-semibold text-gray-800 dark:text-white">{t("title")}</h1>
+    <div className="mx-auto max-w-6xl p-4 md:p-6">
+      <PageBreadcrumb pageTitle={t("title")} />
 
-      <form onSubmit={submit} className="mb-4 flex gap-2">
-        <input
-          value={input}
-          onChange={(e) => setInput(e.target.value)}
-          placeholder={t("placeholder")}
-          className={`min-w-52 flex-1 ${inputClass}`}
-          autoFocus
-        />
-        <button
-          type="submit"
-          className="rounded-lg bg-brand-500 px-4 py-2 font-medium text-white hover:bg-brand-600"
-        >
+      <form onSubmit={submit} className="mb-5 flex gap-2">
+        <div className="relative min-w-52 flex-1">
+          <span className="pointer-events-none absolute start-4 top-1/2 -translate-y-1/2 text-gray-400">
+            <SearchIcon className="size-5" />
+          </span>
+          <input
+            value={input}
+            onChange={(e) => setInput(e.target.value)}
+            placeholder={t("placeholder")}
+            className="h-12 w-full rounded-2xl border border-gray-200 bg-white ps-11 pe-4 text-sm shadow-theme-xs transition focus:border-brand-300 focus:outline-hidden focus:ring-3 focus:ring-brand-500/10 dark:border-gray-800 dark:bg-gray-900 dark:text-white"
+            autoFocus
+          />
+        </div>
+        <button type="submit" className={`${primaryBtnClass} h-12 px-5`}>
           {t("button")}
         </button>
       </form>
 
-      {/* Type chips */}
-      <div className="mb-4 flex flex-wrap items-center gap-2">
+      {/* Type tabs (prototype pill group) */}
+      <div className="mb-5 inline-flex flex-wrap items-center gap-1 rounded-xl bg-gray-100 p-1 dark:bg-gray-800">
         {([undefined, "note", "file", "document"] as (SearchItemType | undefined)[]).map((value) => (
           <button
             key={value ?? "all"}
@@ -143,10 +153,10 @@ function SearchWorkspace({ urlQuery }: { urlQuery: string }) {
               setType(value);
               setPage(1);
             }}
-            className={`rounded-full px-3 py-1.5 text-sm font-medium ${
+            className={`rounded-lg px-3 py-1.5 text-xs font-semibold transition ${
               type === value
-                ? "bg-brand-500 text-white"
-                : "bg-gray-100 text-gray-700 hover:bg-gray-200 dark:bg-gray-800 dark:text-gray-200"
+                ? "bg-white text-gray-800 shadow-xs dark:bg-gray-900 dark:text-white"
+                : "text-gray-500 hover:text-gray-700 dark:text-gray-400"
             }`}
           >
             {value === undefined ? t("types.all") : t(`types.${value}`)}
@@ -155,7 +165,9 @@ function SearchWorkspace({ urlQuery }: { urlQuery: string }) {
       </div>
 
       {/* Filters */}
-      <div className="mb-5 flex flex-wrap gap-2">
+      <div className="mb-6">
+        <ComponentCard>
+          <div className="flex flex-wrap items-center gap-2">
         <select
           value={departmentId ?? ""}
           onChange={(e) => {
@@ -198,8 +210,8 @@ function SearchWorkspace({ urlQuery }: { urlQuery: string }) {
           className={inputClass}
           aria-label={t("filters.tag")}
         />
-        <label className="flex items-center gap-1 text-sm text-gray-600 dark:text-gray-300">
-          {t("filters.from")}
+            <label className="flex items-center gap-1.5 text-xs text-gray-500 dark:text-gray-400">
+              {t("filters.from")}
           <input
             type="date"
             value={from}
@@ -210,39 +222,35 @@ function SearchWorkspace({ urlQuery }: { urlQuery: string }) {
             className={inputClass}
           />
         </label>
-        <label className="flex items-center gap-1 text-sm text-gray-600 dark:text-gray-300">
-          {t("filters.to")}
-          <input
-            type="date"
-            value={to}
-            onChange={(e) => {
-              setTo(e.target.value);
-              setPage(1);
-            }}
-            className={inputClass}
-          />
-        </label>
+            <label className="flex items-center gap-1.5 text-xs text-gray-500 dark:text-gray-400">
+              {t("filters.to")}
+              <input
+                type="date"
+                value={to}
+                onChange={(e) => {
+                  setTo(e.target.value);
+                  setPage(1);
+                }}
+                className={inputClass}
+              />
+            </label>
+          </div>
+        </ComponentCard>
       </div>
 
       {/* States */}
-      {!urlQuery && (
-        <div className="rounded-xl border border-dashed border-gray-300 p-6 text-gray-600 dark:border-gray-700 dark:text-gray-300">
-          {t("guidance")}
-        </div>
-      )}
+      {!urlQuery && <div className={emptyStateClass}>{t("guidance")}</div>}
 
-      {urlQuery && results.isPending && <p className="text-gray-500 dark:text-gray-400">…</p>}
+      {urlQuery && results.isPending && <p className="text-center text-xs text-gray-400">…</p>}
 
       {results.data?.degraded && (
-        <div className="mb-4 rounded-xl border border-amber-300 bg-amber-50 p-3 text-sm text-amber-800 dark:border-amber-500/40 dark:bg-amber-500/10 dark:text-amber-200">
+        <div className="mb-4 rounded-xl border border-warning-200 bg-warning-50/60 p-4 text-sm font-medium text-warning-700 dark:border-warning-900/40 dark:bg-warning-950/20 dark:text-warning-500">
           {t("degraded")}
         </div>
       )}
 
       {results.data && urlQuery && results.data.total === 0 && (
-        <div className="rounded-xl border border-dashed border-gray-300 p-6 text-gray-600 dark:border-gray-700 dark:text-gray-300">
-          {t("noResults")}
-        </div>
+        <div className={emptyStateClass}>{t("noResults")}</div>
       )}
 
       {results.data && results.data.total > 0 && (
@@ -254,17 +262,17 @@ function SearchWorkspace({ urlQuery }: { urlQuery: string }) {
             {results.data.data.map((item) => (
               <li
                 key={`${item.type}:${item.id}`}
-                className="rounded-xl border border-gray-200 bg-white p-4 dark:border-gray-800 dark:bg-gray-900"
+                className="rounded-2xl border border-gray-200 bg-white p-5 shadow-xs transition hover:border-brand-400 hover:shadow-theme-md dark:border-gray-800 dark:bg-gray-900"
               >
                 <div className="flex flex-wrap items-center gap-2">
                   <span
-                    className={`inline-flex items-center rounded-full px-2 py-0.5 text-xs font-medium ${TYPE_CHIP_STYLES[item.type]}`}
+                    className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-theme-xs font-medium ${TYPE_CHIP_STYLES[item.type]}`}
                   >
                     {t(`types.${item.type}`)}
                   </span>
                   <Link
                     to={itemPath(item.type, item.id)}
-                    className="font-medium text-gray-800 hover:underline dark:text-white"
+                    className="text-sm font-semibold text-gray-800 hover:text-brand-500 dark:text-white"
                   >
                     {item.title}
                   </Link>
@@ -275,7 +283,7 @@ function SearchWorkspace({ urlQuery }: { urlQuery: string }) {
                   </span>
                   <Link
                     to={`/graph?type=${item.type}&id=${item.id}`}
-                    className="ms-auto text-xs font-medium text-brand-600 hover:underline dark:text-brand-300"
+                    className="ms-auto text-xs font-semibold text-brand-500 hover:text-brand-600"
                   >
                     {tg("title")}
                   </Link>
@@ -291,23 +299,23 @@ function SearchWorkspace({ urlQuery }: { urlQuery: string }) {
           </ul>
 
           {totalPages > 1 && (
-            <div className="mt-5 flex items-center justify-center gap-3">
+            <div className="mt-6 flex items-center justify-center gap-3">
               <button
                 type="button"
                 disabled={page <= 1}
                 onClick={() => setPage((p) => p - 1)}
-                className="rounded-lg border border-gray-300 px-3 py-1.5 text-sm disabled:opacity-40 dark:border-gray-700 dark:text-gray-200"
+                className={secondaryBtnClass}
               >
                 {t("previous")}
               </button>
-              <span className="text-sm text-gray-600 dark:text-gray-300">
+              <span className="text-xs font-medium text-gray-500 dark:text-gray-400">
                 {t("page")} {page} / {totalPages}
               </span>
               <button
                 type="button"
                 disabled={page >= totalPages}
                 onClick={() => setPage((p) => p + 1)}
-                className="rounded-lg border border-gray-300 px-3 py-1.5 text-sm disabled:opacity-40 dark:border-gray-700 dark:text-gray-200"
+                className={secondaryBtnClass}
               >
                 {t("next")}
               </button>

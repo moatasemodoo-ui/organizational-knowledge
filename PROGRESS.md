@@ -18,6 +18,13 @@
 
 ## Log
 
+### 2026-11-22 — Front-end re-skin: production UI now matches the approved Term-1 prototype (branch: reskin-prototype-look)
+
+- **Why:** the Term-2 implementation had stripped TailAdmin to a minimal shell with plain pages, so the shipped UI did not look like the TailAdmin v2.3.0 prototype the supervisors approved in Term 1. Per Ahmed's direction, the re-skin takes **only the look and layout** from that prototype (extracted and studied file by file) and applies it to the production front-end; all logic, API wiring, routes, i18n content, and the simplified-requirements behaviour (3 confidentiality levels, TipTap editor, lifecycle) are unchanged.
+- **Stage 1 (commit 982dd3c):** ported the prototype's full `@theme` token set (its gray + semantic palettes were missing entirely — parts of the UI silently rendered in Tailwind defaults), rebuilt the app shell (280px sidebar, logo tile, group labels, brand active states; header with 380px search + ⌘K chip) and the login page (prototype split layout, brand-950 panel) on the existing v2.5.1 base.
+- **Stage 2 (this commit):** every module page recomposed in the prototype's compositions via a shared ComponentCard/StatCard/table language — Home (welcome banner + journey cards), Overview (the 6 manager cards), Notes (card grid, editor surface with meta bar + side panels), Files (prototype table, dropzone, preview side drawer), Documents + Review + Document detail (semantic status badges, tables, lifecycle buttons), Handover (wizard-style cards), My Tasks, Search, Graph, Notifications, Settings, Admin (users/departments/templates/audit/reset requests), 403 page, and change-password in the same split auth layout as login. No charts were added: the data hooks expose counts/lists only, and inventing time-series data was out of scope.
+- **Verification:** `npm run build` ✓, vitest 20/20 ✓ (identical to the pre-re-skin baseline). Lives on branch `reskin-prototype-look` only; `main` is untouched until Ahmed tests the branch live and approves the merge.
+
 ### 2026-11-22 — Fix: app health check too strict for Windows (healthy app blocked worker + nginx)
 
 - **Also found by the first laptop run:** on Windows, `okp-app` was permanently labelled "unhealthy" although the API served fine — the health check ran `php artisan --version` with only a 5 s timeout, while artisan boots slower than that through the Windows bind mount (the same mount slowness behind the Composer timeout below). Because `worker` and `nginx` wait for `service_healthy`, a fresh `docker compose up` refused to start them; the workaround was a manual `up -d --no-deps`.

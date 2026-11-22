@@ -21,11 +21,23 @@ import { StatusBadge } from "./documents";
 import { LevelBadge } from "./notes";
 
 const BANNER_STYLES: Record<string, string> = {
-  draft: "border-gray-300 bg-gray-50 dark:border-gray-700 dark:bg-gray-800/60",
-  in_review: "border-orange-300 bg-orange-50 dark:border-orange-800 dark:bg-orange-900/20",
-  approved: "border-green-300 bg-green-50 dark:border-green-800 dark:bg-green-900/20",
-  archived: "border-blue-300 bg-blue-50 dark:border-blue-800 dark:bg-blue-900/20",
+  draft: "border-gray-200 bg-gray-50 dark:border-gray-800 dark:bg-white/[0.03]",
+  in_review: "border-warning-200 bg-warning-50/60 dark:border-warning-900/40 dark:bg-warning-950/20",
+  approved: "border-success-200 bg-success-50/60 dark:border-success-900/40 dark:bg-success-950/20",
+  archived: "border-blue-light-200 bg-blue-light-50/60 dark:border-blue-light-900/40 dark:bg-blue-light-950/20",
 };
+
+/** Prototype action-button language for the lifecycle actions. */
+const primaryBtn =
+  "inline-flex items-center gap-1.5 rounded-xl bg-brand-500 px-4 py-2 text-xs font-bold text-white shadow-xs transition hover:bg-brand-600 disabled:opacity-50";
+const successBtn =
+  "inline-flex items-center gap-1.5 rounded-xl bg-success-600 px-4 py-2 text-xs font-bold text-white shadow-xs transition hover:bg-success-700 disabled:opacity-50";
+const dangerBtn =
+  "inline-flex items-center gap-1.5 rounded-xl bg-error-600 px-4 py-2 text-xs font-bold text-white shadow-xs transition hover:bg-error-700 disabled:opacity-50";
+const dangerOutlineBtn =
+  "inline-flex items-center gap-1.5 rounded-xl border border-error-300 bg-white px-4 py-2 text-xs font-semibold text-error-600 shadow-xs transition hover:bg-error-50 dark:border-error-800 dark:bg-gray-900 dark:text-error-500 dark:hover:bg-error-950/30";
+const secondaryBtn =
+  "inline-flex items-center gap-1.5 rounded-xl border border-gray-200 bg-white px-4 py-2 text-xs font-semibold text-gray-600 shadow-xs transition hover:bg-gray-50 disabled:opacity-50 dark:border-gray-800 dark:bg-gray-900 dark:text-gray-300 dark:hover:bg-gray-800";
 
 /**
  * Module 6 — one official document: the plain-language status banner
@@ -45,10 +57,10 @@ export default function DocumentDetailPage() {
   if (document.isError || !document.data) {
     return (
       <div className="mx-auto max-w-3xl p-6">
-        <p className="rounded-lg bg-gray-100 p-4 text-gray-600 dark:bg-gray-800 dark:text-gray-300">
+        <p className="rounded-2xl border border-dashed border-gray-300 p-8 text-center text-sm text-gray-500 dark:border-gray-700 dark:text-gray-400">
           {t("detail.notAvailable")}
         </p>
-        <Link to="/documents" className="mt-3 inline-block text-brand-600 hover:underline">
+        <Link to="/documents" className="mt-4 inline-block text-xs font-semibold text-brand-500 hover:text-brand-600">
           ← {t("detail.backToList")}
         </Link>
       </div>
@@ -91,7 +103,7 @@ function Detail({ doc }: { doc: DocumentDetail }) {
     editorProps: {
       attributes: {
         class:
-          "prose prose-sm sm:prose dark:prose-invert max-w-none min-h-[240px] rounded-b-xl border border-gray-200 bg-white p-4 focus:outline-none dark:border-gray-800 dark:bg-gray-900",
+          "prose prose-sm sm:prose dark:prose-invert max-w-none min-h-[240px] px-4 py-4 focus:outline-none sm:px-6",
       },
     },
   });
@@ -106,82 +118,84 @@ function Detail({ doc }: { doc: DocumentDetail }) {
   };
 
   return (
-    <div className="mx-auto max-w-3xl p-4 md:p-6">
-      <div className="flex items-center justify-between gap-3">
-        <Link to="/documents" className="text-sm text-brand-600 hover:underline">
+    <div className="mx-auto max-w-5xl p-4 md:p-6">
+      <div className="mb-4 flex items-center justify-between gap-3">
+        <Link to="/documents" className="text-xs font-semibold text-brand-500 hover:text-brand-600">
           ← {t("detail.backToList")}
         </Link>
         <Link
           to={`/graph?type=document&id=${doc.id}`}
-          className="text-sm text-brand-600 hover:underline"
+          className="text-xs font-semibold text-brand-500 hover:text-brand-600"
         >
           {tGraph("title")}
         </Link>
       </div>
 
-      <div className="mt-3 flex flex-wrap items-start gap-3">
-        <div className="min-w-0 flex-1">
-          {editable ? (
-            <input
-              value={title}
-              onChange={(e) => setTitle(e.target.value)}
-              aria-label={t("detail.titleLabel")}
-              className="w-full rounded-lg border border-gray-300 px-3 py-2 text-xl font-semibold dark:border-gray-700 dark:bg-gray-800 dark:text-white"
-            />
-          ) : (
-            <h1 className="text-2xl font-semibold text-gray-800 dark:text-white">{doc.title}</h1>
-          )}
-          <div className="mt-2 flex flex-wrap items-center gap-2 text-sm text-gray-500 dark:text-gray-400">
-            <span>{t("documents.version")} {doc.version_number}</span>
-            <span>· {t("detail.author")}: {doc.author_name}</span>
-            <span>· {doc.department_name}</span>
-            {doc.claimed_by_name && doc.status === "in_review" && (
-              <span>· {t("detail.claimedBy")}: {doc.claimed_by_name}</span>
+      {/* Document surface (prototype DocumentDetail composition). */}
+      <div className="overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-xs dark:border-gray-800 dark:bg-gray-900">
+        <div className="flex flex-wrap items-start gap-3 px-4 pt-5 sm:px-6">
+          <div className="min-w-0 flex-1">
+            {editable ? (
+              <input
+                value={title}
+                onChange={(e) => setTitle(e.target.value)}
+                aria-label={t("detail.titleLabel")}
+                className="w-full bg-transparent text-xl font-bold text-gray-800 placeholder:text-gray-400 focus:outline-none dark:text-white"
+              />
+            ) : (
+              <h1 className="text-xl font-bold text-gray-800 dark:text-white">{doc.title}</h1>
             )}
+            <div className="mt-2 flex flex-wrap items-center gap-2 text-sm text-gray-500 dark:text-gray-400">
+              <span>{t("documents.version")} {doc.version_number}</span>
+              <span>· {t("detail.author")}: {doc.author_name}</span>
+              <span>· {doc.department_name}</span>
+              {doc.claimed_by_name && doc.status === "in_review" && (
+                <span>· {t("detail.claimedBy")}: {doc.claimed_by_name}</span>
+              )}
+            </div>
           </div>
+          <LevelBadge level={doc.confidentiality_level} />
+          <StatusBadge status={doc.status} />
         </div>
-        <LevelBadge level={doc.confidentiality_level} />
-        <StatusBadge status={doc.status} />
-      </div>
 
-      {/* Plain-language status banner (DL-07) — computed by the server. */}
-      <div className={`mt-4 rounded-xl border p-4 ${BANNER_STYLES[doc.status]}`}>
-        <p className="font-medium text-gray-800 dark:text-gray-100">{doc.status_banner.summary}</p>
-        <p className="mt-1 text-sm text-gray-600 dark:text-gray-300">
-          <span className="font-medium">{t("detail.nextStep")}:</span> {doc.status_banner.next_step}
-        </p>
-        {doc.status === "draft" && doc.rejection_reason && (
-          <p className="mt-2 text-sm text-red-700 dark:text-red-300">
-            {t("detail.rejectionReason")}: {doc.rejection_reason}
+        {/* Plain-language status banner (DL-07) — computed by the server. */}
+        <div className={`mx-4 mt-4 rounded-xl border p-4 sm:mx-6 ${BANNER_STYLES[doc.status]}`}>
+          <p className="font-medium text-gray-800 dark:text-gray-100">{doc.status_banner.summary}</p>
+          <p className="mt-1 text-sm text-gray-600 dark:text-gray-300">
+            <span className="font-medium">{t("detail.nextStep")}:</span> {doc.status_banner.next_step}
           </p>
-        )}
-      </div>
+          {doc.status === "draft" && doc.rejection_reason && (
+            <p className="mt-2 text-sm font-medium text-error-600 dark:text-error-500">
+              {t("detail.rejectionReason")}: {doc.rejection_reason}
+            </p>
+          )}
+        </div>
 
-      {doc.lineage.length > 1 && (
-        <div className="mt-4 flex flex-wrap items-center gap-2">
+        {doc.lineage.length > 1 && (
+          <div className="mt-4 flex flex-wrap items-center gap-2 px-4 sm:px-6">
           <span className="text-sm text-gray-500 dark:text-gray-400">{t("detail.lineage")}:</span>
           {doc.lineage.map((v, i) => (
             <span key={v.id} className="flex items-center gap-2">
               {i > 0 && <span className="text-gray-400">←</span>}
               {v.id === doc.id ? (
-                <span className="rounded-full bg-brand-100 px-2.5 py-1 text-xs font-medium text-brand-700 dark:bg-brand-900/40 dark:text-brand-300">
+                <span className="rounded-full bg-brand-50 px-2.5 py-1 text-xs font-semibold text-brand-600 dark:bg-brand-950/40 dark:text-brand-300">
                   {t("documents.version")} {v.version_number} · {t(`documents.status.${v.status}`)}
                 </span>
               ) : (
                 <Link
                   to={`/documents/${v.id}`}
-                  className="rounded-full bg-gray-100 px-2.5 py-1 text-xs text-gray-700 hover:bg-gray-200 dark:bg-gray-800 dark:text-gray-200"
+                  className="rounded-full bg-gray-100 px-2.5 py-1 text-xs font-medium text-gray-600 transition hover:bg-gray-200 dark:bg-gray-800 dark:text-gray-300"
                 >
                   {t("documents.version")} {v.version_number} · {t(`documents.status.${v.status}`)}
                 </Link>
               )}
             </span>
-          ))}
-        </div>
-      )}
+            ))}
+          </div>
+        )}
 
-      {error && (
-        <div className="mt-4 rounded-lg bg-red-50 p-3 text-sm text-red-700 dark:bg-red-900/30 dark:text-red-300">
+        {error && (
+          <div className="mx-4 mt-4 rounded-xl bg-error-50 p-4 text-sm font-medium text-error-700 sm:mx-6 dark:bg-error-950/30 dark:text-error-400">
           <p>{error.message}</p>
           {error.solutions && (
             <ul className="mt-1 list-inside list-disc">
@@ -189,12 +203,12 @@ function Detail({ doc }: { doc: DocumentDetail }) {
                 <li key={s}>{s}</li>
               ))}
             </ul>
-          )}
-        </div>
-      )}
+            )}
+          </div>
+        )}
 
-      {/* Actions — what shows depends on the state and on my role. */}
-      <div className="mt-4 flex flex-wrap gap-2">
+        {/* Actions — what shows depends on the state and on my role. */}
+        <div className="mt-5 flex flex-wrap gap-2 px-4 sm:px-6">
         {editable && (
           <button
             type="button"
@@ -210,7 +224,7 @@ function Detail({ doc }: { doc: DocumentDetail }) {
                 },
               );
             }}
-            className="rounded-lg border border-gray-300 px-4 py-2 text-sm font-medium dark:border-gray-700 dark:text-gray-100"
+            className={secondaryBtn}
           >
             {t("detail.saveChanges")}
           </button>
@@ -220,7 +234,7 @@ function Detail({ doc }: { doc: DocumentDetail }) {
             type="button"
             disabled={submit.isPending}
             onClick={() => act(submit.mutate)}
-            className="rounded-lg bg-brand-500 px-4 py-2 text-sm font-medium text-white hover:bg-brand-600 disabled:opacity-50"
+            className={primaryBtn}
           >
             {t("detail.submit")}
           </button>
@@ -230,7 +244,7 @@ function Detail({ doc }: { doc: DocumentDetail }) {
             type="button"
             disabled={claim.isPending}
             onClick={() => act(claim.mutate)}
-            className="rounded-lg bg-brand-500 px-4 py-2 text-sm font-medium text-white hover:bg-brand-600 disabled:opacity-50"
+            className={primaryBtn}
           >
             {t("detail.claim")}
           </button>
@@ -241,14 +255,14 @@ function Detail({ doc }: { doc: DocumentDetail }) {
               type="button"
               disabled={approve.isPending}
               onClick={() => act(approve.mutate)}
-              className="rounded-lg bg-green-600 px-4 py-2 text-sm font-medium text-white hover:bg-green-700 disabled:opacity-50"
+              className={successBtn}
             >
               {t("detail.approve")}
             </button>
             <button
               type="button"
               onClick={() => setShowReject(true)}
-              className="rounded-lg border border-red-300 px-4 py-2 text-sm font-medium text-red-700 hover:bg-red-50 dark:border-red-800 dark:text-red-300"
+              className={dangerOutlineBtn}
             >
               {t("detail.reject")}
             </button>
@@ -259,7 +273,7 @@ function Detail({ doc }: { doc: DocumentDetail }) {
             type="button"
             disabled={returnToQueue.isPending}
             onClick={() => act(returnToQueue.mutate)}
-            className="rounded-lg border border-gray-300 px-4 py-2 text-sm font-medium dark:border-gray-700 dark:text-gray-100"
+            className={secondaryBtn}
           >
             {t("detail.returnToQueue")}
           </button>
@@ -275,7 +289,7 @@ function Detail({ doc }: { doc: DocumentDetail }) {
                 onError: fail,
               });
             }}
-            className="rounded-lg bg-brand-500 px-4 py-2 text-sm font-medium text-white hover:bg-brand-600 disabled:opacity-50"
+            className={primaryBtn}
           >
             {t("detail.newVersion")}
           </button>
@@ -284,16 +298,20 @@ function Detail({ doc }: { doc: DocumentDetail }) {
           <button
             type="button"
             onClick={() => setConfirmArchive(true)}
-            className="rounded-lg border border-gray-300 px-4 py-2 text-sm font-medium dark:border-gray-700 dark:text-gray-100"
+            className={secondaryBtn}
           >
             {t("detail.archive")}
           </button>
         )}
-        {savedNote && <span className="self-center text-sm text-green-700 dark:text-green-400">{t("detail.saved")}</span>}
-      </div>
+          {savedNote && (
+            <span className="self-center text-sm font-medium text-success-600 dark:text-success-500">
+              {t("detail.saved")}
+            </span>
+          )}
+        </div>
 
-      {confirmArchive && (
-        <div className="mt-4 rounded-xl border border-gray-200 bg-white p-4 dark:border-gray-800 dark:bg-gray-900">
+        {confirmArchive && (
+          <div className="mx-4 mt-4 rounded-xl border border-gray-200 bg-gray-50 p-4 sm:mx-6 dark:border-gray-800 dark:bg-white/[0.03]">
           <p className="text-sm text-gray-700 dark:text-gray-200">{t("detail.archiveConfirm")}</p>
           <div className="mt-3 flex gap-2">
             <button
@@ -303,33 +321,33 @@ function Detail({ doc }: { doc: DocumentDetail }) {
                 setConfirmArchive(false);
                 act(archive.mutate);
               }}
-              className="rounded-lg bg-red-600 px-4 py-2 text-sm font-medium text-white hover:bg-red-700 disabled:opacity-50"
+              className={dangerBtn}
             >
               {t("detail.archive")}
             </button>
             <button
               type="button"
               onClick={() => setConfirmArchive(false)}
-              className="rounded-lg border border-gray-300 px-4 py-2 text-sm dark:border-gray-700 dark:text-gray-200"
+              className={secondaryBtn}
             >
               {t("detail.cancel")}
             </button>
+            </div>
           </div>
-        </div>
-      )}
+        )}
 
-      {showReject && (
-        <div className="mt-4 rounded-xl border border-red-200 bg-white p-4 dark:border-red-900 dark:bg-gray-900">
-          <h2 className="font-medium text-gray-800 dark:text-white">{t("detail.rejectTitle")}</h2>
-          <label className="mt-3 block">
-            <span className="mb-1 block text-sm text-gray-600 dark:text-gray-300">{t("detail.rejectReasonLabel")}</span>
-            <textarea
-              value={rejectReason}
-              onChange={(e) => setRejectReason(e.target.value)}
-              rows={3}
-              className="w-full rounded-lg border border-gray-300 px-3 py-2 dark:border-gray-700 dark:bg-gray-800 dark:text-white"
-            />
-          </label>
+        {showReject && (
+          <div className="mx-4 mt-4 rounded-xl border border-error-200 bg-white p-4 sm:mx-6 dark:border-error-900/50 dark:bg-white/[0.03]">
+            <h2 className="text-sm font-semibold text-gray-800 dark:text-white">{t("detail.rejectTitle")}</h2>
+            <label className="mt-3 block">
+              <span className="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400">{t("detail.rejectReasonLabel")}</span>
+              <textarea
+                value={rejectReason}
+                onChange={(e) => setRejectReason(e.target.value)}
+                rows={3}
+                className="w-full rounded-lg border border-gray-300 bg-transparent px-4 py-2.5 text-sm shadow-theme-xs focus:border-brand-300 focus:outline-hidden focus:ring-3 focus:ring-brand-500/10 dark:border-gray-700 dark:bg-gray-900 dark:text-white"
+              />
+            </label>
           <div className="mt-3 flex gap-2">
             <button
               type="button"
@@ -344,25 +362,28 @@ function Detail({ doc }: { doc: DocumentDetail }) {
                   },
                 );
               }}
-              className="rounded-lg bg-red-600 px-4 py-2 text-sm font-medium text-white hover:bg-red-700 disabled:opacity-50"
+              className={dangerBtn}
             >
               {t("detail.rejectConfirm")}
             </button>
             <button
               type="button"
               onClick={() => setShowReject(false)}
-              className="rounded-lg border border-gray-300 px-4 py-2 text-sm dark:border-gray-700 dark:text-gray-200"
+              className={secondaryBtn}
             >
               {t("detail.cancel")}
             </button>
+            </div>
           </div>
-        </div>
-      )}
+        )}
 
-      <h2 className="mt-6 mb-2 text-sm font-medium text-gray-500 dark:text-gray-400">
-        {t("detail.content")} — {editable ? t("detail.editHint") : t("detail.readOnlyHint")}
-      </h2>
-      <EditorContent editor={editor} />
+        <h2 className="mt-6 px-4 text-xs font-medium text-gray-500 sm:px-6 dark:text-gray-400">
+          {t("detail.content")} — {editable ? t("detail.editHint") : t("detail.readOnlyHint")}
+        </h2>
+        <div className="mt-3 border-t border-gray-100 dark:border-gray-800">
+          <EditorContent editor={editor} />
+        </div>
+      </div>
     </div>
   );
 }

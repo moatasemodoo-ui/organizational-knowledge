@@ -1,3 +1,5 @@
+import { ComponentCard } from "@/components/shared/component-card";
+import { PageBreadcrumb } from "@/components/shared/page-breadcrumb";
 import { useMyTasks } from "@/hooks/use-workflow";
 import { useFormat } from "@/lib/format";
 import { useTranslations } from "@/i18n";
@@ -16,34 +18,31 @@ export default function MyTasksPage() {
   const data = tasks.data;
 
   return (
-    <div className="mx-auto max-w-5xl p-4 md:p-6">
-      <h1 className="mb-5 text-2xl font-semibold text-gray-800 dark:text-white">{t("myTasks.title")}</h1>
+    <div className="mx-auto max-w-6xl p-4 md:p-6">
+      <PageBreadcrumb pageTitle={t("myTasks.title")} />
 
-      {tasks.isLoading && <p className="text-gray-500">…</p>}
+      {tasks.isLoading && <p className="text-center text-xs text-gray-400">…</p>}
 
       {data && (
         <div className="grid gap-6">
-          <section>
-            <h2 className="mb-2 font-medium text-gray-800 dark:text-white">
-              {t("myTasks.reviewQueue")} ({data.review_queue.length})
-            </h2>
+          {/* No prototype counterpart: composed from the prototype's
+              ComponentCard + divide-list language so it reads native. */}
+          <ComponentCard title={`${t("myTasks.reviewQueue")} (${data.review_queue.length})`} className="p-0">
             {data.review_queue.length === 0 ? (
-              <p className="rounded-xl border border-dashed border-gray-300 p-5 text-center text-sm text-gray-500 dark:border-gray-700">
-                {t("myTasks.emptyReview")}
-              </p>
+              <p className="p-6 text-center text-xs text-gray-400">{t("myTasks.emptyReview")}</p>
             ) : (
-              <ul className="divide-y divide-gray-100 rounded-xl border border-gray-200 bg-white dark:divide-gray-800 dark:border-gray-800 dark:bg-gray-900">
+              <ul className="divide-y divide-gray-100 dark:divide-gray-800">
                 {data.review_queue.map((item) => (
-                  <li key={item.document_id} className="flex flex-wrap items-center gap-3 p-4">
+                  <li key={item.document_id} className="flex flex-wrap items-center gap-3 px-6 py-4 transition hover:bg-gray-50/60 dark:hover:bg-white/[0.02]">
                     <div className="min-w-0 flex-1">
-                      <Link to={`/documents/${item.document_id}`} className="font-medium text-gray-800 hover:text-brand-600 dark:text-white">
+                      <Link to={`/documents/${item.document_id}`} className="text-sm font-semibold text-gray-800 hover:text-brand-500 dark:text-white">
                         {item.title}
                       </Link>
                       <div className="mt-1 flex flex-wrap items-center gap-2 text-xs text-gray-500 dark:text-gray-400">
                         <span>{item.department_name}</span>
                         <span>· {t("myTasks.waiting", { days: item.days_waiting })}</span>
                         {item.claimed_by_me && (
-                          <span className="rounded-full bg-brand-100 px-2 py-0.5 font-medium text-brand-700 dark:bg-brand-900/40 dark:text-brand-300">
+                          <span className="inline-flex items-center rounded-full bg-brand-50 px-2.5 py-0.5 text-theme-xs font-medium text-brand-600 dark:bg-brand-950/40 dark:text-brand-300">
                             {t("myTasks.claimedByMe")}
                           </span>
                         )}
@@ -54,24 +53,19 @@ export default function MyTasksPage() {
                 ))}
               </ul>
             )}
-          </section>
+          </ComponentCard>
 
-          <section>
-            <h2 className="mb-2 font-medium text-gray-800 dark:text-white">
-              {t("myTasks.myRejected")} ({data.my_rejected.length})
-            </h2>
+          <ComponentCard title={`${t("myTasks.myRejected")} (${data.my_rejected.length})`} className="p-0">
             {data.my_rejected.length === 0 ? (
-              <p className="rounded-xl border border-dashed border-gray-300 p-5 text-center text-sm text-gray-500 dark:border-gray-700">
-                {t("myTasks.emptyRejected")}
-              </p>
+              <p className="p-6 text-center text-xs text-gray-400">{t("myTasks.emptyRejected")}</p>
             ) : (
-              <ul className="divide-y divide-gray-100 rounded-xl border border-gray-200 bg-white dark:divide-gray-800 dark:border-gray-800 dark:bg-gray-900">
+              <ul className="divide-y divide-gray-100 dark:divide-gray-800">
                 {data.my_rejected.map((item) => (
-                  <li key={item.document_id} className="p-4">
-                    <Link to={`/documents/${item.document_id}`} className="font-medium text-gray-800 hover:text-brand-600 dark:text-white">
+                  <li key={item.document_id} className="px-6 py-4 transition hover:bg-gray-50/60 dark:hover:bg-white/[0.02]">
+                    <Link to={`/documents/${item.document_id}`} className="text-sm font-semibold text-gray-800 hover:text-brand-500 dark:text-white">
                       {item.title}
                     </Link>
-                    <p className="mt-1 text-sm text-red-700 dark:text-red-300">
+                    <p className="mt-1 text-sm font-medium text-error-600 dark:text-error-500">
                       {item.rejection_reason}
                     </p>
                     <p className="mt-1 text-xs text-gray-500 dark:text-gray-400">
@@ -82,24 +76,19 @@ export default function MyTasksPage() {
                 ))}
               </ul>
             )}
-          </section>
+          </ComponentCard>
 
-          <section>
-            <h2 className="mb-2 font-medium text-gray-800 dark:text-white">
-              {t("myTasks.handoversReceived")} ({data.handovers_received.length})
-            </h2>
+          <ComponentCard title={`${t("myTasks.handoversReceived")} (${data.handovers_received.length})`} className="p-0">
             {data.handovers_received.length === 0 ? (
-              <p className="rounded-xl border border-dashed border-gray-300 p-5 text-center text-sm text-gray-500 dark:border-gray-700">
-                {t("myTasks.emptyHandovers")}
-              </p>
+              <p className="p-6 text-center text-xs text-gray-400">{t("myTasks.emptyHandovers")}</p>
             ) : (
-              <ul className="divide-y divide-gray-100 rounded-xl border border-gray-200 bg-white dark:divide-gray-800 dark:border-gray-800 dark:bg-gray-900">
+              <ul className="divide-y divide-gray-100 dark:divide-gray-800">
                 {data.handovers_received.map((item) => (
-                  <li key={item.id} className="flex flex-wrap items-center gap-3 p-4">
-                    <span className="rounded-full bg-gray-100 px-2 py-0.5 text-xs text-gray-700 dark:bg-gray-800 dark:text-gray-200">
+                  <li key={item.id} className="flex flex-wrap items-center gap-3 px-6 py-4 transition hover:bg-gray-50/60 dark:hover:bg-white/[0.02]">
+                    <span className="inline-flex items-center rounded-full bg-gray-100 px-2.5 py-0.5 text-theme-xs font-medium text-gray-600 dark:bg-white/5 dark:text-white/80">
                       {t(`myTasks.itemTypes.${item.item_type}`)}
                     </span>
-                    <span className="min-w-0 flex-1 font-medium text-gray-800 dark:text-white">{item.item_title}</span>
+                    <span className="min-w-0 flex-1 text-sm font-semibold text-gray-800 dark:text-white">{item.item_title}</span>
                     <span className="text-xs text-gray-500 dark:text-gray-400">
                       {t("myTasks.fromUser")}: {item.from_user_name} · {formatDate(item.created_at)}
                     </span>
@@ -107,7 +96,7 @@ export default function MyTasksPage() {
                 ))}
               </ul>
             )}
-          </section>
+          </ComponentCard>
         </div>
       )}
     </div>

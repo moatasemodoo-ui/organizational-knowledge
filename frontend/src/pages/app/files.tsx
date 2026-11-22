@@ -22,6 +22,17 @@ import {
 } from "@/services/content";
 import { useQueryClient } from "@tanstack/react-query";
 import { useMemo, useRef, useState } from "react";
+import {
+  emptyStateClass,
+  filterInputClass,
+  secondaryBtnClass,
+  tableScrollClass,
+  tableWrapClass,
+  tbodyClass,
+  tdClass,
+} from "@/components/shared/component-card";
+import { PageBreadcrumb } from "@/components/shared/page-breadcrumb";
+import { FolderIcon, UploadIcon } from "@/icons";
 import { LevelBadge } from "./notes";
 
 /**
@@ -35,11 +46,11 @@ import { LevelBadge } from "./notes";
  */
 
 const STATE_STYLES: Record<FileState, string> = {
-  checking: "bg-yellow-100 text-yellow-800 dark:bg-yellow-900/40 dark:text-yellow-300",
-  available: "bg-green-100 text-green-800 dark:bg-green-900/40 dark:text-green-300",
-  archived: "bg-slate-200 text-slate-700 dark:bg-slate-700 dark:text-slate-200",
-  trashed: "bg-red-100 text-red-800 dark:bg-red-900/40 dark:text-red-300",
-  purged: "bg-gray-200 text-gray-600 dark:bg-gray-700 dark:text-gray-300",
+  checking: "bg-warning-50 text-warning-600 dark:bg-warning-500/15 dark:text-orange-400",
+  available: "bg-success-50 text-success-600 dark:bg-success-500/15 dark:text-success-500",
+  archived: "bg-gray-100 text-gray-600 dark:bg-white/5 dark:text-white/80",
+  trashed: "bg-error-50 text-error-600 dark:bg-error-500/15 dark:text-error-500",
+  purged: "bg-gray-100 text-gray-500 dark:bg-white/5 dark:text-gray-400",
 };
 
 const CATEGORIES: FileCategory[] = ["report", "contract", "guide", "form", "image", "code", "other"];
@@ -60,9 +71,9 @@ function formatSize(bytes: number): string {
 }
 
 const inputCls =
-  "rounded-lg border border-gray-300 px-3 py-2 dark:border-gray-700 dark:bg-gray-800 dark:text-white";
+  "h-11 rounded-lg border border-gray-300 bg-transparent px-4 py-2.5 text-sm shadow-theme-xs placeholder:text-gray-400 focus:border-brand-300 focus:outline-hidden focus:ring-3 focus:ring-brand-500/10 dark:border-gray-700 dark:bg-gray-900 dark:text-white";
 const btnCls =
-  "rounded-lg border border-gray-300 px-3 py-1.5 text-sm text-gray-700 hover:bg-gray-50 dark:border-gray-700 dark:text-gray-200 dark:hover:bg-gray-800";
+  "inline-flex items-center gap-1.5 rounded-lg border border-gray-200 bg-white px-3 py-1.5 text-xs font-semibold text-gray-600 shadow-xs transition hover:bg-gray-50 disabled:opacity-50 dark:border-gray-800 dark:bg-gray-900 dark:text-gray-300 dark:hover:bg-gray-800";
 
 export default function FilesPage() {
   const t = useTranslations("content");
@@ -232,20 +243,21 @@ export default function FilesPage() {
 
   return (
     <div className="mx-auto max-w-6xl p-4 md:p-6">
-      <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
-        <h1 className="text-2xl font-semibold text-gray-800 dark:text-white">{t("files.title")}</h1>
-        <button type="button" className={btnCls} onClick={() => setShowTrash((v) => !v)}>
+      <PageBreadcrumb pageTitle={t("files.title")} />
+      <div className="mb-6 flex flex-wrap items-center gap-2">
+        <span className="flex-1" />
+        <button type="button" className={secondaryBtnClass} onClick={() => setShowTrash((v) => !v)}>
           {showTrash ? t("files.backToFiles") : t("files.trashView")}
         </button>
       </div>
 
       {showTrash && (
-        <p className="mb-4 rounded-lg bg-gray-100 p-3 text-sm text-gray-600 dark:bg-gray-800 dark:text-gray-300">
+        <p className="mb-4 rounded-xl bg-gray-100 p-4 text-sm text-gray-600 dark:bg-gray-800 dark:text-gray-300">
           {t("files.trashHint")}
         </p>
       )}
       {notice && (
-        <p className="mb-4 rounded-lg bg-green-50 p-3 text-sm text-green-800 dark:bg-green-900/30 dark:text-green-200">
+        <p className="mb-4 rounded-xl bg-success-50 p-4 text-sm font-medium text-success-700 dark:bg-success-950/30 dark:text-success-400">
           {notice}
         </p>
       )}
@@ -262,14 +274,16 @@ export default function FilesPage() {
             setDragOver(false);
             if (e.dataTransfer.files.length) enqueue(e.dataTransfer.files, upFolder, false);
           }}
-          className={`mb-5 rounded-xl border-2 border-dashed p-4 ${
-            dragOver ? "border-brand-500 bg-brand-50 dark:bg-gray-800" : "border-gray-300 dark:border-gray-700"
+          className={`mb-6 rounded-2xl border-2 border-dashed bg-white p-5 transition sm:p-6 dark:bg-white/[0.03] ${
+            dragOver
+              ? "border-brand-400 bg-brand-50/60 dark:border-brand-500 dark:bg-brand-950/20"
+              : "border-gray-300 dark:border-gray-700"
           }`}
         >
-          <p className="mb-3 text-sm text-gray-600 dark:text-gray-300">{t("files.dropHint")}</p>
+          <p className="mb-4 flex items-center gap-2 text-sm font-medium text-gray-700 dark:text-gray-200"><UploadIcon className="size-5 text-brand-500" />{t("files.dropHint")}</p>
           <div className="flex flex-wrap items-end gap-2">
             <label className="block">
-              <span className="mb-1 block text-xs text-gray-500">{t("editor.department")}</span>
+              <span className="mb-1.5 block text-xs font-medium text-gray-500 dark:text-gray-400">{t("editor.department")}</span>
               <select value={effectiveDept} onChange={(e) => setUpDept(Number(e.target.value))} className={inputCls}>
                 {flattenDepartments(departments.data ?? []).map((d) => (
                   <option key={d.id} value={d.id}>{d.label}</option>
@@ -277,7 +291,7 @@ export default function FilesPage() {
               </select>
             </label>
             <label className="block">
-              <span className="mb-1 block text-xs text-gray-500">{t("editor.project")}</span>
+              <span className="mb-1.5 block text-xs font-medium text-gray-500 dark:text-gray-400">{t("editor.project")}</span>
               <select
                 value={upProject ?? ""}
                 onChange={(e) => setUpProject(e.target.value ? Number(e.target.value) : null)}
@@ -290,7 +304,7 @@ export default function FilesPage() {
               </select>
             </label>
             <label className="block">
-              <span className="mb-1 block text-xs text-gray-500">{t("files.category")}</span>
+              <span className="mb-1.5 block text-xs font-medium text-gray-500 dark:text-gray-400">{t("files.category")}</span>
               <select value={upCategory} onChange={(e) => setUpCategory(e.target.value as FileCategory)} className={inputCls}>
                 {CATEGORIES.map((c) => (
                   <option key={c} value={c}>{t(`files.categories.${c}`)}</option>
@@ -298,7 +312,7 @@ export default function FilesPage() {
               </select>
             </label>
             <label className="block">
-              <span className="mb-1 block text-xs text-gray-500">{t("editor.confidentiality")}</span>
+              <span className="mb-1.5 block text-xs font-medium text-gray-500 dark:text-gray-400">{t("editor.confidentiality")}</span>
               <select value={upLevel} onChange={(e) => setUpLevel(e.target.value as Confidentiality)} className={inputCls}>
                 <option value="public">🟢 {t("editor.levels.public")}</option>
                 <option value="internal">🟡 {t("editor.levels.internal")}</option>
@@ -306,13 +320,13 @@ export default function FilesPage() {
               </select>
             </label>
             <label className="block">
-              <span className="mb-1 block text-xs text-gray-500">{t("files.folder")}</span>
+              <span className="mb-1.5 block text-xs font-medium text-gray-500 dark:text-gray-400">{t("files.folder")}</span>
               <input value={upFolder} onChange={(e) => setUpFolder(e.target.value)} placeholder="projects/2026" className={inputCls} dir="ltr" />
             </label>
             <button
               type="button"
               onClick={() => fileInputRef.current?.click()}
-              className="rounded-lg bg-brand-500 px-4 py-2 text-sm font-medium text-white hover:bg-brand-600"
+              className="inline-flex h-11 items-center gap-1.5 rounded-xl bg-brand-500 px-4 text-xs font-bold text-white shadow-xs transition hover:bg-brand-600"
             >
               {t("files.upload")}
             </button>
@@ -347,7 +361,7 @@ export default function FilesPage() {
           {queue.length > 0 && (
             <ul className="mt-4 grid gap-2">
               {queue.map((item) => (
-                <li key={item.key} className="rounded-lg bg-white p-3 text-sm dark:bg-gray-900">
+                <li key={item.key} className="rounded-xl border border-gray-100 bg-gray-50 p-3.5 text-sm dark:border-gray-800 dark:bg-gray-800/50">
                   <div className="flex items-center justify-between gap-2">
                     <span className="font-medium text-gray-800 dark:text-white">{item.file.name}</span>
                     <span className="text-xs text-gray-500">
@@ -357,8 +371,8 @@ export default function FilesPage() {
                       {(item.status === "uploading" || item.status === "waiting") && `${item.progress}%`}
                     </span>
                   </div>
-                  <div className="mt-2 h-1.5 overflow-hidden rounded bg-gray-200 dark:bg-gray-700">
-                    <div className="h-full bg-brand-500 transition-all" style={{ width: `${item.progress}%` }} />
+                  <div className="mt-2 h-2 overflow-hidden rounded-full bg-gray-200 dark:bg-gray-700">
+                    <div className="h-full rounded-full bg-brand-500 transition-all" style={{ width: `${item.progress}%` }} />
                   </div>
                 </li>
               ))}
@@ -370,18 +384,18 @@ export default function FilesPage() {
       <p className="mb-4 text-xs text-gray-500 dark:text-gray-400">{t("files.foldersViewOnly")}</p>
 
       <div className="grid gap-4 lg:grid-cols-[220px_1fr]">
-        <aside className="rounded-xl border border-gray-200 bg-white p-3 dark:border-gray-800 dark:bg-gray-900">
+        <aside className="h-fit rounded-2xl border border-gray-200 bg-white p-4 dark:border-gray-800 dark:bg-white/[0.03]">
           <button
             type="button"
             onClick={() => setFolder(null)}
-            className={`block w-full rounded-lg px-2 py-1.5 text-start text-sm ${folder === null ? "bg-brand-50 font-medium text-brand-700 dark:bg-gray-800" : "text-gray-600 dark:text-gray-300"}`}
+            className={`block w-full rounded-xl px-3 py-2 text-start text-sm transition ${folder === null ? "bg-brand-50 font-semibold text-brand-600 dark:bg-brand-950/40 dark:text-brand-300" : "text-gray-600 hover:bg-gray-50 dark:text-gray-300 dark:hover:bg-gray-800"}`}
           >
             {t("files.allFolders")}
           </button>
           <button
             type="button"
             onClick={() => setFolder("")}
-            className={`block w-full rounded-lg px-2 py-1.5 text-start text-sm ${folder === "" ? "bg-brand-50 font-medium text-brand-700 dark:bg-gray-800" : "text-gray-600 dark:text-gray-300"}`}
+            className={`block w-full rounded-xl px-3 py-2 text-start text-sm transition ${folder === "" ? "bg-brand-50 font-semibold text-brand-600 dark:bg-brand-950/40 dark:text-brand-300" : "text-gray-600 hover:bg-gray-50 dark:text-gray-300 dark:hover:bg-gray-800"}`}
           >
             {t("files.rootFolder")}
           </button>
@@ -390,10 +404,11 @@ export default function FilesPage() {
               key={f}
               type="button"
               onClick={() => setFolder(f)}
-              className={`block w-full rounded-lg px-2 py-1.5 text-start text-sm ${folder === f ? "bg-brand-50 font-medium text-brand-700 dark:bg-gray-800" : "text-gray-600 dark:text-gray-300"}`}
+              className={`flex w-full items-center gap-2 rounded-xl px-3 py-2 text-start text-sm transition ${folder === f ? "bg-brand-50 font-semibold text-brand-600 dark:bg-brand-950/40 dark:text-brand-300" : "text-gray-600 hover:bg-gray-50 dark:text-gray-300 dark:hover:bg-gray-800"}`}
               dir="ltr"
             >
-              📁 {f}
+              <FolderIcon className="size-4 shrink-0" />
+              <span className="truncate">{f}</span>
             </button>
           ))}
           {canManageFolders && folder !== null && folder !== "" && !showTrash && (
@@ -413,77 +428,95 @@ export default function FilesPage() {
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             placeholder={t("notes.searchPlaceholder")}
-            className={`mb-3 w-full ${inputCls}`}
+            className={`${filterInputClass} mb-4 w-full`}
           />
           {visible.length === 0 && (
-            <p className="rounded-xl border border-dashed border-gray-300 p-8 text-center text-gray-500 dark:border-gray-700">
-              {t("files.empty")}
-            </p>
+            <p className={emptyStateClass}>{t("files.empty")}</p>
           )}
-          <ul className="divide-y divide-gray-100 rounded-xl border border-gray-200 bg-white dark:divide-gray-800 dark:border-gray-800 dark:bg-gray-900">
-            {visible.map((file) => (
-              <li key={file.id} className="flex flex-wrap items-center gap-3 p-4">
-                <div className="min-w-0 flex-1">
-                  <p className="truncate font-medium text-gray-800 dark:text-white">{file.original_name}</p>
-                  <div className="mt-1 flex flex-wrap items-center gap-2 text-xs text-gray-500 dark:text-gray-400">
-                    <span>{t(`files.categories.${file.category}`)}</span>
-                    <span>· {formatSize(file.size)}</span>
-                    <span>· {file.owner_name}</span>
-                    {file.folder_path && <span dir="ltr">· 📁 {file.folder_path}</span>}
-                    <span>· {t(`files.previewClasses.${file.preview_class}`)}</span>
-                  </div>
-                  {file.state === "checking" && (
-                    <p className="mt-1 text-xs text-yellow-700 dark:text-yellow-300">{t("files.checkingNote")}</p>
-                  )}
-                </div>
-                <LevelBadge level={file.confidentiality_level} />
-                <span className={`rounded-full px-2 py-0.5 text-xs ${STATE_STYLES[file.state]}`}>
-                  {t(`files.states.${file.state}`)}
-                </span>
-                {showTrash ? (
-                  <>
-                    <button type="button" className={btnCls} onClick={() => restoreFile(file.id).then(invalidate)}>
-                      {t("files.restore")}
-                    </button>
-                    <button
-                      type="button"
-                      className={`${btnCls} text-red-600`}
-                      onClick={() => purgeFile(file.id).then(invalidate)}
-                    >
-                      {t("files.purge")}
-                    </button>
-                  </>
-                ) : (
-                  <>
-                    {file.preview_class === "preview" && file.state !== "checking" && (
-                      <button type="button" className={btnCls} onClick={() => void openPreview(file)}>
-                        {t("files.preview")}
-                      </button>
-                    )}
-                    <button type="button" className={btnCls} onClick={() => void doDownload(file)}>
-                      {t("files.download")}
-                    </button>
-                    {(file.owner_id === user?.id || canManageFolders) && (
-                      <button
-                        type="button"
-                        className={`${btnCls} text-red-600`}
-                        onClick={() => trashFile(file.id).then(invalidate)}
-                      >
-                        {t("files.trashAction")}
-                      </button>
-                    )}
-                  </>
-                )}
-              </li>
-            ))}
-          </ul>
+          <div className={tableWrapClass}>
+            <div className={tableScrollClass}>
+              <table className="w-full">
+                <tbody className={tbodyClass}>
+                  {visible.map((file) => (
+                    <tr key={file.id} className="transition hover:bg-gray-50/60 dark:hover:bg-white/[0.02]">
+                      <td className={tdClass}>
+                        <p className="truncate text-sm font-semibold text-gray-800 dark:text-white">
+                          {file.original_name}
+                        </p>
+                        <div className="mt-1 flex flex-wrap items-center gap-2 text-xs text-gray-500 dark:text-gray-400">
+                          <span>{t(`files.categories.${file.category}`)}</span>
+                          <span>· {formatSize(file.size)}</span>
+                          <span>· {file.owner_name}</span>
+                          {file.folder_path && <span dir="ltr">· {file.folder_path}</span>}
+                          <span>· {t(`files.previewClasses.${file.preview_class}`)}</span>
+                        </div>
+                        {file.state === "checking" && (
+                          <p className="mt-1 text-xs font-medium text-warning-600 dark:text-orange-400">
+                            {t("files.checkingNote")}
+                          </p>
+                        )}
+                      </td>
+                      <td className={tdClass}>
+                        <LevelBadge level={file.confidentiality_level} />
+                      </td>
+                      <td className={tdClass}>
+                        <span
+                          className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-theme-xs font-medium ${STATE_STYLES[file.state]}`}
+                        >
+                          {t(`files.states.${file.state}`)}
+                        </span>
+                      </td>
+                      <td className={tdClass}>
+                        <div className="flex flex-wrap gap-1.5">
+                          {showTrash ? (
+                            <>
+                              <button type="button" className={btnCls} onClick={() => restoreFile(file.id).then(invalidate)}>
+                                {t("files.restore")}
+                              </button>
+                              <button
+                                type="button"
+                                className={`${btnCls} text-error-600 dark:text-error-500`}
+                                onClick={() => purgeFile(file.id).then(invalidate)}
+                              >
+                                {t("files.purge")}
+                              </button>
+                            </>
+                          ) : (
+                            <>
+                              {file.preview_class === "preview" && file.state !== "checking" && (
+                                <button type="button" className={btnCls} onClick={() => void openPreview(file)}>
+                                  {t("files.preview")}
+                                </button>
+                              )}
+                              <button type="button" className={btnCls} onClick={() => void doDownload(file)}>
+                                {t("files.download")}
+                              </button>
+                              {(file.owner_id === user?.id || canManageFolders) && (
+                                <button
+                                  type="button"
+                                  className={`${btnCls} text-error-600 dark:text-error-500`}
+                                  onClick={() => trashFile(file.id).then(invalidate)}
+                                >
+                                  {t("files.trashAction")}
+                                </button>
+                              )}
+                            </>
+                          )}
+                        </div>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </div>
         </div>
       </div>
 
       {conflictItem && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
-          <div className="w-full max-w-md rounded-xl bg-white p-4 shadow-xl dark:bg-gray-900">
-            <h3 className="mb-1 font-medium text-gray-800 dark:text-white">{t("files.conflictTitle")}</h3>
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 backdrop-blur-xs">
+          <div className="w-full max-w-md rounded-2xl border border-gray-200 bg-white p-6 shadow-theme-xl dark:border-gray-800 dark:bg-gray-900">
+            <h3 className="mb-1 text-base font-semibold text-gray-800 dark:text-white">{t("files.conflictTitle")}</h3>
             <p className="mb-1 text-sm font-medium text-gray-700 dark:text-gray-200">{conflictItem.file.name}</p>
             <p className="mb-4 text-sm text-gray-500">{t("files.conflictBody")}</p>
             <div className="grid gap-2">
@@ -502,17 +535,18 @@ export default function FilesPage() {
       )}
 
       {preview && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4" onClick={() => setPreview(null)}>
-          <div className="max-h-[90vh] w-full max-w-3xl overflow-auto rounded-xl bg-white p-4 dark:bg-gray-900" onClick={(e) => e.stopPropagation()}>
-            <div className="mb-3 flex items-center justify-between">
-              <p className="font-medium text-gray-800 dark:text-white">{preview.name}</p>
+        <div className="fixed inset-0 z-50">
+          <div className="absolute inset-0 bg-black/50 backdrop-blur-xs" onClick={() => setPreview(null)} />
+          <div className="absolute inset-y-0 end-0 flex w-full max-w-xl flex-col overflow-auto bg-white p-6 shadow-theme-xl dark:bg-gray-900">
+            <div className="mb-4 flex items-center justify-between gap-3">
+              <p className="min-w-0 truncate text-base font-semibold text-gray-800 dark:text-white">{preview.name}</p>
               <button type="button" className={btnCls} onClick={() => setPreview(null)}>
                 {t("files.close")}
               </button>
             </div>
-            {preview.kind === "image" && <img src={preview.url} alt={preview.name} className="max-w-full" />}
-            {preview.kind === "pdf" && <iframe src={preview.url} title={preview.name} className="h-[70vh] w-full" />}
-            {preview.kind === "text" && <iframe src={preview.url} title={preview.name} className="h-[50vh] w-full" />}
+            {preview.kind === "image" && <img src={preview.url} alt={preview.name} className="max-w-full rounded-xl border border-gray-100 dark:border-gray-800" />}
+            {preview.kind === "pdf" && <iframe src={preview.url} title={preview.name} className="h-[75vh] w-full rounded-xl border border-gray-100 dark:border-gray-800" />}
+            {preview.kind === "text" && <iframe src={preview.url} title={preview.name} className="h-[60vh] w-full rounded-xl border border-gray-100 dark:border-gray-800" />}
           </div>
         </div>
       )}

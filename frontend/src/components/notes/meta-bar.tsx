@@ -36,9 +36,9 @@ export function MetaBar({
   const [tags, setTags] = useState(note.tags.join(", "));
 
   return (
-    <div className="mt-3 grid gap-3 rounded-xl border border-gray-200 bg-white p-3 sm:grid-cols-2 lg:grid-cols-4 dark:border-gray-800 dark:bg-gray-900">
+    <div className="grid gap-4 border-t border-gray-100 px-4 py-4 sm:grid-cols-2 sm:px-6 lg:grid-cols-4 dark:border-gray-800">
       <label className="block">
-        <span className="mb-1 block text-xs text-gray-500">{t("editor.department")}</span>
+        <span className="mb-1.5 block text-xs font-medium text-gray-500 dark:text-gray-400">{t("editor.department")}</span>
         <select
           value={note.department_id}
           disabled={!canEdit}
@@ -51,7 +51,7 @@ export function MetaBar({
         </select>
       </label>
       <label className="block">
-        <span className="mb-1 block text-xs text-gray-500">{t("editor.project")}</span>
+        <span className="mb-1.5 block text-xs font-medium text-gray-500 dark:text-gray-400">{t("editor.project")}</span>
         <select
           value={note.project_id ?? ""}
           disabled={!canEdit}
@@ -65,7 +65,7 @@ export function MetaBar({
         </select>
       </label>
       <label className="block">
-        <span className="mb-1 block text-xs text-gray-500">{t("editor.confidentiality")}</span>
+        <span className="mb-1.5 block text-xs font-medium text-gray-500 dark:text-gray-400">{t("editor.confidentiality")}</span>
         <select
           value={note.confidentiality_level}
           disabled={!canEdit}
@@ -78,7 +78,7 @@ export function MetaBar({
         </select>
       </label>
       <label className="block">
-        <span className="mb-1 block text-xs text-gray-500">{t("editor.tags")}</span>
+        <span className="mb-1.5 block text-xs font-medium text-gray-500 dark:text-gray-400">{t("editor.tags")}</span>
         <input
           value={tags}
           disabled={!canEdit}

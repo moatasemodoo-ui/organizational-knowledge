@@ -1,6 +1,11 @@
 import { useGraph } from "@/hooks/use-discovery";
 import { useTranslations } from "@/i18n";
 import { itemPath, type SearchItemType } from "@/services/discovery";
+import {
+  emptyStateClass,
+  primaryBtnClass,
+} from "@/components/shared/component-card";
+import { PageBreadcrumb } from "@/components/shared/page-breadcrumb";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router";
 import { Network } from "vis-network/standalone";
@@ -107,20 +112,12 @@ export default function GraphPage() {
 
   return (
     <div className="mx-auto max-w-6xl p-4 md:p-6">
-      <h1 className="mb-1 text-2xl font-semibold text-gray-800 dark:text-white">{t("title")}</h1>
-      <p className="mb-4 text-sm text-gray-500 dark:text-gray-400">{t("subtitle")}</p>
+      <PageBreadcrumb pageTitle={t("title")} />
+      <p className="mb-6 text-sm text-gray-500 dark:text-gray-400">{t("subtitle")}</p>
 
-      {!hasFocus && (
-        <div className="rounded-xl border border-dashed border-gray-300 p-6 text-gray-600 dark:border-gray-700 dark:text-gray-300">
-          {t("focusMissing")}
-        </div>
-      )}
+      {!hasFocus && <div className={emptyStateClass}>{t("focusMissing")}</div>}
 
-      {hasFocus && graph.isError && (
-        <div className="rounded-xl border border-dashed border-gray-300 p-6 text-gray-600 dark:border-gray-700 dark:text-gray-300">
-          {t("notAvailable")}
-        </div>
-      )}
+      {hasFocus && graph.isError && <div className={emptyStateClass}>{t("notAvailable")}</div>}
 
       {hasFocus && !graph.isError && (
         <>
@@ -131,10 +128,10 @@ export default function GraphPage() {
                 key={d}
                 type="button"
                 onClick={() => setDepth(d)}
-                className={`rounded-full px-3 py-1.5 text-sm font-medium ${
+                className={`rounded-full px-3 py-1.5 text-xs font-semibold shadow-xs transition ${
                   depth === d
                     ? "bg-brand-500 text-white"
-                    : "bg-gray-100 text-gray-700 hover:bg-gray-200 dark:bg-gray-800 dark:text-gray-200"
+                    : "bg-gray-100 text-gray-600 hover:bg-gray-200 dark:bg-gray-800 dark:text-gray-300"
                 }`}
               >
                 {d === 1 ? t("depth1") : t("depth2")}
@@ -154,10 +151,7 @@ export default function GraphPage() {
             </span>
 
             {selected && (
-              <Link
-                to={itemPath(selected.type, selected.id)}
-                className="ms-auto rounded-lg bg-brand-500 px-3 py-1.5 text-sm font-medium text-white hover:bg-brand-600"
-              >
+              <Link to={itemPath(selected.type, selected.id)} className={`${primaryBtnClass} ms-auto`}>
                 {t("open")}
               </Link>
             )}
@@ -166,14 +160,15 @@ export default function GraphPage() {
           <p className="mb-2 text-xs text-gray-400">{t("refocusHint")}</p>
 
           {graph.data?.truncated && (
-            <div className="mb-3 rounded-xl border border-amber-300 bg-amber-50 p-3 text-sm text-amber-800 dark:border-amber-500/40 dark:bg-amber-500/10 dark:text-amber-200">
+            <div className="mb-3 rounded-xl border border-warning-200 bg-warning-50/60 p-4 text-sm font-medium text-warning-700 dark:border-warning-900/40 dark:bg-warning-950/20 dark:text-warning-500">
               {t("truncated")}
             </div>
           )}
 
+          {/* Canvas framed as a prototype card; vis-network logic untouched. */}
           <div
             ref={containerRef}
-            className="h-[560px] w-full rounded-xl border border-gray-200 bg-white dark:border-gray-800 dark:bg-gray-900"
+            className="h-[560px] w-full rounded-2xl border border-gray-200 bg-white shadow-xs dark:border-gray-800 dark:bg-gray-900"
           />
         </>
       )}

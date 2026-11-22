@@ -29,16 +29,19 @@ export function VersionHistoryPanel({
   const t = useTranslations("content");
 
   return (
-    <div className="mt-4 rounded-xl border border-gray-200 bg-white p-4 dark:border-gray-800 dark:bg-gray-900">
-      <h3 className="mb-3 font-medium text-gray-800 dark:text-white">{t("editor.history.title")}</h3>
+    <div className="mt-6 rounded-2xl border border-gray-200 bg-white dark:border-gray-800 dark:bg-white/[0.03]">
+      <div className="px-6 py-5">
+        <h3 className="text-base font-medium text-gray-800 dark:text-white/90">{t("editor.history.title")}</h3>
+      </div>
+      <div className="border-t border-gray-100 p-4 dark:border-gray-800 sm:p-6">
       {versions.length === 0 && (
-        <p className="text-sm text-gray-500">{t("editor.history.empty")}</p>
+        <p className="text-sm text-gray-500 dark:text-gray-400">{t("editor.history.empty")}</p>
       )}
       <ul className="grid gap-2">
         {versions.map((version) => (
           <li
             key={version.id}
-            className="flex flex-wrap items-center gap-2 rounded-lg border border-gray-100 p-3 dark:border-gray-800"
+            className="flex flex-wrap items-center gap-2 rounded-xl border border-gray-100 p-3.5 transition hover:border-brand-200 dark:border-gray-800 dark:hover:border-brand-800"
           >
             <span className="font-medium text-gray-800 dark:text-white">
               {t("editor.history.title")} {version.version_number}
@@ -70,7 +73,7 @@ export function VersionHistoryPanel({
       {comparePair && comparePair.a !== comparePair.b && (
         <button
           type="button"
-          className="mt-3 rounded-lg bg-brand-500 px-4 py-2 text-sm font-medium text-white hover:bg-brand-600"
+          className="mt-3 inline-flex items-center gap-1.5 rounded-xl bg-brand-500 px-4 py-2 text-xs font-bold text-white shadow-xs transition hover:bg-brand-600"
           onClick={() => onRunCompare(comparePair)}
         >
           {t("editor.history.compareWith")}: {comparePair.a} ← {comparePair.b}
@@ -79,7 +82,7 @@ export function VersionHistoryPanel({
       {compareData && (
         <div className="mt-3 grid gap-3 md:grid-cols-2">
           {[compareData.from, compareData.to].map((v) => (
-            <div key={v.id} className="rounded-lg bg-gray-50 p-3 dark:bg-gray-800">
+            <div key={v.id} className="rounded-xl bg-gray-50 p-4 dark:bg-gray-800/60">
               <p className="mb-2 text-xs font-medium text-gray-500">
                 {t("editor.history.title")} {v.version_number} · {new Date(v.created_at).toLocaleString()}
               </p>
@@ -88,6 +91,7 @@ export function VersionHistoryPanel({
           ))}
         </div>
       )}
+      </div>
     </div>
   );
 }

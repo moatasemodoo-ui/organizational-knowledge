@@ -1,3 +1,11 @@
+import {
+  primaryBtnClass,
+  secondaryBtnClass,
+  tbodyClass,
+  tdClass,
+  thClass,
+  theadClass,
+} from "@/components/shared/component-card";
 import { PageBreadcrumb } from "@/components/shared/page-breadcrumb";
 import { PageMeta } from "@/components/shared/page-meta";
 import { useCreateAccount, useDepartmentsQuery, useIssueTempPassword, useBlockAccount, useUnblockAccount, useUsersQuery } from "@/hooks/use-admin";
@@ -85,7 +93,13 @@ export default function UsersPage() {
   };
 
   const inputClass =
-    "w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-gray-800 outline-none focus:border-brand-500 dark:border-gray-700 dark:bg-gray-800 dark:text-white";
+    "h-11 w-full rounded-lg border border-gray-300 bg-transparent px-4 py-2.5 text-sm shadow-theme-xs focus:border-brand-300 focus:outline-hidden focus:ring-3 focus:ring-brand-500/10 dark:border-gray-700 dark:bg-gray-900 dark:text-white";
+  const labelClass = "mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400";
+  const smallBtn = `${secondaryBtnClass} !px-2.5 !py-1.5`;
+  const successOutlineBtn =
+    "rounded-xl border border-success-300 bg-white px-2.5 py-1.5 text-xs font-semibold text-success-700 shadow-xs transition hover:bg-success-50 dark:border-success-800 dark:bg-gray-900 dark:text-success-500 dark:hover:bg-success-950/30";
+  const errorOutlineBtn =
+    "rounded-xl border border-error-300 bg-white px-2.5 py-1.5 text-xs font-semibold text-error-600 shadow-xs transition hover:bg-error-50 dark:border-error-800 dark:bg-gray-900 dark:text-error-500 dark:hover:bg-error-950/30";
 
   return (
     <div>
@@ -97,31 +111,27 @@ export default function UsersPage() {
       <div className="rounded-2xl border border-gray-200 bg-white p-6 dark:border-gray-800 dark:bg-white/[0.03]">
         <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
           <p className="text-sm text-gray-500 dark:text-gray-400">{t("usersHint")}</p>
-          <button
-            type="button"
-            onClick={() => setShowForm((v) => !v)}
-            className="rounded-lg bg-brand-500 px-4 py-2 text-sm font-medium text-white hover:bg-brand-600"
-          >
+          <button type="button" onClick={() => setShowForm((v) => !v)} className={primaryBtnClass}>
             {t("createUser")}
           </button>
         </div>
 
         {showForm && (
-          <form onSubmit={handleCreate} className="mb-6 grid gap-4 rounded-xl border border-gray-200 p-4 sm:grid-cols-2 dark:border-gray-700">
+          <form onSubmit={handleCreate} className="mb-6 grid gap-4 rounded-2xl border border-gray-200 bg-gray-50/50 p-5 sm:grid-cols-2 dark:border-gray-800 dark:bg-white/[0.02]">
             <div>
-              <label className="mb-1 block text-sm font-medium text-gray-700 dark:text-gray-300" htmlFor="new-username">{t("username")}</label>
+              <label className={labelClass} htmlFor="new-username">{t("username")}</label>
               <input id="new-username" value={username} onChange={(e) => setUsername(e.target.value)} className={inputClass} required />
             </div>
             <div>
-              <label className="mb-1 block text-sm font-medium text-gray-700 dark:text-gray-300" htmlFor="new-fullname">{t("fullName")}</label>
+              <label className={labelClass} htmlFor="new-fullname">{t("fullName")}</label>
               <input id="new-fullname" value={fullName} onChange={(e) => setFullName(e.target.value)} className={inputClass} required />
             </div>
             <div>
-              <label className="mb-1 block text-sm font-medium text-gray-700 dark:text-gray-300" htmlFor="new-phone">{t("phone")}</label>
+              <label className={labelClass} htmlFor="new-phone">{t("phone")}</label>
               <input id="new-phone" value={phone} onChange={(e) => setPhone(e.target.value)} className={inputClass} inputMode="tel" required />
             </div>
             <div>
-              <label className="mb-1 block text-sm font-medium text-gray-700 dark:text-gray-300" htmlFor="new-role">{t("role")}</label>
+              <label className={labelClass} htmlFor="new-role">{t("role")}</label>
               <select id="new-role" value={role} onChange={(e) => setRole(e.target.value as Role)} className={inputClass}>
                 <option value="system_administrator">{roleLabel("system_administrator")}</option>
                 <option value="knowledge_manager">{roleLabel("knowledge_manager")}</option>
@@ -130,7 +140,7 @@ export default function UsersPage() {
               </select>
             </div>
             <div>
-              <label className="mb-1 block text-sm font-medium text-gray-700 dark:text-gray-300" htmlFor="new-clearance">{t("clearance")}</label>
+              <label className={labelClass} htmlFor="new-clearance">{t("clearance")}</label>
               <select id="new-clearance" value={clearance} onChange={(e) => setClearance(e.target.value as Clearance)} className={inputClass}>
                 <option value="public">{clearanceLabel("public")}</option>
                 <option value="internal">{clearanceLabel("internal")}</option>
@@ -138,7 +148,7 @@ export default function UsersPage() {
               </select>
             </div>
             <div>
-              <label className="mb-1 block text-sm font-medium text-gray-700 dark:text-gray-300" htmlFor="new-department">{t("department")}</label>
+              <label className={labelClass} htmlFor="new-department">{t("department")}</label>
               <select id="new-department" value={departmentId} onChange={(e) => setDepartmentId(e.target.value)} className={inputClass} required>
                 <option value="">{t("chooseDepartment")}</option>
                 {departments.map((d) => (
@@ -151,85 +161,77 @@ export default function UsersPage() {
             </div>
             <div className="flex flex-wrap items-center gap-6 sm:col-span-2">
               <label className="flex items-center gap-2 text-sm text-gray-700 dark:text-gray-300">
-                <input type="checkbox" checked={manageProjects} onChange={(e) => setManageProjects(e.target.checked)} className="size-4" />
+                <input type="checkbox" checked={manageProjects} onChange={(e) => setManageProjects(e.target.checked)} className="size-4 accent-brand-500" />
                 {t("manageProjects")}
               </label>
               <label className="flex items-center gap-2 text-sm text-gray-700 dark:text-gray-300">
-                <input type="checkbox" checked={reviewApprove} onChange={(e) => setReviewApprove(e.target.checked)} className="size-4" />
+                <input type="checkbox" checked={reviewApprove} onChange={(e) => setReviewApprove(e.target.checked)} className="size-4 accent-brand-500" />
                 {t("reviewApprove")}
               </label>
             </div>
             {formError && (
-              <p role="alert" className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700 sm:col-span-2 dark:bg-red-500/10 dark:text-red-400">
+              <p role="alert" className="rounded-xl bg-error-50 px-4 py-3 text-sm font-medium text-error-700 sm:col-span-2 dark:bg-error-950/30 dark:text-error-400">
                 {formError}
               </p>
             )}
             <div className="sm:col-span-2">
-              <button
-                type="submit"
-                disabled={createAccount.isPending}
-                className="rounded-lg bg-brand-500 px-4 py-2 text-sm font-medium text-white hover:bg-brand-600 disabled:opacity-50"
-              >
+              <button type="submit" disabled={createAccount.isPending} className={primaryBtnClass}>
                 {createAccount.isPending ? t("creating") : t("create")}
               </button>
             </div>
           </form>
         )}
 
-        {usersQuery.isLoading && <p className="text-sm text-gray-500">{t("loading")}</p>}
-        {usersQuery.isError && <p className="text-sm text-red-600">{t("loadFailed")}</p>}
+        {usersQuery.isLoading && <p className="text-center text-xs text-gray-400">{t("loading")}</p>}
+        {usersQuery.isError && <p className="text-sm font-medium text-error-600">{t("loadFailed")}</p>}
 
         <div className="overflow-x-auto">
-          <table className="w-full min-w-160 text-start text-sm">
-            <thead>
-              <tr className="border-b border-gray-200 text-gray-500 dark:border-gray-700 dark:text-gray-400">
-                <th className="py-2 pe-4 text-start font-medium">{t("username")}</th>
-                <th className="py-2 pe-4 text-start font-medium">{t("fullName")}</th>
-                <th className="py-2 pe-4 text-start font-medium">{t("role")}</th>
-                <th className="py-2 pe-4 text-start font-medium">{t("department")}</th>
-                <th className="py-2 pe-4 text-start font-medium">{t("clearance")}</th>
-                <th className="py-2 pe-4 text-start font-medium">{t("status")}</th>
-                <th className="py-2 text-start font-medium">{t("actions")}</th>
+          <table className="w-full min-w-160">
+            <thead className={theadClass}>
+              <tr>
+                <th className={thClass}>{t("username")}</th>
+                <th className={thClass}>{t("fullName")}</th>
+                <th className={thClass}>{t("role")}</th>
+                <th className={thClass}>{t("department")}</th>
+                <th className={thClass}>{t("clearance")}</th>
+                <th className={thClass}>{t("status")}</th>
+                <th className={thClass}>{t("actions")}</th>
               </tr>
             </thead>
-            <tbody>
+            <tbody className={tbodyClass}>
               {(usersQuery.data ?? []).map((user) => (
-                <tr key={user.id} className="border-b border-gray-100 dark:border-gray-800">
-                  <td className="py-2.5 pe-4 font-mono text-gray-800 dark:text-white">{user.username}</td>
-                  <td className="py-2.5 pe-4 text-gray-700 dark:text-gray-300">{user.full_name}</td>
-                  <td className="py-2.5 pe-4 text-gray-700 dark:text-gray-300">
+                <tr key={user.id} className="transition hover:bg-gray-50/60 dark:hover:bg-white/[0.02]">
+                  <td className={`${tdClass} font-mono text-xs font-semibold`}>{user.username}</td>
+                  <td className={`${tdClass} font-medium text-gray-800 dark:text-white`}>{user.full_name}</td>
+                  <td className={tdClass}>
                     {roleLabel(user.role)}
                     {user.capabilities.includes("manage_projects") && <span className="block text-xs text-gray-400">{t("manageProjects")}</span>}
                     {user.capabilities.includes("review_approve") && <span className="block text-xs text-gray-400">{t("reviewApprove")}</span>}
                   </td>
-                  <td className="py-2.5 pe-4 text-gray-700 dark:text-gray-300">{user.department_name ?? "—"}</td>
-                  <td className="py-2.5 pe-4 text-gray-700 dark:text-gray-300">{clearanceLabel(user.clearance)}</td>
-                  <td className="py-2.5 pe-4">
+                  <td className={tdClass}>{user.department_name ?? "—"}</td>
+                  <td className={tdClass}>{clearanceLabel(user.clearance)}</td>
+                  <td className={tdClass}>
                     <span
-                      className={
+                      className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-theme-xs font-medium ${
                         user.status === "active"
-                          ? "rounded-full bg-green-100 px-2 py-0.5 text-xs text-green-700 dark:bg-green-500/10 dark:text-green-400"
-                          : "rounded-full bg-red-100 px-2 py-0.5 text-xs text-red-700 dark:bg-red-500/10 dark:text-red-400"
-                      }
+                          ? "bg-success-50 text-success-600 dark:bg-success-500/15 dark:text-success-500"
+                          : "bg-error-50 text-error-600 dark:bg-error-500/15 dark:text-error-500"
+                      }`}
                     >
                       {statusLabel(user.status)}
                       {user.must_change_password && ` — ${t("mustChange")}`}
                     </span>
                   </td>
-                  <td className="py-2.5">
+                  <td className={tdClass}>
                     <div className="flex flex-wrap gap-2">
-                      <button
-                        type="button"
-                        onClick={() => void handleIssueTemp(user)}
-                        className="rounded-lg border border-gray-300 px-2.5 py-1 text-xs text-gray-600 hover:bg-gray-50 dark:border-gray-600 dark:text-gray-300 dark:hover:bg-white/5"
-                      >
+                      <button type="button" onClick={() => void handleIssueTemp(user)} className={smallBtn}>
                         {t("issueTempPassword")}
                       </button>
                       {user.status === "disabled" ? (
                         <button
                           type="button"
                           onClick={() => void unblockAccount.mutateAsync(user.id).then((r) => setIssued({ username: r.user.username, password: r.temporary_password }))}
-                          className="rounded-lg border border-green-300 px-2.5 py-1 text-xs text-green-700 hover:bg-green-50 dark:border-green-500/40 dark:text-green-400"
+                          className={successOutlineBtn}
                         >
                           {t("unblock")}
                         </button>
@@ -244,7 +246,7 @@ export default function UsersPage() {
                               setConfirmingBlock(user.id);
                             }
                           }}
-                          className="rounded-lg border border-red-300 px-2.5 py-1 text-xs text-red-700 hover:bg-red-50 dark:border-red-500/40 dark:text-red-400"
+                          className={errorOutlineBtn}
                         >
                           {confirmingBlock === user.id ? t("confirmBlock") : t("block")}
                         </button>
