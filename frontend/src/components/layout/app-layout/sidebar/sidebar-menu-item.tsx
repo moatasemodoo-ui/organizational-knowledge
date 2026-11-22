@@ -74,14 +74,14 @@ export default function SidebarMenuItem({
             {showContent && (
               <ChevronDownIcon
                 className={cn(
-                  "ms-auto h-5 w-5 transition-transform duration-200",
+                  "ms-auto size-4 text-gray-400 transition-transform duration-200",
                   isOpen ? "rotate-180 text-brand-500" : "",
                 )}
               />
             )}
           </CollapsibleTrigger>
           <CollapsibleContent>
-            <ul className="ms-9 mt-2 space-y-1">
+            <ul className="mt-1 space-y-1 ps-8">
               {nav.subItems?.map((subItem) => (
                 <SidebarSubmenuItem
                   key={subItem.key}

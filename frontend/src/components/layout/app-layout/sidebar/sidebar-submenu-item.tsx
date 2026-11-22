@@ -8,6 +8,10 @@ interface SidebarSubmenuItemProps {
   isActive: boolean;
 }
 
+/**
+ * Submenu link styled after the Term-1 prototype's sidebar submenus:
+ * small text, soft brand-tinted active background.
+ */
 export default function SidebarSubmenuItem({
   subItem,
   isActive,
@@ -20,38 +24,40 @@ export default function SidebarSubmenuItem({
         to={subItem.path}
         target={subItem.target}
         className={cn(
-          "group menu-dropdown-item",
+          "block rounded-lg px-3 py-1.5 text-xs transition",
           isActive
-            ? "menu-dropdown-item-active"
-            : "menu-dropdown-item-inactive",
+            ? "bg-brand-50/50 font-semibold text-brand-600 dark:bg-brand-900/20 dark:text-brand-400"
+            : "text-gray-600 hover:text-gray-900 dark:text-gray-400 dark:hover:text-white",
         )}
       >
-        {t(`items.${subItem.key}`)}
-        <span className="ms-auto flex items-center gap-1">
-          {subItem.new && (
-            <span
-              className={cn(
-                "ms-auto menu-dropdown-badge",
-                isActive
-                  ? "menu-dropdown-badge-active"
-                  : "menu-dropdown-badge-inactive",
-              )}
-            >
-              {t("badges.new")}
-            </span>
-          )}
-          {subItem.pro && (
-            <span
-              className={cn(
-                "ms-auto menu-dropdown-badge-pro",
-                isActive
-                  ? "menu-dropdown-badge-pro-active"
-                  : "menu-dropdown-badge-pro-inactive",
-              )}
-            >
-              {t("badges.pro")}
-            </span>
-          )}
+        <span className="flex items-center gap-1">
+          {t(`items.${subItem.key}`)}
+          <span className="ms-auto flex items-center gap-1">
+            {subItem.new && (
+              <span
+                className={cn(
+                  "menu-dropdown-badge",
+                  isActive
+                    ? "menu-dropdown-badge-active"
+                    : "menu-dropdown-badge-inactive",
+                )}
+              >
+                {t("badges.new")}
+              </span>
+            )}
+            {subItem.pro && (
+              <span
+                className={cn(
+                  "menu-dropdown-badge-pro",
+                  isActive
+                    ? "menu-dropdown-badge-pro-active"
+                    : "menu-dropdown-badge-pro-inactive",
+                )}
+              >
+                {t("badges.pro")}
+              </span>
+            )}
+          </span>
         </span>
       </Link>
     </li>
