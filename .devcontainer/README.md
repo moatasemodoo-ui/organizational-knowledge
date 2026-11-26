@@ -45,6 +45,12 @@ and Node.js 20. Its `postCreateCommand` runs `setup.sh` once, which:
 `postStartCommand` runs `docker compose up -d` on every start, so
 resuming a stopped Codespace brings the stack back up.
 
+The setup is deliberately non-fatal: `setup.sh` never aborts the
+Codespace creation. If a step fails, it prints a `WARNING` and the
+rest still runs, and the full output is saved to
+`/tmp/codespaces-setup.log`. Re-run `bash .devcontainer/setup.sh`
+from the terminal to retry the unfinished steps.
+
 ## Limits — read this before relying on it
 
 - **Temporary, not hosting.** A Codespace stops after 30 minutes
@@ -76,3 +82,8 @@ resuming a stopped Codespace brings the stack back up.
   `ChangeMe1`, and it must be changed on first login. If a previous
   test already changed it, recreate the Codespace or reset the
   account from the terminal.
+- A setup step warned or failed — read `/tmp/codespaces-setup.log`
+  in the Codespace terminal, fix what it names, then re-run
+  `bash .devcontainer/setup.sh`. If the Codespace ever reports
+  recovery mode again, check the creation log, fix the config,
+  and run **Rebuild Container** from the Command Palette.
