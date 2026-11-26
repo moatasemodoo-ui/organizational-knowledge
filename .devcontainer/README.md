@@ -29,7 +29,13 @@ not at `localhost:8000`.
 ## What the setup does
 
 `devcontainer.json` starts a base Ubuntu machine with Docker-in-Docker
-and Node.js 20. Its `postCreateCommand` runs `setup.sh` once, which:
+and Node.js 20. Docker is installed with the feature's `moby: false`
+option: the floating `base:ubuntu` image is Ubuntu 26.04 (resolute),
+where the Moby packages are not available, so the feature installs
+Docker CE instead (this is the fix for the first two Codespaces
+failing at container creation with "The 'moby' option is not
+supported on ubuntu 'resolute'"). Its `postCreateCommand` runs
+`setup.sh` once, which:
 
 - copies `.env.example` to `.env` (if there is none) and generates
   an `APP_KEY` if it is empty;
@@ -87,3 +93,9 @@ from the terminal to retry the unfinished steps.
   `bash .devcontainer/setup.sh`. If the Codespace ever reports
   recovery mode again, check the creation log, fix the config,
   and run **Rebuild Container** from the Command Palette.
+- Container creation fails with "The 'moby' option is not supported
+  on ubuntu 'resolute'" — the `moby: false` option in
+  `devcontainer.json` is the fix for this. If the base image later
+  moves to a newer Ubuntu that Docker CE does not support yet, pin
+  `image` to a supported release such as
+  `mcr.microsoft.com/devcontainers/base:1-ubuntu-22.04`.
