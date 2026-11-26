@@ -1,3 +1,7 @@
+import {
+  primaryBtnClass,
+  secondaryBtnClass,
+} from "@/components/shared/component-card";
 import { PageBreadcrumb } from "@/components/shared/page-breadcrumb";
 import { PageMeta } from "@/components/shared/page-meta";
 import { useApproveResetRequest, useRejectResetRequest, useResetRequestsQuery } from "@/hooks/use-admin";
@@ -23,15 +27,15 @@ export default function ResetRequestsPage() {
       <div className="rounded-2xl border border-gray-200 bg-white p-6 dark:border-gray-800 dark:bg-white/[0.03]">
         <p className="mb-4 text-sm text-gray-500 dark:text-gray-400">{t("resetRequestsHint")}</p>
 
-        {requestsQuery.isLoading && <p className="text-sm text-gray-500">{t("loading")}</p>}
-        {requestsQuery.isError && <p className="text-sm text-red-600">{t("loadFailed")}</p>}
-        {requestsQuery.data?.length === 0 && <p className="text-sm text-gray-500">{t("noPendingRequests")}</p>}
+        {requestsQuery.isLoading && <p className="text-center text-xs text-gray-400">{t("loading")}</p>}
+        {requestsQuery.isError && <p className="text-sm font-medium text-error-600">{t("loadFailed")}</p>}
+        {requestsQuery.data?.length === 0 && <p className="py-4 text-center text-xs text-gray-400">{t("noPendingRequests")}</p>}
 
         <div className="space-y-3">
           {(requestsQuery.data ?? []).map((request) => (
-            <div key={request.id} className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-gray-200 p-4 dark:border-gray-700">
+            <div key={request.id} className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-gray-200 p-4 shadow-xs dark:border-gray-800">
               <div>
-                <p className="font-medium text-gray-800 dark:text-white">
+                <p className="text-sm font-semibold text-gray-800 dark:text-white">
                   {request.full_name} <span className="font-mono text-sm text-gray-500">({request.username})</span>
                 </p>
                 <p className="text-sm text-gray-500 dark:text-gray-400">
@@ -44,7 +48,7 @@ export default function ResetRequestsPage() {
                   type="button"
                   disabled={approve.isPending}
                   onClick={() => void approve.mutateAsync(request.id).then((password) => setIssued({ username: request.username, password }))}
-                  className="rounded-lg bg-brand-500 px-3 py-1.5 text-sm font-medium text-white hover:bg-brand-600 disabled:opacity-50"
+                  className={primaryBtnClass}
                 >
                   {t("approve")}
                 </button>
@@ -52,7 +56,7 @@ export default function ResetRequestsPage() {
                   type="button"
                   disabled={reject.isPending}
                   onClick={() => void reject.mutateAsync(request.id)}
-                  className="rounded-lg border border-gray-300 px-3 py-1.5 text-sm text-gray-600 hover:bg-gray-50 dark:border-gray-600 dark:text-gray-300 dark:hover:bg-white/5"
+                  className={secondaryBtnClass}
                 >
                   {t("reject")}
                 </button>

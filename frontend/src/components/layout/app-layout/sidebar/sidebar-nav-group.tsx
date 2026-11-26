@@ -34,13 +34,13 @@ export default function SidebarNavGroup({
     <SidebarGroup className="p-0">
       <SidebarGroupLabel
         className={cn(
-          "mb-4 flex h-auto p-0 text-xs leading-5 text-gray-400 uppercase",
+          "mb-2 flex h-auto px-2 text-[11px] font-semibold tracking-wider text-gray-400 uppercase",
           !showContent ? "xl:justify-center" : "justify-start",
         )}
       >
         {showContent ? t(labelKey) : <HorizontalDotsIcon />}
       </SidebarGroupLabel>
-      <SidebarMenu className="gap-1">
+      <SidebarMenu className="gap-2">
         {items.map((nav, index) => (
           <SidebarMenuItem
             key={nav.key}

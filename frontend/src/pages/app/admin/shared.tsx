@@ -21,27 +21,27 @@ export function TempPasswordBox({ password, username, onDismiss }: { password: s
   };
 
   return (
-    <div role="status" className="mb-4 rounded-xl border border-amber-300 bg-amber-50 p-4 dark:border-amber-500/40 dark:bg-amber-500/10">
-      <p className="font-medium text-amber-800 dark:text-amber-300">{t("tempPasswordOnce")}</p>
-      <p className="mt-1 text-sm text-amber-700 dark:text-amber-400">{t("tempPasswordHint")}</p>
+    <div role="status" className="mb-4 rounded-2xl border border-warning-200 bg-warning-50/60 p-5 dark:border-warning-900/40 dark:bg-warning-950/20">
+      <p className="font-semibold text-warning-800 dark:text-warning-500">{t("tempPasswordOnce")}</p>
+      <p className="mt-1 text-sm text-warning-700 dark:text-warning-500">{t("tempPasswordHint")}</p>
       <div className="mt-3 flex flex-wrap items-center gap-2">
         <span className="text-sm text-gray-600 dark:text-gray-300">
           {username}:
         </span>
-        <code className="rounded-lg bg-white px-3 py-1.5 font-mono text-lg font-bold tracking-wider text-gray-900 dark:bg-gray-800 dark:text-white">
+        <code className="rounded-lg bg-white px-3 py-1.5 font-mono text-lg font-bold tracking-wider text-gray-900 shadow-theme-xs dark:bg-gray-800 dark:text-white">
           {password}
         </code>
         <button
           type="button"
           onClick={copy}
-          className="rounded-lg bg-amber-600 px-3 py-1.5 text-sm font-medium text-white hover:bg-amber-700"
+          className="rounded-xl bg-warning-500 px-3 py-2 text-xs font-bold text-white shadow-xs transition hover:bg-warning-600"
         >
           {copied ? t("copied") : t("copy")}
         </button>
         <button
           type="button"
           onClick={onDismiss}
-          className="rounded-lg border border-gray-300 px-3 py-1.5 text-sm text-gray-600 hover:bg-white dark:border-gray-600 dark:text-gray-300"
+          className="rounded-xl border border-gray-200 bg-white px-3 py-2 text-xs font-semibold text-gray-600 shadow-xs transition hover:bg-gray-50 dark:border-gray-700 dark:bg-gray-900 dark:text-gray-300"
         >
           {t("dismiss")}
         </button>

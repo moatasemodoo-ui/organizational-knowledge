@@ -16,21 +16,24 @@ export function FormatAssistantPanel({
   const t = useTranslations("content");
 
   return (
-    <aside className="rounded-xl border border-gray-200 bg-white p-3 dark:border-gray-800 dark:bg-gray-900">
-      <h3 className="mb-2 text-sm font-medium text-gray-800 dark:text-white">{t("editor.assistant.title")}</h3>
+    <aside className="rounded-2xl border border-gray-200 bg-white dark:border-gray-800 dark:bg-white/[0.03]">
+      <div className="px-5 py-4">
+        <h3 className="text-base font-medium text-gray-800 dark:text-white/90">{t("editor.assistant.title")}</h3>
+      </div>
+      <div className="border-t border-gray-100 p-4 dark:border-gray-800 sm:p-5">
       {suggestions.length === 0 && (
-        <p className="text-sm text-gray-500">{t("editor.assistant.empty")}</p>
+        <p className="text-sm text-gray-500 dark:text-gray-400">{t("editor.assistant.empty")}</p>
       )}
       <ul className="grid gap-2">
         {suggestions.map((suggestion, i) => (
           <li
             key={`${suggestion.rule}-${suggestion.path.join(".")}-${i}`}
-            className="flex items-center justify-between gap-2 rounded-lg bg-yellow-50 p-2 text-sm text-yellow-900 dark:bg-yellow-900/20 dark:text-yellow-100"
+            className="flex items-center justify-between gap-2 rounded-xl bg-warning-50 p-3 text-sm text-warning-700 dark:bg-warning-950/30 dark:text-warning-400"
           >
             <span>{suggestion.message}</span>
             <button
               type="button"
-              className="shrink-0 rounded-md bg-yellow-500/90 px-2 py-1 text-xs font-medium text-white hover:bg-yellow-600"
+              className="shrink-0 rounded-lg bg-warning-500 px-2.5 py-1 text-xs font-semibold text-white transition hover:bg-warning-600"
               onClick={() => onApply(suggestion)}
             >
               {t("editor.assistant.apply")}
@@ -38,6 +41,7 @@ export function FormatAssistantPanel({
           </li>
         ))}
       </ul>
+      </div>
     </aside>
   );
 }

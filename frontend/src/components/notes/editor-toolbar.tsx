@@ -45,9 +45,9 @@ export function EditorToolbar({
       type="button"
       disabled={disabled}
       onClick={action}
-      className={`rounded-md px-2 py-1 text-xs ${
+      className={`rounded-lg px-2.5 py-1.5 text-xs font-medium transition ${
         active
-          ? "bg-brand-500 text-white"
+          ? "bg-brand-500 text-white shadow-xs"
           : "text-gray-600 hover:bg-gray-100 dark:text-gray-300 dark:hover:bg-gray-800"
       } disabled:opacity-40`}
     >
@@ -55,10 +55,10 @@ export function EditorToolbar({
     </button>
   );
 
-  const sep = <span className="mx-1 h-5 w-px bg-gray-300 dark:bg-gray-700" />;
+  const sep = <span className="mx-1 h-5 w-px bg-gray-200 dark:bg-gray-700" />;
 
   return (
-    <div className="mt-4 flex flex-wrap items-center gap-1 rounded-t-xl border border-b-0 border-gray-200 bg-gray-50 px-2 py-1.5 dark:border-gray-800 dark:bg-gray-900">
+    <div className="flex flex-wrap items-center gap-1 border-t border-gray-100 bg-gray-50/60 px-3 py-2 dark:border-gray-800 dark:bg-white/[0.02]">
       {toolBtn(t("editor.toolbar.undo"), () => editor.chain().focus().undo().run(), false, !state?.canUndo)}
       {toolBtn(t("editor.toolbar.redo"), () => editor.chain().focus().redo().run(), false, !state?.canRedo)}
       {sep}

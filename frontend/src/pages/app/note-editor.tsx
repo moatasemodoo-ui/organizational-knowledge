@@ -1,3 +1,4 @@
+import { ComponentCard } from "@/components/shared/component-card";
 import { EditorToolbar } from "@/components/notes/editor-toolbar";
 import {
   ImageDialog,
@@ -37,6 +38,7 @@ import {
   type NoteSummary,
 } from "@/services/content";
 import { EditorContent, useEditor } from "@tiptap/react";
+import { useQueryClient } from "@tanstack/react-query";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link, useParams } from "react-router";
 import { LevelBadge } from "./notes";
@@ -58,6 +60,22 @@ export { NoteCreatePage } from "@/components/notes/note-create-page";
  *    A draft NEVER becomes a version — only the explicit save button
  *    creates one.
  *  - The format assistant suggests; it never blocks and never scolds.
+ *
+ * Fixes applied in this revision:
+ *  1. Restoring a version (or any server-side content change) now
+ *     refreshes the editor, the title and the assistant mirror —
+ *     unless the user has unsaved typing, which is never clobbered.
+ *  2. Autosave race closed: a sync only clears the dirty flag and
+ *     the on-device draft when no typing happened while its request
+ *     was in flight; otherwise it stays dirty and re-syncs shortly.
+ *  3. The assistant mirror (docJson) is debounced (600 ms) instead
+ *     of a full re-render + full-document analysis per keystroke.
+ *  4. The editor's editable flag follows the user's role live
+ *     (setEditable effect) instead of freezing at creation time.
+ *  5. The title re-syncs from the server when it is not being
+ *     edited, and the "use suggested title" button no longer
+ *     triggers a blur-save of the old title before its own click.
+ *  6. Export filenames are sanitized; note.aliases is null-safe.
  */
 
 type SaveStatus = "local" | "syncing" | "synced";
@@ -71,10 +89,10 @@ export default function NoteEditorPage() {
   if (note.isError || !note.data) {
     return (
       <div className="mx-auto max-w-2xl p-6">
-        <p className="rounded-lg bg-gray-100 p-4 text-gray-600 dark:bg-gray-800 dark:text-gray-300">
+        <p className="rounded-2xl border border-dashed border-gray-300 p-8 text-center text-sm text-gray-500 dark:border-gray-700 dark:text-gray-400">
           هذه الملاحظة غير متاحة.
         </p>
-        <Link to="/notes" className="mt-3 inline-block text-brand-600 hover:underline">
+        <Link to="/notes" className="mt-4 inline-block text-xs font-semibold text-brand-500 hover:text-brand-600">
           ← عودة إلى الملاحظات
         </Link>
       </div>
@@ -88,6 +106,7 @@ function Editor({ note }: { note: NoteDetail }) {
   const tGraph = useTranslations("graph");
   const { user } = useAuth();
   const canEdit = user !== null && user.role !== "viewer";
+  const queryClient = useQueryClient();
 
   const updateNote = useUpdateNote(note.id);
   const saveVersionMutation = useSaveVersion(note.id);
@@ -107,22 +126,48 @@ function Editor({ note }: { note: NoteDetail }) {
   const [suggested, setSuggested] = useState<string | null>(null);
 
   const dirtyRef = useRef(false);
+  const editSeqRef = useRef(0);
   const lastSyncRef = useRef(0);
   const pauseTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const docTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const editorRef = useRef<ReturnType<typeof useEditor>>(null);
+  const titleInputRef = useRef<HTMLInputElement>(null);
+  const lastServerJsonRef = useRef(
+    JSON.stringify(note.draft?.content ?? note.content),
+  );
 
   const localKey = `okp_draft_${note.id}`;
 
   const syncNow = useCallback(async () => {
     const editor = editorRef.current;
-    if (!editor || !dirtyRef.current || !canEdit) return;
+    if (!editor || editor.isDestroyed || !dirtyRef.current || !canEdit) return;
+    // Remember how far the user had typed when this sync started, so
+    // we can tell whether newer edits arrived while it was in flight.
+    const seqAtStart = editSeqRef.current;
+    const snapshot = editor.getJSON() as TipTapDoc;
     setStatus("syncing");
     try {
-      await saveDraft(note.id, editor.getJSON() as TipTapDoc);
-      dirtyRef.current = false;
+      await saveDraft(note.id, snapshot);
       lastSyncRef.current = Date.now();
-      localStorage.removeItem(localKey);
-      setStatus("synced");
+      if (editSeqRef.current === seqAtStart) {
+        dirtyRef.current = false;
+        // Remove the on-device draft only if it is still exactly the
+        // snapshot we just sent — never a newer one typed meanwhile.
+        try {
+          if (localStorage.getItem(localKey) === JSON.stringify(snapshot)) {
+            localStorage.removeItem(localKey);
+          }
+        } catch {
+          /* storage unavailable — server copy already protects the work */
+        }
+        setStatus("synced");
+      } else {
+        // The user kept typing during the request: those edits are
+        // NOT on the server yet, so stay dirty and sync again soon.
+        setStatus("local");
+        if (pauseTimerRef.current) clearTimeout(pauseTimerRef.current);
+        pauseTimerRef.current = setTimeout(() => void syncNow(), 2_000);
+      }
     } catch {
       setStatus("local");
     }
@@ -135,7 +180,7 @@ function Editor({ note }: { note: NoteDetail }) {
     editorProps: {
       attributes: {
         class:
-          "prose prose-sm sm:prose dark:prose-invert max-w-none min-h-[320px] rounded-b-xl border border-gray-200 bg-white p-4 focus:outline-none dark:border-gray-800 dark:bg-gray-900",
+          "prose prose-sm sm:prose dark:prose-invert max-w-none min-h-[320px] px-4 py-4 focus:outline-none sm:px-6",
       },
       // Paste from Word: strip Word's private styles/classes so the
       // note keeps the system's own clean formatting.
@@ -148,7 +193,7 @@ function Editor({ note }: { note: NoteDetail }) {
     },
     onUpdate: ({ editor: ed }) => {
       const json = ed.getJSON() as TipTapDoc;
-      setDocJson(json);
+      editSeqRef.current += 1;
       dirtyRef.current = true;
       setStatus("local");
       // Instant save on this device — no server call per keystroke.
@@ -157,12 +202,19 @@ function Editor({ note }: { note: NoteDetail }) {
       } catch {
         /* storage full — server sync still protects the work */
       }
+      // Mirror for the format assistant, debounced: re-rendering the
+      // page and re-analyzing the whole document per keystroke made
+      // the editor (and its toolbar) sluggish on long notes.
+      if (docTimerRef.current) clearTimeout(docTimerRef.current);
+      docTimerRef.current = setTimeout(() => setDocJson(json), 600);
       // Sync after a 10-second pause…
       if (pauseTimerRef.current) clearTimeout(pauseTimerRef.current);
       pauseTimerRef.current = setTimeout(() => void syncNow(), 10_000);
     },
-    onBlur: () => {
-      // …and immediately when the editor loses focus.
+    onBlur: ({ editor: ed }) => {
+      // Flush the assistant mirror immediately on blur…
+      setDocJson(ed.getJSON() as TipTapDoc);
+      // …and sync right away when the editor loses focus.
       void syncNow();
     },
   });
@@ -170,6 +222,37 @@ function Editor({ note }: { note: NoteDetail }) {
     editorRef.current = editor;
     lastSyncRef.current = Date.now();
   }, [editor]);
+
+  // The editable flag is an initial option in TipTap; keep it in
+  // step with the signed-in user's role as it resolves or changes.
+  useEffect(() => {
+    editor?.setEditable(canEdit);
+  }, [editor, canEdit]);
+
+  // Server-side content changes (version restore, another device):
+  // load them into the editor — unless the user has unsaved typing,
+  // which is never overwritten.
+  const serverContent = note.draft?.content ?? note.content;
+  const serverJsonString = JSON.stringify(serverContent);
+  useEffect(() => {
+    if (!editor || editor.isDestroyed) return;
+    if (serverJsonString === lastServerJsonRef.current) return;
+    lastServerJsonRef.current = serverJsonString;
+    if (dirtyRef.current) return;
+    if (JSON.stringify(editor.getJSON()) === serverJsonString) return;
+    editor.commands.setContent(serverContent);
+    setDocJson(serverContent);
+    setStatus("synced");
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [editor, serverJsonString]);
+
+  // Title follows the server copy whenever the field is not being
+  // edited (e.g. after a restore or a suggested-title save).
+  useEffect(() => {
+    if (document.activeElement !== titleInputRef.current) {
+      setTitle(note.title);
+    }
+  }, [note.title]);
 
   // While typing continuously, still sync at least every 30 seconds.
   useEffect(() => {
@@ -180,6 +263,7 @@ function Editor({ note }: { note: NoteDetail }) {
     }, 5_000);
     return () => {
       clearInterval(interval);
+      if (docTimerRef.current) clearTimeout(docTimerRef.current);
       // Leaving the note: one last immediate sync attempt.
       void syncNow();
     };
@@ -212,7 +296,11 @@ function Editor({ note }: { note: NoteDetail }) {
           const url = URL.createObjectURL(blob);
           const a = document.createElement("a");
           a.href = url;
-          a.download = `${note.title}.${format === "md" ? "md" : "pdf"}`;
+          // Titles may contain characters that are illegal in file
+          // names (/, :, *, …) — strip them before downloading.
+          const safeTitle =
+            note.title.replace(/[\\/:*?"<>|]/g, "").trim() || "note";
+          a.download = `${safeTitle}.${format === "md" ? "md" : "pdf"}`;
           a.click();
           URL.revokeObjectURL(url);
         },
@@ -223,47 +311,66 @@ function Editor({ note }: { note: NoteDetail }) {
   const statusText =
     status === "local" ? t("editor.savedLocally") : status === "syncing" ? t("editor.syncing") : t("editor.synced");
 
+  const statusPill =
+    status === "local"
+      ? "bg-warning-50 text-warning-600 dark:bg-warning-500/15 dark:text-orange-400"
+      : status === "syncing"
+        ? "bg-blue-light-50 text-blue-light-500 dark:bg-blue-light-500/15 dark:text-blue-light-500"
+        : "bg-success-50 text-success-600 dark:bg-success-500/15 dark:text-success-500";
+
+  const aliases = note.aliases ?? [];
+
   return (
-    <div className="mx-auto max-w-5xl p-4 md:p-6">
-      <div className="flex items-center justify-between gap-3">
-        <Link to="/notes" className="text-sm text-brand-600 hover:underline">
+    <div className="mx-auto max-w-6xl p-4 md:p-6">
+      <div className="mb-4 flex items-center justify-between gap-3">
+        <Link to="/notes" className="text-xs font-semibold text-brand-500 hover:text-brand-600">
           ← {t("notes.backToNotes")}
         </Link>
         <Link
           to={`/graph?type=note&id=${note.id}`}
-          className="text-sm text-brand-600 hover:underline"
+          className="text-xs font-semibold text-brand-500 hover:text-brand-600"
         >
           {tGraph("title")}
         </Link>
       </div>
 
-      <div className="mt-3 flex flex-wrap items-start gap-3">
-        <input
-          value={title}
-          disabled={!canEdit}
-          onChange={(e) => setTitle(e.target.value)}
-          onBlur={() => title !== note.title && applyMeta({ title })}
-          placeholder={t("editor.titlePlaceholder")}
-          className="min-w-64 flex-1 rounded-lg border border-gray-300 px-3 py-2 text-lg font-semibold dark:border-gray-700 dark:bg-gray-800 dark:text-white"
-        />
-        <LevelBadge level={note.confidentiality_level} />
-        <span className="rounded-full bg-gray-100 px-2 py-1 text-xs text-gray-500 dark:bg-gray-800 dark:text-gray-400">
-          {statusText}
-        </span>
-      </div>
+      {/* Editor surface (prototype NoteDetail composition): one white
+          card holding title, meta strip, toolbar and the page itself. */}
+      <div className="overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-xs dark:border-gray-800 dark:bg-gray-900">
+        <div className="flex flex-wrap items-center gap-3 px-4 pt-5 sm:px-6">
+          <input
+            ref={titleInputRef}
+            value={title}
+            disabled={!canEdit}
+            onChange={(e) => setTitle(e.target.value)}
+            onBlur={() => title !== note.title && applyMeta({ title })}
+            placeholder={t("editor.titlePlaceholder")}
+            className="min-w-64 flex-1 bg-transparent text-xl font-bold text-gray-800 placeholder:text-gray-400 focus:outline-none dark:text-white"
+          />
+          <LevelBadge level={note.confidentiality_level} />
+          <span
+            className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-theme-xs font-medium ${statusPill}`}
+          >
+            {statusText}
+          </span>
+        </div>
 
-      {note.draft && (
-        <p className="mt-3 rounded-lg bg-blue-50 p-3 text-sm text-blue-800 dark:bg-blue-900/30 dark:text-blue-200">
-          {t("editor.draftRestored")}
-        </p>
-      )}
-      {metaError && (
-        <div className="mt-3 rounded-lg bg-red-50 p-3 text-sm text-red-700 dark:bg-red-900/30 dark:text-red-300">
+        {note.draft && (
+          <p className="mx-4 mt-4 rounded-xl bg-blue-light-50 p-4 text-sm font-medium text-blue-light-700 sm:mx-6 dark:bg-blue-light-950/30 dark:text-blue-light-400">
+            {t("editor.draftRestored")}
+          </p>
+        )}
+        {metaError && (
+          <div className="mx-4 mt-3 rounded-xl bg-error-50 p-4 text-sm font-medium text-error-700 sm:mx-6 dark:bg-error-950/30 dark:text-error-400">
           <p>{metaError}</p>
           {suggested && (
             <button
               type="button"
               className="mt-1 font-medium underline"
+              // Keep focus in the title field on mousedown so its
+              // blur-save does not fire with the old title first and
+              // race this click.
+              onMouseDown={(e) => e.preventDefault()}
               onClick={() => {
                 setTitle(suggested);
                 applyMeta({ title: suggested });
@@ -273,69 +380,80 @@ function Editor({ note }: { note: NoteDetail }) {
             </button>
           )}
         </div>
-      )}
-      {note.aliases.length > 0 && (
-        <p className="mt-2 text-xs text-gray-500">
-          {t("editor.aliases")}: {note.aliases.join("، ")}
-        </p>
-      )}
+        )}
+        {aliases.length > 0 && (
+          <p className="mt-3 px-4 text-xs text-gray-500 sm:px-6 dark:text-gray-400">
+            {t("editor.aliases")}: {aliases.join("، ")}
+          </p>
+        )}
 
-      <MetaBar note={note} canEdit={canEdit} onApply={applyMeta} />
+        <div className="mt-4">
+          <MetaBar note={note} canEdit={canEdit} onApply={applyMeta} />
+        </div>
 
-      {canEdit && <EditorToolbar editor={editor} onDialog={setDialog} />}
-      <EditorContent editor={editor} />
+        {canEdit && <EditorToolbar editor={editor} onDialog={setDialog} />}
+        <EditorContent editor={editor} />
+      </div>
 
-      <div className="mt-4 grid gap-4 lg:grid-cols-[1fr_320px]">
-        <div className="flex flex-wrap items-start gap-2">
-          {canEdit && (
-            <>
-              <input
-                value={changeNote}
-                onChange={(e) => setChangeNote(e.target.value)}
-                placeholder={t("editor.changeNote")}
-                className="w-64 rounded-lg border border-gray-300 px-3 py-2 text-sm dark:border-gray-700 dark:bg-gray-800 dark:text-white"
-              />
+      <div className="mt-6 grid gap-4 md:gap-6 lg:grid-cols-12">
+        <div className="lg:col-span-7">
+          <ComponentCard>
+            <div className="flex flex-wrap items-center gap-2">
+              {canEdit && (
+                <>
+                  <div className="w-64 max-w-full">
+                    <input
+                      value={changeNote}
+                      onChange={(e) => setChangeNote(e.target.value)}
+                      placeholder={t("editor.changeNote")}
+                      className="h-11 w-full rounded-lg border border-gray-300 bg-transparent px-4 py-2.5 text-sm shadow-theme-xs placeholder:text-gray-400 focus:border-brand-300 focus:outline-hidden focus:ring-3 focus:ring-brand-500/10 dark:border-gray-700 dark:bg-gray-900 dark:text-white"
+                    />
+                  </div>
+                  <button
+                    type="button"
+                    disabled={saveVersionMutation.isPending}
+                    onClick={async () => {
+                      await syncNow();
+                      saveVersionMutation.mutate(changeNote || undefined, {
+                        onSuccess: () => setChangeNote(""),
+                      });
+                    }}
+                    className="inline-flex h-11 items-center gap-1.5 rounded-xl bg-brand-500 px-4 text-xs font-bold text-white shadow-xs transition hover:bg-brand-600 disabled:opacity-50"
+                  >
+                    {t("editor.saveVersion")}
+                  </button>
+                </>
+              )}
               <button
                 type="button"
-                disabled={saveVersionMutation.isPending}
-                onClick={async () => {
-                  await syncNow();
-                  saveVersionMutation.mutate(changeNote || undefined, {
-                    onSuccess: () => setChangeNote(""),
-                  });
+                className={btnCls}
+                onClick={() => {
+                  setShowHistory((v) => !v);
+                  if (!versionsQuery.data) void versionsQuery.refetch();
                 }}
-                className="rounded-lg bg-brand-500 px-4 py-2 text-sm font-medium text-white hover:bg-brand-600 disabled:opacity-50"
               >
-                {t("editor.saveVersion")}
+                {t("editor.history.title")} ({note.versions_count})
               </button>
-            </>
-          )}
-          <button
-            type="button"
-            className={btnCls}
-            onClick={() => {
-              setShowHistory((v) => !v);
-              if (!versionsQuery.data) void versionsQuery.refetch();
-            }}
-          >
-            {t("editor.history.title")} ({note.versions_count})
-          </button>
-          <button type="button" className={btnCls} onClick={() => doExport("pdf")}>
-            {t("editor.export")}: {t("editor.exportPdf")}
-          </button>
-          <button type="button" className={btnCls} onClick={() => doExport("md")}>
-            {t("editor.export")}: {t("editor.exportText")}
-          </button>
+              <button type="button" className={btnCls} onClick={() => doExport("pdf")}>
+                {t("editor.export")}: {t("editor.exportPdf")}
+              </button>
+              <button type="button" className={btnCls} onClick={() => doExport("md")}>
+                {t("editor.export")}: {t("editor.exportText")}
+              </button>
+            </div>
+          </ComponentCard>
         </div>
 
         {canEdit && (
-          <FormatAssistantPanel
-            suggestions={suggestions}
-            onApply={(suggestion) => {
-              const next = applySuggestion(docJson, suggestion, { title });
-              editor.commands.setContent(next);
-            }}
-          />
+          <div className="lg:col-span-5">
+            <FormatAssistantPanel
+              suggestions={suggestions}
+              onApply={(suggestion) => {
+                const next = applySuggestion(docJson, suggestion, { title });
+                editor.commands.setContent(next);
+              }}
+            />
+          </div>
         )}
       </div>
 
@@ -343,7 +461,24 @@ function Editor({ note }: { note: NoteDetail }) {
         <VersionHistoryPanel
           versions={versionsQuery.data ?? []}
           canEdit={canEdit}
-          onRestore={(versionId) => restoreVersionMutation.mutate(versionId)}
+          onRestore={(versionId) =>
+            restoreVersionMutation.mutate(versionId, {
+              onSuccess: () => {
+                // The restore replaces the working content on the
+                // server. Drop the local dirty state and refetch the
+                // note; the server-content effect above then loads
+                // the restored version into the editor.
+                dirtyRef.current = false;
+                editSeqRef.current += 1;
+                try {
+                  localStorage.removeItem(localKey);
+                } catch {
+                  /* storage unavailable */
+                }
+                void queryClient.invalidateQueries();
+              },
+            })
+          }
           comparePair={comparePair}
           onPickCompare={(versionId) =>
             setComparePair((prev) =>

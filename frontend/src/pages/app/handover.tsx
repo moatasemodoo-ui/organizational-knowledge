@@ -13,7 +13,20 @@ import {
   type HandoverPlan,
 } from "@/services/workflow";
 import { useEffect, useMemo, useState } from "react";
+import {
+  ComponentCard,
+  primaryBtnClass,
+  tableScrollClass,
+  tableWrapClass,
+  tbodyClass,
+  tdClass,
+} from "@/components/shared/component-card";
+import { PageBreadcrumb } from "@/components/shared/page-breadcrumb";
 import { LevelBadge } from "./notes";
+
+const fieldCls =
+  "h-11 w-full rounded-lg border border-gray-300 bg-transparent px-4 py-2.5 text-sm shadow-theme-xs focus:border-brand-300 focus:outline-hidden focus:ring-3 focus:ring-brand-500/10 dark:border-gray-700 dark:bg-gray-900 dark:text-white";
+const labelCls = "mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400";
 
 /**
  * Module 5 — Handover (Knowledge Manager / Admin): pick the departing
@@ -106,17 +119,18 @@ export default function HandoverPage() {
   const userOptions = (excludeId: number | null) => users.filter((u) => u.id !== excludeId);
 
   return (
-    <div className="mx-auto max-w-5xl p-4 md:p-6">
-      <h1 className="text-2xl font-semibold text-gray-800 dark:text-white">{t("handover.title")}</h1>
-      <p className="mt-1 text-sm text-gray-500 dark:text-gray-400">{t("handover.subtitle")}</p>
+    <div className="mx-auto max-w-6xl p-4 md:p-6">
+      <PageBreadcrumb pageTitle={t("handover.title")} />
+      <p className="mb-6 text-sm text-gray-500 dark:text-gray-400">{t("handover.subtitle")}</p>
 
-      <div className="mt-5 grid gap-4 rounded-xl border border-gray-200 bg-white p-4 dark:border-gray-800 dark:bg-gray-900 md:grid-cols-2">
+      <ComponentCard>
+        <div className="grid gap-4 md:grid-cols-2">
         <label className="block">
-          <span className="mb-1 block text-sm font-medium text-gray-700 dark:text-gray-200">{t("handover.pickDeparting")}</span>
+          <span className={labelCls}>{t("handover.pickDeparting")}</span>
           <select
             value={departingId ?? ""}
             onChange={(e) => pickDeparting(e.target.value ? Number(e.target.value) : null)}
-            className="w-full rounded-lg border border-gray-300 px-3 py-2 dark:border-gray-700 dark:bg-gray-800 dark:text-white"
+            className={fieldCls}
           >
             <option value="">—</option>
             {users.map((u) => (
@@ -127,11 +141,11 @@ export default function HandoverPage() {
           </select>
         </label>
         <label className="block">
-          <span className="mb-1 block text-sm font-medium text-gray-700 dark:text-gray-200">{t("handover.pickSuccessor")}</span>
+          <span className={labelCls}>{t("handover.pickSuccessor")}</span>
           <select
             value={successorId ?? ""}
             onChange={(e) => setSuccessorId(e.target.value ? Number(e.target.value) : null)}
-            className="w-full rounded-lg border border-gray-300 px-3 py-2 dark:border-gray-700 dark:bg-gray-800 dark:text-white"
+            className={fieldCls}
           >
             <option value="">—</option>
             {userOptions(departingId).map((u) => (
@@ -141,42 +155,44 @@ export default function HandoverPage() {
             ))}
           </select>
         </label>
-      </div>
+        </div>
+      </ComponentCard>
 
       {departingId !== null && (suggestions.data?.length ?? 0) > 0 && (
-        <div className="mt-4 rounded-xl border border-gray-200 bg-white p-4 dark:border-gray-800 dark:bg-gray-900">
-          <h2 className="mb-2 text-sm font-medium text-gray-700 dark:text-gray-200">{t("handover.suggested")}</h2>
-          <div className="flex flex-wrap gap-2">
-            {suggestions.data!.map((s) => (
-              <button
-                key={s.user_id}
-                type="button"
-                onClick={() => setSuccessorId(s.user_id)}
-                className={`rounded-lg border px-3 py-2 text-start text-sm ${
-                  successorId === s.user_id
-                    ? "border-brand-500 bg-brand-50 dark:bg-brand-900/30"
-                    : "border-gray-200 hover:border-brand-400 dark:border-gray-700"
-                }`}
-              >
-                <span className="block font-medium text-gray-800 dark:text-white">{s.full_name}</span>
-                <span className="text-xs text-gray-500 dark:text-gray-400">
-                  {t("handover.canReceive", { ok: s.transferable_count, total: s.transferable_count + s.blocked_count })}
-                  {s.same_department && <> · {t("handover.sameDepartment")}</>}
-                  <> · {s.department_name}</>
-                </span>
-              </button>
-            ))}
-          </div>
+        <div className="mt-6">
+          <ComponentCard title={t("handover.suggested")}>
+            <div className="flex flex-wrap gap-3">
+              {suggestions.data!.map((s) => (
+                <button
+                  key={s.user_id}
+                  type="button"
+                  onClick={() => setSuccessorId(s.user_id)}
+                  className={`rounded-2xl border p-4 text-start shadow-xs transition ${
+                    successorId === s.user_id
+                      ? "border-brand-500 bg-brand-50 dark:border-brand-500 dark:bg-brand-950/30"
+                      : "border-gray-200 bg-white hover:border-brand-400 dark:border-gray-800 dark:bg-gray-900"
+                  }`}
+                >
+                  <span className="block text-sm font-bold text-gray-800 dark:text-white">{s.full_name}</span>
+                  <span className="mt-1 block text-xs text-gray-500 dark:text-gray-400">
+                    {t("handover.canReceive", { ok: s.transferable_count, total: s.transferable_count + s.blocked_count })}
+                    {s.same_department && <> · {t("handover.sameDepartment")}</>}
+                    <> · {s.department_name}</>
+                  </span>
+                </button>
+              ))}
+            </div>
+          </ComponentCard>
         </div>
       )}
 
       {error && (
-        <div className="mt-4 rounded-lg bg-red-50 p-3 text-sm text-red-700 dark:bg-red-900/30 dark:text-red-300">{error}</div>
+        <div className="mt-6 rounded-xl bg-error-50 p-4 text-sm font-medium text-error-700 dark:bg-error-950/30 dark:text-error-400">{error}</div>
       )}
 
       {result && (
-        <div className="mt-4 rounded-xl border border-green-300 bg-green-50 p-4 dark:border-green-800 dark:bg-green-900/20">
-          <h2 className="font-medium text-gray-800 dark:text-gray-100">{t("handover.resultTitle")}</h2>
+        <div className="mt-6 rounded-2xl border border-success-200 bg-success-50/60 p-5 dark:border-success-900/40 dark:bg-success-950/20">
+          <h2 className="text-base font-semibold text-gray-800 dark:text-gray-100">{t("handover.resultTitle")}</h2>
           <p className="mt-1 text-sm text-gray-700 dark:text-gray-200">
             {t("handover.transferredCount", { count: result.transferred.length })}
           </p>
@@ -185,7 +201,7 @@ export default function HandoverPage() {
               <p className="mt-1 text-sm text-gray-700 dark:text-gray-200">
                 {t("handover.blockedCount", { count: result.blocked.length })}
               </p>
-              <ul className="mt-1 list-inside list-disc text-sm text-red-700 dark:text-red-300">
+              <ul className="mt-1 list-inside list-disc text-sm font-medium text-error-600 dark:text-error-500">
                 {result.blocked.map((b) => (
                   <li key={`${b.item_type}:${b.item_id}`}>
                     {b.title} — {b.reason}
@@ -201,42 +217,50 @@ export default function HandoverPage() {
       )}
 
       {departingId !== null && (
-        <div className="mt-5">
-          <h2 className="mb-2 font-medium text-gray-800 dark:text-white">{t("handover.itemsTitle")}</h2>
-          {itemsQuery.isLoading && <p className="text-gray-500">…</p>}
-          {itemsQuery.data && items.length === 0 && (
-            <p className="rounded-xl border border-dashed border-gray-300 p-6 text-center text-gray-500 dark:border-gray-700">
-              {t("handover.noItems")}
-            </p>
-          )}
-          {successorId === null && items.length > 0 && (
-            <p className="mb-2 text-sm text-gray-500 dark:text-gray-400">{t("handover.selectBoth")}</p>
-          )}
-          <ul className="divide-y divide-gray-100 rounded-xl border border-gray-200 bg-white dark:divide-gray-800 dark:border-gray-800 dark:bg-gray-900">
-            {items.map((item) => (
-              <HandoverItemRow
-                key={`${item.item_type}:${item.item_id}`}
-                item={item}
-                planEntry={planByKey.get(`${item.item_type}:${item.item_id}`)}
-                successorId={overrides[`${item.item_type}:${item.item_id}`] ?? successorId}
-                options={userOptions(departingId)}
-                onSuccessorChange={(id) =>
-                  setOverrides((prev) => ({ ...prev, [`${item.item_type}:${item.item_id}`]: id }))
-                }
-              />
-            ))}
-          </ul>
-
-          {items.length > 0 && (
-            <button
-              type="button"
-              disabled={successorId === null || execute.isPending || plan === null}
-              onClick={doExecute}
-              className="mt-4 rounded-lg bg-brand-500 px-5 py-2.5 text-sm font-medium text-white hover:bg-brand-600 disabled:opacity-50"
-            >
-              {execute.isPending ? t("handover.executing") : t("handover.execute")}
-            </button>
-          )}
+        <div className="mt-6">
+          <ComponentCard title={t("handover.itemsTitle")}>
+            {itemsQuery.isLoading && <p className="py-6 text-center text-xs text-gray-400">…</p>}
+            {itemsQuery.data && items.length === 0 && (
+              <p className="py-6 text-center text-xs text-gray-400">{t("handover.noItems")}</p>
+            )}
+            {successorId === null && items.length > 0 && (
+              <p className="text-sm text-gray-500 dark:text-gray-400">{t("handover.selectBoth")}</p>
+            )}
+            {items.length > 0 && (
+              <div className={`${tableWrapClass} !rounded-xl`}>
+                <div className={tableScrollClass}>
+                  <table className="w-full">
+                    <tbody className={tbodyClass}>
+                      {items.map((item) => (
+                        <HandoverItemRow
+                          key={`${item.item_type}:${item.item_id}`}
+                          item={item}
+                          planEntry={planByKey.get(`${item.item_type}:${item.item_id}`)}
+                          successorId={overrides[`${item.item_type}:${item.item_id}`] ?? successorId}
+                          options={userOptions(departingId)}
+                          onSuccessorChange={(id) =>
+                            setOverrides((prev) => ({ ...prev, [`${item.item_type}:${item.item_id}`]: id }))
+                          }
+                        />
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+            )}
+            {items.length > 0 && (
+              <div>
+                <button
+                  type="button"
+                  disabled={successorId === null || execute.isPending || plan === null}
+                  onClick={doExecute}
+                  className={`${primaryBtnClass} px-5 py-2.5`}
+                >
+                  {execute.isPending ? t("handover.executing") : t("handover.execute")}
+                </button>
+              </div>
+            )}
+          </ComponentCard>
         </div>
       )}
     </div>
@@ -259,50 +283,54 @@ function HandoverItemRow({
   const t = useTranslations("workflow");
   const folderPath = typeof item.meta?.folder_path === "string" ? item.meta.folder_path : null;
   return (
-    <li className="flex flex-wrap items-center gap-3 p-4">
-      <span className="rounded-full bg-gray-100 px-2 py-0.5 text-xs text-gray-700 dark:bg-gray-800 dark:text-gray-200">
-        {t(`myTasks.itemTypes.${item.item_type}`)}
-      </span>
-      <div className="min-w-0 flex-1">
-        <p className="font-medium text-gray-800 dark:text-white">{item.title}</p>
-        <p className="text-xs text-gray-500 dark:text-gray-400">
-          {item.department_name}
-          {item.item_type === "file" && folderPath ? <> · {folderPath}</> : null}
-        </p>
-        {planEntry && !planEntry.ok && (
-          <p className="mt-0.5 text-xs text-red-600 dark:text-red-400">{planEntry.reason}</p>
-        )}
-      </div>
-      {item.confidentiality_level ? (
-        <LevelBadge level={item.confidentiality_level} />
-      ) : (
-        <span className="text-xs text-gray-400">{t("handover.levelNone")}</span>
-      )}
-      {planEntry &&
-        (planEntry.ok ? (
-          <span className="rounded-full bg-green-100 px-2 py-0.5 text-xs font-medium text-green-800 dark:bg-green-900/40 dark:text-green-300">
-            {t("handover.willTransfer")}
+    <tr className="transition hover:bg-gray-50/60 dark:hover:bg-white/[0.02]">
+      <td className={tdClass}>
+        <div className="flex flex-wrap items-center gap-3">
+          <span className="inline-flex items-center rounded-full bg-gray-100 px-2.5 py-0.5 text-theme-xs font-medium text-gray-600 dark:bg-white/5 dark:text-white/80">
+            {t(`myTasks.itemTypes.${item.item_type}`)}
           </span>
-        ) : (
-          <span className="rounded-full bg-red-100 px-2 py-0.5 text-xs font-medium text-red-800 dark:bg-red-900/40 dark:text-red-300">
-            {t("handover.blocked")}
-          </span>
-        ))}
-      <label className="flex items-center gap-1 text-xs text-gray-500 dark:text-gray-400">
-        {t("handover.perItemSuccessor")}
-        <select
-          value={successorId ?? ""}
-          onChange={(e) => onSuccessorChange(Number(e.target.value))}
-          className="rounded-lg border border-gray-300 px-2 py-1.5 text-sm dark:border-gray-700 dark:bg-gray-800 dark:text-white"
-        >
-          <option value="">—</option>
-          {options.map((u) => (
-            <option key={u.id} value={u.id}>
-              {u.full_name}
-            </option>
-          ))}
-        </select>
-      </label>
-    </li>
+          <div className="min-w-0 flex-1">
+            <p className="text-sm font-semibold text-gray-800 dark:text-white">{item.title}</p>
+            <p className="mt-0.5 text-xs text-gray-500 dark:text-gray-400">
+              {item.department_name}
+              {item.item_type === "file" && folderPath ? <> · {folderPath}</> : null}
+            </p>
+            {planEntry && !planEntry.ok && (
+              <p className="mt-0.5 text-xs font-medium text-error-600 dark:text-error-500">{planEntry.reason}</p>
+            )}
+          </div>
+          {item.confidentiality_level ? (
+            <LevelBadge level={item.confidentiality_level} />
+          ) : (
+            <span className="text-xs text-gray-400">{t("handover.levelNone")}</span>
+          )}
+          {planEntry &&
+            (planEntry.ok ? (
+              <span className="inline-flex items-center rounded-full bg-success-50 px-2.5 py-0.5 text-theme-xs font-medium text-success-600 dark:bg-success-500/15 dark:text-success-500">
+                {t("handover.willTransfer")}
+              </span>
+            ) : (
+              <span className="inline-flex items-center rounded-full bg-error-50 px-2.5 py-0.5 text-theme-xs font-medium text-error-600 dark:bg-error-500/15 dark:text-error-500">
+                {t("handover.blocked")}
+              </span>
+            ))}
+          <label className="flex items-center gap-1.5 text-xs text-gray-500 dark:text-gray-400">
+            {t("handover.perItemSuccessor")}
+            <select
+              value={successorId ?? ""}
+              onChange={(e) => onSuccessorChange(Number(e.target.value))}
+              className="h-10 rounded-lg border border-gray-300 bg-transparent px-2 text-xs shadow-theme-xs focus:border-brand-300 focus:outline-hidden focus:ring-3 focus:ring-brand-500/10 dark:border-gray-700 dark:bg-gray-900 dark:text-white"
+            >
+              <option value="">—</option>
+              {options.map((u) => (
+                <option key={u.id} value={u.id}>
+                  {u.full_name}
+                </option>
+              ))}
+            </select>
+          </label>
+        </div>
+      </td>
+    </tr>
   );
 }

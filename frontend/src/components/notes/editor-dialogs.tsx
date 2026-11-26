@@ -11,12 +11,12 @@ import { btnCls, inputCls } from "./shared";
 
 function DialogShell({ title, onClose, children }: { title: string; onClose: () => void; children: React.ReactNode }) {
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4" onClick={onClose}>
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 backdrop-blur-xs" onClick={onClose}>
       <div
-        className="w-full max-w-md rounded-xl bg-white p-4 shadow-xl dark:bg-gray-900"
+        className="w-full max-w-md rounded-2xl border border-gray-200 bg-white p-6 shadow-theme-xl dark:border-gray-800 dark:bg-gray-900"
         onClick={(e) => e.stopPropagation()}
       >
-        <h3 className="mb-3 font-medium text-gray-800 dark:text-white">{title}</h3>
+        <h3 className="mb-4 text-base font-semibold text-gray-800 dark:text-white">{title}</h3>
         {children}
       </div>
     </div>
@@ -73,7 +73,7 @@ export function WebLinkDialog({ onClose, onApply }: { onClose: () => void; onApp
         <button
           type="button"
           onClick={() => onApply(url)}
-          className="rounded-lg bg-brand-500 px-4 py-2 text-sm font-medium text-white hover:bg-brand-600"
+          className="inline-flex items-center gap-1.5 rounded-xl bg-brand-500 px-4 py-2 text-xs font-bold text-white shadow-xs transition hover:bg-brand-600"
         >
           {t("editor.webLinkDialog.apply")}
         </button>
@@ -93,18 +93,18 @@ export function TableDialog({ onClose, onInsert }: { onClose: () => void; onInse
     <DialogShell title={t("editor.tableDialog.title")} onClose={onClose}>
       <div className="grid grid-cols-2 gap-3">
         <label className="block">
-          <span className="mb-1 block text-sm text-gray-600 dark:text-gray-300">{t("editor.tableDialog.rows")}</span>
+          <span className="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400">{t("editor.tableDialog.rows")}</span>
           <input type="number" min={1} max={20} value={rows} onChange={(e) => setRows(Number(e.target.value))} className={inputCls} />
         </label>
         <label className="block">
-          <span className="mb-1 block text-sm text-gray-600 dark:text-gray-300">{t("editor.tableDialog.cols")}</span>
+          <span className="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400">{t("editor.tableDialog.cols")}</span>
           <input type="number" min={1} max={10} value={cols} onChange={(e) => setCols(Number(e.target.value))} className={inputCls} />
         </label>
       </div>
       <button
         type="button"
         onClick={() => onInsert(rows, cols)}
-        className="mt-3 rounded-lg bg-brand-500 px-4 py-2 text-sm font-medium text-white hover:bg-brand-600"
+        className="mt-4 inline-flex items-center gap-1.5 rounded-xl bg-brand-500 px-4 py-2 text-xs font-bold text-white shadow-xs transition hover:bg-brand-600"
       >
         {t("editor.tableDialog.insert")}
       </button>
@@ -118,14 +118,14 @@ export function ImageDialog({ onClose, onInsert }: { onClose: () => void; onInse
   return (
     <DialogShell title={t("editor.imageDialog.title")} onClose={onClose}>
       <label className="block">
-        <span className="mb-1 block text-sm text-gray-600 dark:text-gray-300">{t("editor.imageDialog.url")}</span>
+        <span className="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400">{t("editor.imageDialog.url")}</span>
         <input autoFocus value={url} onChange={(e) => setUrl(e.target.value)} className={inputCls} dir="ltr" />
       </label>
       <button
         type="button"
         disabled={!url}
         onClick={() => onInsert(url)}
-        className="mt-3 rounded-lg bg-brand-500 px-4 py-2 text-sm font-medium text-white hover:bg-brand-600 disabled:opacity-50"
+        className="mt-4 inline-flex items-center gap-1.5 rounded-xl bg-brand-500 px-4 py-2 text-xs font-bold text-white shadow-xs transition hover:bg-brand-600 disabled:opacity-50"
       >
         {t("editor.imageDialog.insert")}
       </button>

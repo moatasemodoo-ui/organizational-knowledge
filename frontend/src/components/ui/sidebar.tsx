@@ -25,9 +25,9 @@ import { useLocation } from "react-router";
 
 const SIDEBAR_COOKIE_NAME = "sidebar_state";
 const SIDEBAR_COOKIE_MAX_AGE = 60 * 60 * 24 * 7;
-const SIDEBAR_WIDTH = "18.125rem"; // 290px — matches w-72.5
-const SIDEBAR_WIDTH_MOBILE = "18.125rem";
-const SIDEBAR_WIDTH_ICON = "5.625rem"; // 90px — matches w-22.5
+const SIDEBAR_WIDTH = "17.5rem"; // 280px — matches the Term-1 prototype sidebar
+const SIDEBAR_WIDTH_MOBILE = "17.5rem";
+const SIDEBAR_WIDTH_ICON = "5.3125rem"; // 85px — matches the prototype collapsed rail
 const SIDEBAR_KEYBOARD_SHORTCUT = "b";
 
 type SidebarContextProps = {

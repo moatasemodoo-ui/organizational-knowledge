@@ -11,6 +11,18 @@ import { useTranslations } from "@/i18n";
 import { useFormat } from "@/lib/format";
 import { useEffect, useState } from "react";
 import { Link } from "react-router";
+import {
+  ComponentCard,
+  primaryBtnClass,
+  secondaryBtnClass,
+  tableScrollClass,
+  tableWrapClass,
+  tbodyClass,
+  tdClass,
+  thClass,
+  theadClass,
+} from "@/components/shared/component-card";
+import { PageBreadcrumb } from "@/components/shared/page-breadcrumb";
 
 /**
  * Module 11 — ONE settings page, five sections: Organization,
@@ -25,8 +37,8 @@ export default function SettingsPage() {
 
   return (
     <div className="mx-auto max-w-4xl p-4 md:p-6">
-      <h1 className="mb-6 text-2xl font-semibold text-gray-800 dark:text-white">{t("settings.title")}</h1>
-      {settings.isLoading && <p className="text-gray-500">…</p>}
+      <PageBreadcrumb pageTitle={t("settings.title")} />
+      {settings.isLoading && <p className="text-center text-xs text-gray-400">…</p>}
       {data && (
         <div className="grid gap-6">
           <OrganizationSection
@@ -34,8 +46,7 @@ export default function SettingsPage() {
             defaultLanguage={data.organization.default_language}
             logoPath={data.organization.org_logo_path}
           />
-          <section className={sectionClass}>
-            <h2 className={titleClass}>{t("settings.sections.departments")}</h2>
+          <ComponentCard title={t("settings.sections.departments")}>
             <p className="text-sm text-gray-600 dark:text-gray-300">
               {t("settings.departments.summary", {
                 total: data.departments.total,
@@ -53,7 +64,7 @@ export default function SettingsPage() {
               </Link>
             </div>
             <p className="mt-2 text-xs text-gray-400">{t("settings.departments.templatesNote")}</p>
-          </section>
+          </ComponentCard>
           <NumberSection
             title={t("settings.sections.content")}
             section="content"
@@ -81,15 +92,11 @@ export default function SettingsPage() {
   );
 }
 
-const sectionClass =
-  "rounded-xl border border-gray-200 bg-white p-5 dark:border-gray-800 dark:bg-gray-900";
-const titleClass = "mb-4 font-medium text-gray-800 dark:text-white";
 const inputClass =
-  "w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm text-gray-800 dark:border-gray-700 dark:bg-gray-800 dark:text-white";
-const saveButtonClass =
-  "rounded-lg bg-brand-600 px-4 py-2 text-sm font-medium text-white hover:bg-brand-700 disabled:opacity-50";
-const linkButtonClass =
-  "rounded-lg border border-gray-300 px-3 py-1.5 text-sm text-gray-700 hover:bg-gray-50 dark:border-gray-700 dark:text-gray-200 dark:hover:bg-gray-800";
+  "h-11 w-full rounded-lg border border-gray-300 bg-transparent px-4 py-2.5 text-sm shadow-theme-xs focus:border-brand-300 focus:outline-hidden focus:ring-3 focus:ring-brand-500/10 dark:border-gray-700 dark:bg-gray-900 dark:text-white";
+const labelClass = "mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400";
+const saveButtonClass = primaryBtnClass;
+const linkButtonClass = secondaryBtnClass;
 
 function OrganizationSection({
   orgName,
@@ -110,15 +117,14 @@ function OrganizationSection({
   useEffect(() => setLanguage(defaultLanguage), [defaultLanguage]);
 
   return (
-    <section className={sectionClass}>
-      <h2 className={titleClass}>{t("settings.sections.organization")}</h2>
-      <div className="grid gap-3 md:grid-cols-2">
+    <ComponentCard title={t("settings.sections.organization")}>
+      <div className="grid gap-4 md:grid-cols-2">
         <label className="block">
-          <span className="mb-1 block text-sm text-gray-600 dark:text-gray-300">{t("settings.organization.orgName")}</span>
+          <span className={labelClass}>{t("settings.organization.orgName")}</span>
           <input className={inputClass} value={name} onChange={(e) => setName(e.target.value)} />
         </label>
         <label className="block">
-          <span className="mb-1 block text-sm text-gray-600 dark:text-gray-300">{t("settings.organization.defaultLanguage")}</span>
+          <span className={labelClass}>{t("settings.organization.defaultLanguage")}</span>
           <select className={inputClass} value={language} onChange={(e) => setLanguage(e.target.value)}>
             <option value="ar">العربية</option>
             <option value="en">English</option>
@@ -136,10 +142,10 @@ function OrganizationSection({
         >
           {t("settings.save")}
         </button>
-        {update.isSuccess && <span className="text-sm text-green-600">{t("settings.saved")}</span>}
+        {update.isSuccess && <span className="text-sm font-medium text-success-600">{t("settings.saved")}</span>}
       </div>
       <div className="mt-5 border-t border-gray-100 pt-4 dark:border-gray-800">
-        <span className="mb-2 block text-sm text-gray-600 dark:text-gray-300">{t("settings.organization.logo")}</span>
+        <span className="mb-2 block text-sm font-medium text-gray-700 dark:text-gray-400">{t("settings.organization.logo")}</span>
         {logoPath && <p className="mb-2 text-xs text-gray-400">{logoPath}</p>}
         <input
           type="file"
@@ -150,9 +156,9 @@ function OrganizationSection({
             if (file) uploadLogo.mutate(file);
           }}
         />
-        {uploadLogo.isSuccess && <span className="ms-2 text-sm text-green-600">{t("settings.saved")}</span>}
+        {uploadLogo.isSuccess && <span className="ms-2 text-sm font-medium text-success-600">{t("settings.saved")}</span>}
       </div>
-    </section>
+    </ComponentCard>
   );
 }
 
@@ -175,12 +181,11 @@ function NumberSection({
   }, [fields.map((f) => f.value).join(",")]);
 
   return (
-    <section className={sectionClass}>
-      <h2 className={titleClass}>{title}</h2>
-      <div className="grid gap-3 md:grid-cols-2">
+    <ComponentCard title={title}>
+      <div className="grid gap-4 md:grid-cols-2">
         {fields.map((field) => (
           <label key={field.key} className="block">
-            <span className="mb-1 block text-sm text-gray-600 dark:text-gray-300">{field.label}</span>
+            <span className={labelClass}>{field.label}</span>
             <input
               type="number"
               className={inputClass}
@@ -199,14 +204,14 @@ function NumberSection({
         >
           {t("settings.save")}
         </button>
-        {update.isSuccess && <span className="text-sm text-green-600">{t("settings.saved")}</span>}
+        {update.isSuccess && <span className="text-sm font-medium text-success-600">{t("settings.saved")}</span>}
         {update.isError && (
-          <span className="text-sm text-red-600">
+          <span className="text-sm font-medium text-error-600">
             {(update.error as { response?: { data?: { message?: string } } })?.response?.data?.message ?? ""}
           </span>
         )}
       </div>
-    </section>
+    </ComponentCard>
   );
 }
 
@@ -225,8 +230,7 @@ function BackupSection() {
       : `${Math.max(1, Math.round(bytes / 1024))} KB`;
 
   return (
-    <section className={sectionClass}>
-      <h2 className={titleClass}>{t("settings.sections.backup")}</h2>
+    <ComponentCard title={t("settings.sections.backup")}>
       <button type="button" className={saveButtonClass} disabled={create.isPending} onClick={() => create.mutate()}>
         {t("settings.backup.create")}
       </button>
@@ -235,52 +239,56 @@ function BackupSection() {
         <p className="mt-4 text-sm text-gray-500 dark:text-gray-400">{t("settings.backup.empty")}</p>
       )}
       {backups.data && backups.data.length > 0 && (
-        <table className="mt-4 w-full text-sm">
-          <thead>
-            <tr className="text-gray-500 dark:text-gray-400">
-              <th className="pb-2 text-start font-medium">{t("settings.backup.name")}</th>
-              <th className="pb-2 text-start font-medium">{t("settings.backup.size")}</th>
-              <th className="pb-2 text-start font-medium">{t("settings.backup.createdAt")}</th>
-              <th className="pb-2"></th>
-            </tr>
-          </thead>
-          <tbody>
-            {backups.data.map((backup) => (
-              <tr key={backup.name} className="border-t border-gray-100 dark:border-gray-800">
-                <td className="py-2 font-mono text-xs text-gray-800 dark:text-white" dir="ltr">
-                  {backup.name}
-                </td>
-                <td className="py-2">{size(backup.size)}</td>
-                <td className="py-2">{formatDate(backup.created_at)}</td>
-                <td className="py-2">
-                  <div className="flex justify-end gap-2">
-                    <button
-                      type="button"
-                      className={linkButtonClass}
-                      onClick={() => setConfirming(backup.name)}
-                    >
-                      {t("settings.backup.restore")}
-                    </button>
-                    <button
-                      type="button"
-                      className="rounded-lg border border-red-200 px-3 py-1.5 text-sm text-red-600 hover:bg-red-50 dark:border-red-900 dark:hover:bg-red-950"
-                      onClick={() => remove.mutate(backup.name)}
-                    >
-                      {t("settings.backup.delete")}
-                    </button>
-                  </div>
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
+        <div className={`${tableWrapClass} mt-4`}>
+          <div className={tableScrollClass}>
+            <table className="w-full">
+              <thead className={theadClass}>
+                <tr>
+                  <th className={thClass}>{t("settings.backup.name")}</th>
+                  <th className={thClass}>{t("settings.backup.size")}</th>
+                  <th className={thClass}>{t("settings.backup.createdAt")}</th>
+                  <th className={thClass}></th>
+                </tr>
+              </thead>
+              <tbody className={tbodyClass}>
+                {backups.data.map((backup) => (
+                  <tr key={backup.name} className="transition hover:bg-gray-50/60 dark:hover:bg-white/[0.02]">
+                    <td className={`${tdClass} font-mono text-xs`} dir="ltr">
+                      {backup.name}
+                    </td>
+                    <td className={tdClass}>{size(backup.size)}</td>
+                    <td className={tdClass}>{formatDate(backup.created_at)}</td>
+                    <td className={tdClass}>
+                      <div className="flex justify-end gap-2">
+                        <button
+                          type="button"
+                          className={linkButtonClass}
+                          onClick={() => setConfirming(backup.name)}
+                        >
+                          {t("settings.backup.restore")}
+                        </button>
+                        <button
+                          type="button"
+                          className="rounded-xl border border-error-300 bg-white px-3 py-2 text-xs font-semibold text-error-600 shadow-xs transition hover:bg-error-50 dark:border-error-800 dark:bg-gray-900 dark:text-error-500 dark:hover:bg-error-950/30"
+                          onClick={() => remove.mutate(backup.name)}
+                        >
+                          {t("settings.backup.delete")}
+                        </button>
+                      </div>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </div>
       )}
       <p className="mt-3 text-xs text-gray-400">{formatNumber(backups.data?.length ?? 0)}</p>
 
       {confirming && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
-          <div className="w-full max-w-md rounded-xl bg-white p-5 dark:bg-gray-900">
-            <h3 className="font-medium text-gray-800 dark:text-white">{t("settings.backup.restoreConfirmTitle")}</h3>
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 backdrop-blur-xs">
+          <div className="w-full max-w-md rounded-2xl border border-gray-200 bg-white p-6 shadow-theme-xl dark:border-gray-800 dark:bg-gray-900">
+            <h3 className="text-base font-semibold text-gray-800 dark:text-white">{t("settings.backup.restoreConfirmTitle")}</h3>
             <p className="mt-2 text-sm text-gray-600 dark:text-gray-300">{t("settings.backup.restoreConfirmBody")}</p>
             <p className="mt-2 font-mono text-xs text-gray-400" dir="ltr">
               {confirming}
@@ -291,7 +299,7 @@ function BackupSection() {
               </button>
               <button
                 type="button"
-                className="rounded-lg bg-red-600 px-4 py-2 text-sm font-medium text-white hover:bg-red-700 disabled:opacity-50"
+                className="rounded-xl bg-error-600 px-4 py-2 text-xs font-bold text-white shadow-xs transition hover:bg-error-700 disabled:opacity-50"
                 disabled={restore.isPending}
                 onClick={() =>
                   restore.mutate(confirming, { onSuccess: () => setConfirming(null) })
@@ -303,6 +311,6 @@ function BackupSection() {
           </div>
         </div>
       )}
-    </section>
+    </ComponentCard>
   );
 }

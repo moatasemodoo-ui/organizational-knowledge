@@ -15,6 +15,13 @@ import {
   type TemplateField,
 } from "@/services/content";
 import { useState } from "react";
+import {
+  ComponentCard,
+  primaryBtnClass,
+  secondaryBtnClass,
+} from "@/components/shared/component-card";
+import { PageBreadcrumb } from "@/components/shared/page-breadcrumb";
+import { PlusIcon } from "@/icons";
 
 /**
  * Templates page.
@@ -31,9 +38,9 @@ import { useState } from "react";
  */
 
 const inputCls =
-  "w-full rounded-lg border border-gray-300 px-3 py-2 dark:border-gray-700 dark:bg-gray-800 dark:text-white";
-const btnCls =
-  "rounded-lg border border-gray-300 px-3 py-1.5 text-sm text-gray-700 hover:bg-gray-50 dark:border-gray-700 dark:text-gray-200 dark:hover:bg-gray-800";
+  "h-11 w-full rounded-lg border border-gray-300 bg-transparent px-4 py-2.5 text-sm shadow-theme-xs focus:border-brand-300 focus:outline-hidden focus:ring-3 focus:ring-brand-500/10 dark:border-gray-700 dark:bg-gray-900 dark:text-white";
+const labelCls = "mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400";
+const btnCls = secondaryBtnClass;
 
 interface DraftField extends TemplateField {
   key: string;
@@ -103,34 +110,34 @@ export default function TemplatesPage() {
   const showForm = creating || editing !== null;
 
   return (
-    <div className="mx-auto max-w-5xl p-4 md:p-6">
-      <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
-        <h1 className="text-2xl font-semibold text-gray-800 dark:text-white">{t("templates.title")}</h1>
+    <div className="mx-auto max-w-6xl p-4 md:p-6">
+      <div className="flex flex-wrap items-start gap-3">
+        <div className="flex-1">
+          <PageBreadcrumb pageTitle={t("templates.title")} />
+        </div>
         {canManage && (
-          <button
-            type="button"
-            onClick={startCreate}
-            className="rounded-lg bg-brand-500 px-3 py-2 text-sm font-medium text-white hover:bg-brand-600"
-          >
+          <button type="button" onClick={startCreate} className={primaryBtnClass}>
+            <PlusIcon className="size-4" />
             {t("templates.new")}
           </button>
         )}
       </div>
 
       {showForm && (
-        <div className="mb-5 rounded-xl border border-gray-200 bg-white p-4 dark:border-gray-800 dark:bg-gray-900">
-          <div className="grid gap-3">
-            <label className="block">
-              <span className="mb-1 block text-sm text-gray-600 dark:text-gray-300">{t("templates.name")}</span>
-              <input value={name} onChange={(e) => setName(e.target.value)} className={inputCls} />
-            </label>
-            <label className="block">
-              <span className="mb-1 block text-sm text-gray-600 dark:text-gray-300">{t("templates.description")}</span>
-              <input value={description} onChange={(e) => setDescription(e.target.value)} className={inputCls} />
-            </label>
+        <div className="mb-6">
+          <ComponentCard>
+            <div className="grid gap-4">
+              <label className="block">
+                <span className={labelCls}>{t("templates.name")}</span>
+                <input value={name} onChange={(e) => setName(e.target.value)} className={inputCls} />
+              </label>
+              <label className="block">
+                <span className={labelCls}>{t("templates.description")}</span>
+                <input value={description} onChange={(e) => setDescription(e.target.value)} className={inputCls} />
+              </label>
 
-            <fieldset>
-              <legend className="mb-2 text-sm text-gray-600 dark:text-gray-300">{t("templates.fields")}</legend>
+              <fieldset>
+                <legend className="mb-2 text-sm font-medium text-gray-700 dark:text-gray-400">{t("templates.fields")}</legend>
               <div className="grid gap-2">
                 {fields.map((field) => (
                   <div key={field.key} className="flex flex-wrap items-end gap-2">
@@ -173,9 +180,10 @@ export default function TemplatesPage() {
                         <option value="date">{t("templates.types.date")}</option>
                       </select>
                     </label>
-                    <label className="flex items-center gap-1 pb-2 text-sm text-gray-600 dark:text-gray-300">
+                    <label className="flex items-center gap-1.5 pb-2 text-sm text-gray-600 dark:text-gray-300">
                       <input
                         type="checkbox"
+                        className="size-4 accent-brand-500"
                         checked={field.required}
                         onChange={(e) =>
                           setFields(fields.map((f) => (f.key === field.key ? { ...f, required: e.target.checked } : f)))
@@ -185,7 +193,7 @@ export default function TemplatesPage() {
                     </label>
                     <button
                       type="button"
-                      className="pb-2 text-sm text-red-600"
+                      className="pb-2 text-sm font-semibold text-error-600 hover:text-error-700"
                       onClick={() => setFields(fields.filter((f) => f.key !== field.key))}
                     >
                       ✕
@@ -207,89 +215,93 @@ export default function TemplatesPage() {
               </button>
             </fieldset>
 
-            <label className="block">
-              <span className="mb-1 block text-sm text-gray-600 dark:text-gray-300">{t("templates.structure")}</span>
-              <textarea value={structure} onChange={(e) => setStructure(e.target.value)} rows={8} className={inputCls} />
-              <span className="mt-1 block text-xs text-gray-500">{t("templates.structureHint")}</span>
-            </label>
+              <label className="block">
+                <span className={labelCls}>{t("templates.structure")}</span>
+                <textarea value={structure} onChange={(e) => setStructure(e.target.value)} rows={8} className={`${inputCls} h-auto`} />
+                <span className="mt-1 block text-xs text-gray-500">{t("templates.structureHint")}</span>
+              </label>
 
-            {formError && (
-              <p className="rounded-lg bg-red-50 p-3 text-sm text-red-700 dark:bg-red-900/30 dark:text-red-300">
-                {formError}
-              </p>
-            )}
-            <div className="flex gap-2">
-              <button
-                type="button"
-                disabled={!name || createTemplate.isPending || updateTemplate.isPending}
-                onClick={save}
-                className="rounded-lg bg-brand-500 px-4 py-2 text-sm font-medium text-white hover:bg-brand-600 disabled:opacity-50"
-              >
-                {t("templates.save")}
-              </button>
-              <button
-                type="button"
-                className={btnCls}
-                onClick={() => {
-                  setCreating(false);
-                  setEditing(null);
-                }}
-              >
-                {t("notes.cancel")}
-              </button>
+              {formError && (
+                <p className="rounded-xl bg-error-50 p-4 text-sm font-medium text-error-700 dark:bg-error-950/30 dark:text-error-400">
+                  {formError}
+                </p>
+              )}
+              <div className="flex gap-2">
+                <button
+                  type="button"
+                  disabled={!name || createTemplate.isPending || updateTemplate.isPending}
+                  onClick={save}
+                  className={primaryBtnClass}
+                >
+                  {t("templates.save")}
+                </button>
+                <button
+                  type="button"
+                  className={btnCls}
+                  onClick={() => {
+                    setCreating(false);
+                    setEditing(null);
+                  }}
+                >
+                  {t("notes.cancel")}
+                </button>
+              </div>
             </div>
-          </div>
+          </ComponentCard>
         </div>
       )}
 
-      <ul className="divide-y divide-gray-100 rounded-xl border border-gray-200 bg-white dark:divide-gray-800 dark:border-gray-800 dark:bg-gray-900">
+      {/* Template cards (prototype AdminTemplates grid). */}
+      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
         {(templates.data ?? []).map((template) => (
-          <li key={template.id} className="flex flex-wrap items-center gap-3 p-4">
-            <div className="min-w-0 flex-1">
-              <p className="font-medium text-gray-800 dark:text-white">{template.name}</p>
-              {template.description && (
-                <p className="mt-0.5 text-sm text-gray-500 dark:text-gray-400">{template.description}</p>
-              )}
-              <p className="mt-0.5 text-xs text-gray-400">
-                {t("templates.version")} {template.version} · {template.fields.length} {t("templates.fields")}
-              </p>
+          <article
+            key={template.id}
+            className="flex flex-col rounded-2xl border border-gray-200 bg-white p-5 shadow-xs transition hover:border-brand-400 hover:shadow-theme-md dark:border-gray-800 dark:bg-gray-900"
+          >
+            <div className="flex items-start justify-between gap-2">
+              <h3 className="text-sm font-bold text-gray-800 dark:text-white">{template.name}</h3>
+              <span
+                className={`inline-flex shrink-0 items-center rounded-full px-2.5 py-0.5 text-theme-xs font-medium ${
+                  template.status === "active"
+                    ? "bg-success-50 text-success-600 dark:bg-success-500/15 dark:text-success-500"
+                    : "bg-gray-100 text-gray-600 dark:bg-white/5 dark:text-white/80"
+                }`}
+              >
+                {template.status === "active" ? t("templates.active") : t("templates.retired")}
+              </span>
             </div>
-            <span
-              className={`rounded-full px-2 py-0.5 text-xs ${
-                template.status === "active"
-                  ? "bg-green-100 text-green-800 dark:bg-green-900/40 dark:text-green-300"
-                  : "bg-gray-200 text-gray-600 dark:bg-gray-700 dark:text-gray-300"
-              }`}
-            >
-              {template.status === "active" ? t("templates.active") : t("templates.retired")}
-            </span>
+            {template.description && (
+              <p className="mt-1.5 line-clamp-2 text-xs leading-5 text-gray-500 dark:text-gray-400">{template.description}</p>
+            )}
+            <p className="mt-2 text-[11px] text-gray-400">
+              {t("templates.version")} {template.version} · {template.fields.length} {t("templates.fields")}
+            </p>
             {canManage && template.status === "active" && (
-              <>
+              <div className="mt-4 flex gap-2 border-t border-gray-100 pt-4 dark:border-gray-800">
                 <button type="button" className={btnCls} onClick={() => startEdit(template)}>
                   {t("templates.edit")}
                 </button>
                 <button
                   type="button"
-                  className={`${btnCls} text-red-600`}
+                  className="rounded-xl border border-error-300 bg-white px-3 py-2 text-xs font-semibold text-error-600 shadow-xs transition hover:bg-error-50 dark:border-error-800 dark:bg-gray-900 dark:text-error-500 dark:hover:bg-error-950/30"
                   onClick={() => retireTemplate.mutate(template.id)}
                 >
                   {t("templates.retire")}
                 </button>
-              </>
+              </div>
             )}
-          </li>
+          </article>
         ))}
-      </ul>
+      </div>
 
-      <div className="mt-6 rounded-xl border border-gray-200 bg-white p-4 dark:border-gray-800 dark:bg-gray-900">
-        <h2 className="mb-1 font-medium text-gray-800 dark:text-white">{t("templates.suggest")}</h2>
-        <p className="mb-3 text-sm text-gray-500">{t("templates.suggestHint")}</p>
-        {suggestSent ? (
-          <p className="rounded-lg bg-green-50 p-3 text-sm text-green-800 dark:bg-green-900/30 dark:text-green-200">
-            {t("templates.suggestSent")}
-          </p>
-        ) : (
-          <div className="grid gap-3 sm:grid-cols-2">
+      <div className="mt-6">
+        <ComponentCard title={t("templates.suggest")} desc={t("templates.suggestHint")}>
+          {suggestSent ? (
+            <p className="rounded-xl bg-success-50 p-4 text-sm font-medium text-success-700 dark:bg-success-950/30 dark:text-success-500">
+              {t("templates.suggestSent")}
+            </p>
+          ) : (
+            <div className="grid gap-3 sm:grid-cols-2">
             <input
               value={suggestName}
               onChange={(e) => setSuggestName(e.target.value)}
@@ -302,35 +314,37 @@ export default function TemplatesPage() {
               placeholder={t("templates.description")}
               className={inputCls}
             />
-            <button
-              type="button"
-              disabled={!suggestName || suggestTemplate.isPending}
-              onClick={() =>
-                suggestTemplate.mutate(
-                  { name: suggestName, description: suggestDesc, fields: [] },
-                  { onSuccess: () => setSuggestSent(true) },
-                )
-              }
-              className="rounded-lg bg-brand-500 px-4 py-2 text-sm font-medium text-white hover:bg-brand-600 disabled:opacity-50 sm:col-span-2"
-            >
-              {t("templates.suggestSend")}
-            </button>
-          </div>
-        )}
+              <button
+                type="button"
+                disabled={!suggestName || suggestTemplate.isPending}
+                onClick={() =>
+                  suggestTemplate.mutate(
+                    { name: suggestName, description: suggestDesc, fields: [] },
+                    { onSuccess: () => setSuggestSent(true) },
+                  )
+                }
+                className={`${primaryBtnClass} sm:col-span-2`}
+              >
+                {t("templates.suggestSend")}
+              </button>
+            </div>
+          )}
+        </ComponentCard>
       </div>
 
       {canManage && (suggestions.data ?? []).length > 0 && (
-        <div className="mt-6 rounded-xl border border-gray-200 bg-white p-4 dark:border-gray-800 dark:bg-gray-900">
-          <h2 className="mb-3 font-medium text-gray-800 dark:text-white">{t("templates.suggest")}</h2>
-          <ul className="grid gap-2">
-            {(suggestions.data ?? []).map((s) => (
-              <li key={s.id} className="rounded-lg bg-gray-50 p-3 text-sm dark:bg-gray-800">
-                <span className="font-medium text-gray-800 dark:text-white">{s.name}</span>
-                <span className="text-gray-500"> · {s.user_name} · {new Date(s.created_at).toLocaleDateString()}</span>
-                {s.description && <p className="mt-1 text-gray-600 dark:text-gray-300">{s.description}</p>}
-              </li>
-            ))}
-          </ul>
+        <div className="mt-6">
+          <ComponentCard title={t("templates.suggest")}>
+            <ul className="grid gap-2">
+              {(suggestions.data ?? []).map((s) => (
+                <li key={s.id} className="rounded-xl bg-gray-50 p-3.5 text-sm dark:bg-white/[0.03]">
+                  <span className="font-semibold text-gray-800 dark:text-white">{s.name}</span>
+                  <span className="text-gray-500"> · {s.user_name} · {new Date(s.created_at).toLocaleDateString()}</span>
+                  {s.description && <p className="mt-1 text-gray-600 dark:text-gray-300">{s.description}</p>}
+                </li>
+              ))}
+            </ul>
+          </ComponentCard>
         </div>
       )}
     </div>
