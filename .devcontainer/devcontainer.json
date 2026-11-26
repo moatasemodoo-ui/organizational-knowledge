@@ -1,0 +1,47 @@
+{
+  "customizations": {
+    "vscode": {
+      "extensions": [
+        "bmewburn.vscode-intelephense-client",
+        "dbaeumer.vscode-eslint",
+        "bradlc.vscode-tailwindcss",
+        "esbenp.prettier-vscode"
+      ]
+    }
+  },
+  "features": {
+    "ghcr.io/devcontainers/features/common-utils:2": {
+      "username": "vscode"
+    },
+    "ghcr.io/devcontainers/features/docker-in-docker:2": {
+      "version": "latest"
+    },
+    "ghcr.io/devcontainers/features/node:1": {
+      "version": "20"
+    }
+  },
+  "forwardPorts": [
+    3000,
+    8000,
+    9001
+  ],
+  "image": "mcr.microsoft.com/devcontainers/base:ubuntu",
+  "name": "Organizational Knowledge Platform",
+  "portsAttributes": {
+    "3000": {
+      "label": "App (frontend)",
+      "onAutoForward": "openPreview"
+    },
+    "8000": {
+      "label": "API",
+      "onAutoForward": "notify"
+    },
+    "9001": {
+      "label": "MinIO console",
+      "onAutoForward": "ignore"
+    }
+  },
+  "postCreateCommand": "bash .devcontainer/setup.sh",
+  "postStartCommand": "docker compose up -d",
+  "remoteUser": "vscode"
+}
