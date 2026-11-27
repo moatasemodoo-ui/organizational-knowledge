@@ -1,3 +1,4 @@
+import { modalBackdropClass, modalPanelClass } from "@/components/shared/component-card";
 import { useTranslations } from "@/i18n";
 import { fetchNotes, type NoteSummary } from "@/services/content";
 import { useEffect, useState } from "react";
@@ -11,9 +12,9 @@ import { btnCls, inputCls } from "./shared";
 
 function DialogShell({ title, onClose, children }: { title: string; onClose: () => void; children: React.ReactNode }) {
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 backdrop-blur-xs" onClick={onClose}>
+    <div className={modalBackdropClass} onClick={onClose}>
       <div
-        className="w-full max-w-md rounded-2xl border border-gray-200 bg-white p-6 shadow-theme-xl dark:border-gray-800 dark:bg-gray-900"
+        className={modalPanelClass}
         onClick={(e) => e.stopPropagation()}
       >
         <h3 className="mb-4 text-base font-semibold text-gray-800 dark:text-white">{title}</h3>

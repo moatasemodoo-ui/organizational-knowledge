@@ -45,7 +45,7 @@ export default function NotificationsPage() {
   };
 
   return (
-    <div className="mx-auto max-w-5xl p-4 md:p-6">
+    <div className="mx-auto max-w-5xl">
       <div className="flex flex-wrap items-start gap-3">
         <div className="flex-1">
           <PageBreadcrumb pageTitle={t("notifications.title")} />

@@ -111,7 +111,7 @@ export default function GraphPage() {
   }, [graphData, focusKey, navigate]);
 
   return (
-    <div className="mx-auto max-w-6xl p-4 md:p-6">
+    <div>
       <PageBreadcrumb pageTitle={t("title")} />
       <p className="mb-6 text-sm text-gray-500 dark:text-gray-400">{t("subtitle")}</p>
 

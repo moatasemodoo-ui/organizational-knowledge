@@ -1,4 +1,6 @@
 import {
+  formInputClass,
+  formLabelClass,
   primaryBtnClass,
   secondaryBtnClass,
 } from "@/components/shared/component-card";
@@ -68,9 +70,8 @@ export default function DepartmentsPage() {
     }
   };
 
-  const inputClass =
-    "h-11 w-full rounded-lg border border-gray-300 bg-transparent px-4 py-2.5 text-sm shadow-theme-xs focus:border-brand-300 focus:outline-hidden focus:ring-3 focus:ring-brand-500/10 dark:border-gray-700 dark:bg-gray-900 dark:text-white";
-  const labelClass = "mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400";
+  const inputClass = formInputClass;
+  const labelClass = formLabelClass;
 
   const renderNode = (node: DepartmentNode, depth: number) => (
     <div key={node.id}>

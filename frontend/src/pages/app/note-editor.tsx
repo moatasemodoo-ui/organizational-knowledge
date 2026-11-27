@@ -321,7 +321,7 @@ function Editor({ note }: { note: NoteDetail }) {
   const aliases = note.aliases ?? [];
 
   return (
-    <div className="mx-auto max-w-6xl p-4 md:p-6">
+    <div>
       <div className="mb-4 flex items-center justify-between gap-3">
         <Link to="/notes" className="text-xs font-semibold text-brand-500 hover:text-brand-600">
           ← {t("notes.backToNotes")}

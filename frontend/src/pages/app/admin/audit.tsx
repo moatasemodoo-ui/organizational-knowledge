@@ -39,7 +39,7 @@ export default function AuditPage() {
   const inputClass = filterInputClass;
 
   return (
-    <div className="mx-auto max-w-6xl p-4 md:p-6">
+    <div>
       <div className="flex flex-wrap items-start gap-3">
         <div className="flex-1">
           <PageBreadcrumb pageTitle={t("audit.title")} />

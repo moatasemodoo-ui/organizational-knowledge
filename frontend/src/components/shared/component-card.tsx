@@ -112,5 +112,19 @@ export const primaryBtnClass =
   "inline-flex items-center gap-1.5 rounded-xl bg-brand-500 px-4 py-2 text-xs font-bold text-white shadow-xs transition hover:bg-brand-600 disabled:opacity-50";
 export const secondaryBtnClass =
   "inline-flex items-center gap-1.5 rounded-xl border border-gray-200 bg-white px-3 py-2 text-xs font-semibold text-gray-600 shadow-xs transition hover:bg-gray-50 disabled:opacity-50 dark:border-gray-800 dark:bg-gray-900 dark:text-gray-300 dark:hover:bg-gray-800";
+export const dangerBtnClass =
+  "inline-flex items-center gap-1.5 rounded-xl bg-error-600 px-4 py-2 text-xs font-bold text-white shadow-xs transition hover:bg-error-700 disabled:opacity-50";
+export const dangerOutlineBtnClass =
+  "inline-flex items-center gap-1.5 rounded-xl border border-error-300 bg-white px-3 py-2 text-xs font-semibold text-error-600 shadow-xs transition hover:bg-error-50 disabled:opacity-50 dark:border-error-800 dark:bg-gray-900 dark:text-error-500 dark:hover:bg-error-950/30";
 export const filterInputClass =
-  "h-10 rounded-xl border border-gray-200 bg-white px-3 text-xs text-gray-800 dark:border-gray-800 dark:bg-gray-900 dark:text-white";
+  "h-10 rounded-xl border border-gray-200 bg-white px-3 text-xs text-gray-800 focus:border-brand-300 focus:outline-hidden focus:ring-3 focus:ring-brand-500/10 dark:border-gray-800 dark:bg-gray-900 dark:text-white";
+export const formInputClass =
+  "h-11 w-full rounded-lg border border-gray-300 bg-transparent px-4 py-2.5 text-sm shadow-theme-xs placeholder:text-gray-400 focus:border-brand-300 focus:outline-hidden focus:ring-3 focus:ring-brand-500/10 dark:border-gray-700 dark:bg-gray-900 dark:text-white";
+export const formLabelClass =
+  "mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400";
+export const modalBackdropClass =
+  "fixed inset-0 z-50 flex items-center justify-center bg-gray-400/50 p-4 backdrop-blur-[32px]";
+export const modalPanelClass =
+  "w-full max-w-md rounded-3xl border border-gray-200 bg-white p-6 shadow-theme-xl dark:border-gray-800 dark:bg-gray-900";
+export const checkboxClass =
+  "size-4.5 cursor-pointer rounded-md border border-gray-300 accent-brand-500 dark:border-gray-700";

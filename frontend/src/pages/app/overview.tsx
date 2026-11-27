@@ -24,7 +24,7 @@ export default function OverviewPage() {
   const empty = <p className="py-4 text-center text-xs text-gray-400">{t("overview.empty")}</p>;
 
   return (
-    <div className="mx-auto max-w-6xl p-4 md:p-6">
+    <div>
       <PageBreadcrumb pageTitle={t("overview.title")} />
       <div className="mb-6 flex flex-wrap items-center gap-3">
         <p className="text-sm text-gray-500 dark:text-gray-400">{t("overview.subtitle")}</p>

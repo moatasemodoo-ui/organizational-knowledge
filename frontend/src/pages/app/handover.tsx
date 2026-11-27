@@ -119,7 +119,7 @@ export default function HandoverPage() {
   const userOptions = (excludeId: number | null) => users.filter((u) => u.id !== excludeId);
 
   return (
-    <div className="mx-auto max-w-6xl p-4 md:p-6">
+    <div>
       <PageBreadcrumb pageTitle={t("handover.title")} />
       <p className="mb-6 text-sm text-gray-500 dark:text-gray-400">{t("handover.subtitle")}</p>
 

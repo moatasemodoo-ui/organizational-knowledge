@@ -1,4 +1,8 @@
 import {
+  checkboxClass,
+  dangerOutlineBtnClass,
+  formInputClass,
+  formLabelClass,
   primaryBtnClass,
   secondaryBtnClass,
   tbodyClass,
@@ -92,14 +96,12 @@ export default function UsersPage() {
     setIssued({ username: user.username, password });
   };
 
-  const inputClass =
-    "h-11 w-full rounded-lg border border-gray-300 bg-transparent px-4 py-2.5 text-sm shadow-theme-xs focus:border-brand-300 focus:outline-hidden focus:ring-3 focus:ring-brand-500/10 dark:border-gray-700 dark:bg-gray-900 dark:text-white";
-  const labelClass = "mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400";
+  const inputClass = formInputClass;
+  const labelClass = formLabelClass;
   const smallBtn = `${secondaryBtnClass} !px-2.5 !py-1.5`;
   const successOutlineBtn =
     "rounded-xl border border-success-300 bg-white px-2.5 py-1.5 text-xs font-semibold text-success-700 shadow-xs transition hover:bg-success-50 dark:border-success-800 dark:bg-gray-900 dark:text-success-500 dark:hover:bg-success-950/30";
-  const errorOutlineBtn =
-    "rounded-xl border border-error-300 bg-white px-2.5 py-1.5 text-xs font-semibold text-error-600 shadow-xs transition hover:bg-error-50 dark:border-error-800 dark:bg-gray-900 dark:text-error-500 dark:hover:bg-error-950/30";
+  const errorOutlineBtn = `${dangerOutlineBtnClass} !px-2.5 !py-1.5`;
 
   return (
     <div>
@@ -161,11 +163,11 @@ export default function UsersPage() {
             </div>
             <div className="flex flex-wrap items-center gap-6 sm:col-span-2">
               <label className="flex items-center gap-2 text-sm text-gray-700 dark:text-gray-300">
-                <input type="checkbox" checked={manageProjects} onChange={(e) => setManageProjects(e.target.checked)} className="size-4 accent-brand-500" />
+                <input type="checkbox" checked={manageProjects} onChange={(e) => setManageProjects(e.target.checked)} className={checkboxClass} />
                 {t("manageProjects")}
               </label>
               <label className="flex items-center gap-2 text-sm text-gray-700 dark:text-gray-300">
-                <input type="checkbox" checked={reviewApprove} onChange={(e) => setReviewApprove(e.target.checked)} className="size-4 accent-brand-500" />
+                <input type="checkbox" checked={reviewApprove} onChange={(e) => setReviewApprove(e.target.checked)} className={checkboxClass} />
                 {t("reviewApprove")}
               </label>
             </div>

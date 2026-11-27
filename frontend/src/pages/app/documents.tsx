@@ -5,6 +5,7 @@ import type { DocumentStatus } from "@/services/workflow";
 import { useState } from "react";
 import { Link } from "react-router";
 import {
+  checkboxClass,
   emptyStateClass,
   filterInputClass,
   tableScrollClass,
@@ -52,7 +53,7 @@ export default function DocumentsPage() {
   });
 
   return (
-    <div className="mx-auto max-w-6xl p-4 md:p-6">
+    <div>
       <PageBreadcrumb pageTitle={t("documents.title")} />
 
       <div className="mb-6 flex flex-wrap gap-2">
@@ -89,7 +90,7 @@ export default function DocumentsPage() {
               : "border-gray-200 bg-white text-gray-600 hover:bg-gray-50 dark:border-gray-800 dark:bg-gray-900 dark:text-gray-300"
           }`}
         >
-          <input type="checkbox" checked={mine} onChange={(e) => setMine(e.target.checked)} className="accent-brand-500" />
+          <input type="checkbox" checked={mine} onChange={(e) => setMine(e.target.checked)} className={checkboxClass} />
           {t("documents.mineOnly")}
         </label>
       </div>

@@ -46,7 +46,7 @@ function BreadcrumbLink({
     <Link
       slot="breadcrumb-link"
       className={cn(
-        "inline-flex items-center gap-1 text-[#6A7282] transition-colors hover:text-brand-500",
+        "inline-flex items-center gap-1 text-gray-500 transition-colors hover:text-brand-500 dark:text-gray-400 dark:hover:text-brand-400",
         className,
       )}
       {...props}
@@ -64,7 +64,7 @@ function BreadcrumbPage({ className, ...props }: React.ComponentProps<"span">) {
       aria-disabled="true"
       aria-current="page"
       className={cn(
-        "font-normal text-[#1E2939] dark:text-[rgba(255,255,255,0.90)]",
+        "font-normal text-gray-800 dark:text-white/90",
         className,
       )}
       {...props}
@@ -83,7 +83,7 @@ function BreadcrumbSeparator({
       role="presentation"
       aria-hidden="true"
       className={cn(
-        "text-[#6A7282] rtl:*:rotate-180 [&>svg]:size-4",
+        "text-gray-500 dark:text-gray-400 rtl:*:rotate-180 [&>svg]:size-4",
         className,
       )}
       {...props}
@@ -103,7 +103,7 @@ function BreadcrumbEllipsis({
       role="presentation"
       aria-hidden="true"
       className={cn(
-        "flex size-5 items-center justify-center text-[#6A7282] [&>svg]:size-4",
+        "flex size-5 items-center justify-center text-gray-500 dark:text-gray-400 [&>svg]:size-4",
         className,
       )}
       {...props}

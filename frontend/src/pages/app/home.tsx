@@ -1,10 +1,52 @@
 import { ComponentCard, StatCard } from "@/components/shared/component-card";
 import { useHome } from "@/hooks/use-platform";
 import { useTranslations } from "@/i18n";
-import { AlertIcon, BellIcon, TaskIcon } from "@/icons";
+import {
+  AlertIcon,
+  ArrowLeftRightIcon,
+  BellIcon,
+  CheckCircleIcon,
+  FolderIcon,
+  PageIcon,
+  PieChartIcon,
+  SearchIcon,
+  TaskIcon,
+} from "@/icons";
 import { useFormat } from "@/lib/format";
+import type { ReactNode } from "react";
 import { Link } from "react-router";
 import { LevelBadge } from "./notes";
+
+const JOURNEY_VISUALS: Record<string, { icon: ReactNode; tone: string }> = {
+  write_note: {
+    icon: <PageIcon className="size-5" />,
+    tone: "bg-brand-50 text-brand-600 dark:bg-brand-900/30 dark:text-brand-400",
+  },
+  files_archive: {
+    icon: <FolderIcon className="size-5" />,
+    tone: "bg-blue-light-50 text-blue-light-600 dark:bg-blue-light-900/30 dark:text-blue-light-400",
+  },
+  search: {
+    icon: <SearchIcon className="size-5" />,
+    tone: "bg-brand-50 text-brand-600 dark:bg-brand-900/30 dark:text-brand-400",
+  },
+  review: {
+    icon: <CheckCircleIcon className="size-5" />,
+    tone: "bg-success-50 text-success-600 dark:bg-success-900/30 dark:text-success-400",
+  },
+  my_tasks: {
+    icon: <TaskIcon className="size-5" />,
+    tone: "bg-warning-50 text-warning-600 dark:bg-warning-900/30 dark:text-warning-400",
+  },
+  handover: {
+    icon: <ArrowLeftRightIcon className="size-5" />,
+    tone: "bg-warning-50 text-warning-600 dark:bg-warning-900/30 dark:text-warning-400",
+  },
+  overview: {
+    icon: <PieChartIcon className="size-5" />,
+    tone: "bg-success-50 text-success-600 dark:bg-success-900/30 dark:text-success-400",
+  },
+};
 
 /**
  * Home (Step 0): the landing page gives the six user journeys equal
@@ -12,8 +54,8 @@ import { LevelBadge } from "./notes";
  * my tasks, manager overview — plus my recent notes and the counts
  * that need my attention. Visibility comes from the server (GET /home).
  *
- * Stage-2 re-skin: composition mirrors the prototype Dashboard —
- * gradient welcome banner, KPI stat cards, ComponentCard lists.
+ * Visual reskin: prototype Dashboard frame — gradient welcome banner,
+ * pastel icon tiles on journey & KPI cards, ComponentCard lists.
  * Presentation only; data and links are unchanged.
  */
 export default function HomePage() {
@@ -23,7 +65,7 @@ export default function HomePage() {
   const data = home.data;
 
   return (
-    <div className="mx-auto max-w-6xl p-4 md:p-6">
+    <div>
       {/* Welcome banner (prototype Dashboard composition) */}
       <div className="mb-6 rounded-2xl bg-gradient-to-r from-brand-600 to-brand-800 p-6 text-white shadow-sm">
         <h1 className="text-xl font-bold tracking-tight md:text-2xl">
@@ -34,21 +76,29 @@ export default function HomePage() {
 
       {data && (
         <>
-          {/* The six journeys, as prototype link cards */}
-          <div className="grid grid-cols-2 gap-4 md:grid-cols-3">
+          {/* The six journeys, as prototype link cards with pastel icon tiles */}
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
             {data.journeys
               .filter((journey) => journey.visible)
-              .map((journey) => (
-                <Link
-                  key={journey.key}
-                  to={journey.path}
-                  className="group rounded-2xl border border-gray-200 bg-white p-5 text-sm font-semibold text-gray-800 shadow-xs transition hover:border-brand-400 hover:shadow-theme-md dark:border-gray-800 dark:bg-gray-900 dark:text-white dark:hover:border-brand-500"
-                >
-                  <span className="transition group-hover:text-brand-600 dark:group-hover:text-brand-400">
-                    {t(`home.journeys.${journey.key}`)}
-                  </span>
-                </Link>
-              ))}
+              .map((journey) => {
+                const visual = JOURNEY_VISUALS[journey.key] ?? JOURNEY_VISUALS.write_note;
+                return (
+                  <Link
+                    key={journey.key}
+                    to={journey.path}
+                    className="group flex items-center gap-3.5 rounded-2xl border border-gray-200 bg-white p-5 text-sm font-semibold text-gray-800 shadow-xs transition hover:border-brand-400 hover:shadow-theme-md dark:border-gray-800 dark:bg-gray-900 dark:text-white dark:hover:border-brand-500"
+                  >
+                    <span
+                      className={`flex size-10 shrink-0 items-center justify-center rounded-xl ${visual.tone}`}
+                    >
+                      {visual.icon}
+                    </span>
+                    <span className="transition group-hover:text-brand-600 dark:group-hover:text-brand-400">
+                      {t(`home.journeys.${journey.key}`)}
+                    </span>
+                  </Link>
+                );
+              })}
           </div>
 
           {/* Attention counts, as prototype KPI cards */}

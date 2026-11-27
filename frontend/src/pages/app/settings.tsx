@@ -13,6 +13,12 @@ import { useEffect, useState } from "react";
 import { Link } from "react-router";
 import {
   ComponentCard,
+  dangerBtnClass,
+  dangerOutlineBtnClass,
+  formInputClass,
+  formLabelClass,
+  modalBackdropClass,
+  modalPanelClass,
   primaryBtnClass,
   secondaryBtnClass,
   tableScrollClass,
@@ -36,7 +42,7 @@ export default function SettingsPage() {
   const data = settings.data;
 
   return (
-    <div className="mx-auto max-w-4xl p-4 md:p-6">
+    <div className="mx-auto max-w-4xl">
       <PageBreadcrumb pageTitle={t("settings.title")} />
       {settings.isLoading && <p className="text-center text-xs text-gray-400">…</p>}
       {data && (
@@ -92,9 +98,8 @@ export default function SettingsPage() {
   );
 }
 
-const inputClass =
-  "h-11 w-full rounded-lg border border-gray-300 bg-transparent px-4 py-2.5 text-sm shadow-theme-xs focus:border-brand-300 focus:outline-hidden focus:ring-3 focus:ring-brand-500/10 dark:border-gray-700 dark:bg-gray-900 dark:text-white";
-const labelClass = "mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400";
+const inputClass = formInputClass;
+const labelClass = formLabelClass;
 const saveButtonClass = primaryBtnClass;
 const linkButtonClass = secondaryBtnClass;
 
@@ -269,7 +274,7 @@ function BackupSection() {
                         </button>
                         <button
                           type="button"
-                          className="rounded-xl border border-error-300 bg-white px-3 py-2 text-xs font-semibold text-error-600 shadow-xs transition hover:bg-error-50 dark:border-error-800 dark:bg-gray-900 dark:text-error-500 dark:hover:bg-error-950/30"
+                          className={dangerOutlineBtnClass}
                           onClick={() => remove.mutate(backup.name)}
                         >
                           {t("settings.backup.delete")}
@@ -286,8 +291,8 @@ function BackupSection() {
       <p className="mt-3 text-xs text-gray-400">{formatNumber(backups.data?.length ?? 0)}</p>
 
       {confirming && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 backdrop-blur-xs">
-          <div className="w-full max-w-md rounded-2xl border border-gray-200 bg-white p-6 shadow-theme-xl dark:border-gray-800 dark:bg-gray-900">
+        <div className={modalBackdropClass}>
+          <div className={modalPanelClass}>
             <h3 className="text-base font-semibold text-gray-800 dark:text-white">{t("settings.backup.restoreConfirmTitle")}</h3>
             <p className="mt-2 text-sm text-gray-600 dark:text-gray-300">{t("settings.backup.restoreConfirmBody")}</p>
             <p className="mt-2 font-mono text-xs text-gray-400" dir="ltr">
@@ -299,7 +304,7 @@ function BackupSection() {
               </button>
               <button
                 type="button"
-                className="rounded-xl bg-error-600 px-4 py-2 text-xs font-bold text-white shadow-xs transition hover:bg-error-700 disabled:opacity-50"
+                className={dangerBtnClass}
                 disabled={restore.isPending}
                 onClick={() =>
                   restore.mutate(confirming, { onSuccess: () => setConfirming(null) })

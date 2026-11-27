@@ -16,7 +16,11 @@ import {
 } from "@/services/content";
 import { useState } from "react";
 import {
+  checkboxClass,
   ComponentCard,
+  dangerOutlineBtnClass,
+  formInputClass,
+  formLabelClass,
   primaryBtnClass,
   secondaryBtnClass,
 } from "@/components/shared/component-card";
@@ -37,9 +41,8 @@ import { PlusIcon } from "@/icons";
  * {title} are filled automatically.
  */
 
-const inputCls =
-  "h-11 w-full rounded-lg border border-gray-300 bg-transparent px-4 py-2.5 text-sm shadow-theme-xs focus:border-brand-300 focus:outline-hidden focus:ring-3 focus:ring-brand-500/10 dark:border-gray-700 dark:bg-gray-900 dark:text-white";
-const labelCls = "mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400";
+const inputCls = formInputClass;
+const labelCls = formLabelClass;
 const btnCls = secondaryBtnClass;
 
 interface DraftField extends TemplateField {
@@ -110,7 +113,7 @@ export default function TemplatesPage() {
   const showForm = creating || editing !== null;
 
   return (
-    <div className="mx-auto max-w-6xl p-4 md:p-6">
+    <div>
       <div className="flex flex-wrap items-start gap-3">
         <div className="flex-1">
           <PageBreadcrumb pageTitle={t("templates.title")} />
@@ -183,7 +186,7 @@ export default function TemplatesPage() {
                     <label className="flex items-center gap-1.5 pb-2 text-sm text-gray-600 dark:text-gray-300">
                       <input
                         type="checkbox"
-                        className="size-4 accent-brand-500"
+                        className={checkboxClass}
                         checked={field.required}
                         onChange={(e) =>
                           setFields(fields.map((f) => (f.key === field.key ? { ...f, required: e.target.checked } : f)))
@@ -283,7 +286,7 @@ export default function TemplatesPage() {
                 </button>
                 <button
                   type="button"
-                  className="rounded-xl border border-error-300 bg-white px-3 py-2 text-xs font-semibold text-error-600 shadow-xs transition hover:bg-error-50 dark:border-error-800 dark:bg-gray-900 dark:text-error-500 dark:hover:bg-error-950/30"
+                  className={dangerOutlineBtnClass}
                   onClick={() => retireTemplate.mutate(template.id)}
                 >
                   {t("templates.retire")}

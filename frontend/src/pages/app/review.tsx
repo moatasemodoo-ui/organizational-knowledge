@@ -27,7 +27,7 @@ export default function ReviewPage() {
   const [error, setError] = useState<string | null>(null);
 
   return (
-    <div className="mx-auto max-w-6xl p-4 md:p-6">
+    <div>
       <PageBreadcrumb pageTitle={t("review.title")} />
       <p className="mb-6 text-sm text-gray-500 dark:text-gray-400">{t("review.subtitle")}</p>
 

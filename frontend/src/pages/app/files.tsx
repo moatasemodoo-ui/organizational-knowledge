@@ -25,6 +25,9 @@ import { useMemo, useRef, useState } from "react";
 import {
   emptyStateClass,
   filterInputClass,
+  formInputClass,
+  modalBackdropClass,
+  modalPanelClass,
   secondaryBtnClass,
   tableScrollClass,
   tableWrapClass,
@@ -70,8 +73,7 @@ function formatSize(bytes: number): string {
   return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
 }
 
-const inputCls =
-  "h-11 rounded-lg border border-gray-300 bg-transparent px-4 py-2.5 text-sm shadow-theme-xs placeholder:text-gray-400 focus:border-brand-300 focus:outline-hidden focus:ring-3 focus:ring-brand-500/10 dark:border-gray-700 dark:bg-gray-900 dark:text-white";
+const inputCls = formInputClass;
 const btnCls =
   "inline-flex items-center gap-1.5 rounded-lg border border-gray-200 bg-white px-3 py-1.5 text-xs font-semibold text-gray-600 shadow-xs transition hover:bg-gray-50 disabled:opacity-50 dark:border-gray-800 dark:bg-gray-900 dark:text-gray-300 dark:hover:bg-gray-800";
 
@@ -242,7 +244,7 @@ export default function FilesPage() {
   const conflictItem = queue.find((q) => q.status === "conflict");
 
   return (
-    <div className="mx-auto max-w-6xl p-4 md:p-6">
+    <div>
       <PageBreadcrumb pageTitle={t("files.title")} />
       <div className="mb-6 flex flex-wrap items-center gap-2">
         <span className="flex-1" />
@@ -514,8 +516,8 @@ export default function FilesPage() {
       </div>
 
       {conflictItem && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 backdrop-blur-xs">
-          <div className="w-full max-w-md rounded-2xl border border-gray-200 bg-white p-6 shadow-theme-xl dark:border-gray-800 dark:bg-gray-900">
+        <div className={modalBackdropClass}>
+          <div className={modalPanelClass}>
             <h3 className="mb-1 text-base font-semibold text-gray-800 dark:text-white">{t("files.conflictTitle")}</h3>
             <p className="mb-1 text-sm font-medium text-gray-700 dark:text-gray-200">{conflictItem.file.name}</p>
             <p className="mb-4 text-sm text-gray-500">{t("files.conflictBody")}</p>
@@ -536,7 +538,7 @@ export default function FilesPage() {
 
       {preview && (
         <div className="fixed inset-0 z-50">
-          <div className="absolute inset-0 bg-black/50 backdrop-blur-xs" onClick={() => setPreview(null)} />
+          <div className="absolute inset-0 bg-gray-400/50 backdrop-blur-[32px]" onClick={() => setPreview(null)} />
           <div className="absolute inset-y-0 end-0 flex w-full max-w-xl flex-col overflow-auto bg-white p-6 shadow-theme-xl dark:bg-gray-900">
             <div className="mb-4 flex items-center justify-between gap-3">
               <p className="min-w-0 truncate text-base font-semibold text-gray-800 dark:text-white">{preview.name}</p>

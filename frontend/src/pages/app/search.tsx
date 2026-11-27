@@ -122,7 +122,7 @@ function SearchWorkspace({ urlQuery }: { urlQuery: string }) {
   const inputClass = filterInputClass;
 
   return (
-    <div className="mx-auto max-w-6xl p-4 md:p-6">
+    <div>
       <PageBreadcrumb pageTitle={t("title")} />
 
       <form onSubmit={submit} className="mb-5 flex gap-2">

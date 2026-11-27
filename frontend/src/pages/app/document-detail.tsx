@@ -118,7 +118,7 @@ function Detail({ doc }: { doc: DocumentDetail }) {
   };
 
   return (
-    <div className="mx-auto max-w-5xl p-4 md:p-6">
+    <div className="mx-auto max-w-5xl">
       <div className="mb-4 flex items-center justify-between gap-3">
         <Link to="/documents" className="text-xs font-semibold text-brand-500 hover:text-brand-600">
           ← {t("detail.backToList")}
