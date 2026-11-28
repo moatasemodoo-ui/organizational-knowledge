@@ -11,6 +11,7 @@ import {
   fetchAllTemplates,
   fetchFiles,
   fetchNote,
+  fetchNoteBacklinks,
   fetchNotes,
   fetchProject,
   fetchProjectOwners,
@@ -18,8 +19,10 @@ import {
   fetchTemplateSuggestions,
   fetchTemplates,
   fetchVersions,
+  renameNote,
   restoreNote,
   restoreVersion,
+  retireNoteAlias,
   retireTemplate,
   saveVersion,
   suggestTemplate,
@@ -127,6 +130,41 @@ export function useUpdateNote(id: number) {
       invalidate("notes");
       invalidate("note");
     },
+  });
+}
+
+export function useRenameNote(id: number) {
+  const qc = useQueryClient();
+  const invalidate = useInvalidate();
+  return useMutation({
+    mutationFn: (title: string) => renameNote(id, title),
+    onSuccess: (updated) => {
+      qc.setQueryData(["note", id], updated);
+      invalidate("notes");
+      invalidate("note");
+      invalidate("note-backlinks");
+    },
+  });
+}
+
+export function useRetireNoteAlias(noteId: number) {
+  const qc = useQueryClient();
+  const invalidate = useInvalidate();
+  return useMutation({
+    mutationFn: (aliasId: number) => retireNoteAlias(noteId, aliasId),
+    onSuccess: (updated) => {
+      qc.setQueryData(["note", noteId], updated);
+      invalidate("notes");
+      invalidate("note");
+    },
+  });
+}
+
+export function useNoteBacklinks(noteId: number | null) {
+  return useQuery({
+    queryKey: ["note-backlinks", noteId],
+    queryFn: () => fetchNoteBacklinks(noteId as number),
+    enabled: noteId !== null,
   });
 }
 

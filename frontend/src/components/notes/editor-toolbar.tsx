@@ -141,6 +141,8 @@ export function EditorToolbar({
       {toolBtn(t("editor.toolbar.table"), () => onDialog("table"))}
       {toolBtn(t("editor.toolbar.image"), () => onDialog("image"))}
       {toolBtn(t("editor.toolbar.clear"), () => editor.chain().focus().unsetAllMarks().clearNodes().run())}
+      {sep}
+      {toolBtn(t("editor.toolbar.help"), () => onDialog("help"))}
     </div>
   );
 }

@@ -1153,7 +1153,60 @@
         "linkWeb": "Link to a website",
         "table": "Table",
         "image": "Image",
-        "clear": "Clear formatting"
+        "clear": "Clear formatting",
+        "help": "Help"
+      },
+      "helpDialog": {
+        "title": "Editor quick guide",
+        "subtitle": "Six essential basics to write and organize any note cleanly.",
+        "close": "Close",
+        "items": [
+          {
+            "title": "1. Write and format text",
+            "body": "Type directly as in any office document and use the toolbar for bold, italic, underline, strikethrough, and text alignment."
+          },
+          {
+            "title": "2. Organize with headings",
+            "body": "Use Main heading, Sub heading, and Smaller heading so your note is easy to scan from top to bottom."
+          },
+          {
+            "title": "3. Build clean lists",
+            "body": "Choose Bullet list for points or Numbered list for ordered steps, instead of typing dashes or numbers by hand."
+          },
+          {
+            "title": "4. Link notes through search",
+            "body": "Click Link to a note and pick from notes you are allowed to open — no special syntax needed, and links stay valid if titles change."
+          },
+          {
+            "title": "5. Insert tables and images",
+            "body": "Use Table or Image from the toolbar to open the insert dialog, set rows and columns, or attach authorized media cleanly."
+          },
+          {
+            "title": "6. Undo, redo, and automatic drafts",
+            "body": "Use Undo or Redo for up to 100 steps. Your typing saves automatically on your device and to the server; press Save as a saved version when ready."
+          }
+        ]
+      },
+      "rename": {
+        "button": "Rename",
+        "dialogTitle": "Rename note",
+        "label": "New note title",
+        "hint": "Renaming keeps this note's permanent identity and links intact, and saves the previous title as an alias.",
+        "save": "Confirm rename",
+        "cancel": "Cancel",
+        "requiredError": "Enter a title between 1 and 255 characters with visible text.",
+        "unchangedError": "Enter a new title that differs from the current title."
+      },
+      "aliasesPanel": {
+        "title": "Manage aliases (previous titles)",
+        "notice": "Old titles stay active as aliases so teammates searching or opening old titles still find this note.",
+        "retire": "Retire alias",
+        "empty": "No previous titles recorded for this note yet."
+      },
+      "backlinks": {
+        "title": "Backlinks ({count})",
+        "empty": "No backlinks found",
+        "openNote": "Open authorized note"
       },
       "linkDialog": {
         "title": "Choose the note to link to",
@@ -1531,6 +1584,29 @@
         "reviewQueue": "Documents waiting for your review",
         "unreadNotifications": "Unread notifications",
         "myRejected": "Rejected documents needing your edit"
+      },
+      "tour": {
+        "badge": "Quick tour",
+        "stepLabel": "Step {step} of 3",
+        "skip": "Skip tour",
+        "back": "Back",
+        "next": "Next",
+        "done": "Got it",
+        "openHelpGuide": "Open 6-item editor help guide",
+        "steps": [
+          {
+            "title": "1. Create and find notes",
+            "body": "Start from Write a note on this page or open Notes in the sidebar to write, filter by department or project, and pick up where you left off."
+          },
+          {
+            "title": "2. Search everything and Overview",
+            "body": "Use Search everything to find notes, files, and managed documents you can access. Managers can also track organizational activity in Overview."
+          },
+          {
+            "title": "3. My tasks and built-in help",
+            "body": "Check My tasks for drafts and reviews waiting on you. Inside any note, open the 6-item Help guide from the toolbar or use the Format assistant — no separate manual needed."
+          }
+        ]
       }
     },
     "notifications": {

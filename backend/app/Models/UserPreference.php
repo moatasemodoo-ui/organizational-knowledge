@@ -22,7 +22,14 @@ class UserPreference extends Model
     public const LOCALE_AR = 'ar';
     public const LOCALE_EN = 'en';
 
-    protected $fillable = ['user_id', 'date_calendar', 'numerals', 'locale'];
+    protected $fillable = ['user_id', 'date_calendar', 'numerals', 'locale', 'home_tour_completed'];
+
+    protected function casts(): array
+    {
+        return [
+            'home_tour_completed' => 'boolean',
+        ];
+    }
 
     public function user(): BelongsTo
     {
@@ -37,16 +44,18 @@ class UserPreference extends Model
             'date_calendar' => self::CALENDAR_GREGORIAN,
             'numerals' => self::NUMERALS_WESTERN,
             'locale' => self::LOCALE_AR,
+            'home_tour_completed' => false,
         ]);
     }
 
-    /** @return array{date_calendar: string, numerals: string, locale: string} */
+    /** @return array{date_calendar: string, numerals: string, locale: string, home_tour_completed: bool} */
     public function toDisplayArray(): array
     {
         return [
             'date_calendar' => $this->date_calendar,
             'numerals' => $this->numerals,
             'locale' => $this->locale ?? self::LOCALE_AR,
+            'home_tour_completed' => (bool) ($this->home_tour_completed ?? false),
         ];
     }
 }

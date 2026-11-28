@@ -359,4 +359,158 @@ class NoteTest extends TestCase
             ->assertStatus(500)
             ->assertJsonPath('code', 'pdf_unavailable');
     }
+
+    public function test_formal_rename_creates_alias_atomically_and_preserves_identity_and_links(): void
+    {
+        $targetId = $this->createNote($this->contributor, ['title' => 'Original Title'])->json('data.id');
+        $linkedDoc = ['type' => 'doc', 'content' => [
+            ['type' => 'paragraph', 'content' => [
+                ['type' => 'noteLink', 'attrs' => ['noteId' => $targetId, 'title' => 'Original Title']],
+            ]],
+        ]];
+        $linkerId = $this->createNote($this->contributor, ['title' => 'Linker Note', 'content' => $linkedDoc])->json('data.id');
+
+        $this->asUser($this->contributor);
+        // Reject blank / whitespace title
+        $this->postJson("/api/notes/{$targetId}/rename", ['title' => '   '])->assertUnprocessable();
+
+        $res = $this->postJson("/api/notes/{$targetId}/rename", ['title' => 'Updated Title'])->assertOk();
+        $res->assertJsonPath('data.id', $targetId)
+            ->assertJsonPath('data.title', 'Updated Title')
+            ->assertJsonPath('data.owner_id', $this->contributor->id)
+            ->assertJsonPath('data.department_id', $this->child->id)
+            ->assertJsonPath('data.aliases.0', 'Original Title');
+
+        // Old title finds this note in search list via alias
+        $this->getJson('/api/notes?search=Original%20Title')->assertOk()->assertJsonPath('data.0.id', $targetId);
+
+        // Link remains bound to target id & updated title renders on read
+        $this->assertDatabaseHas('note_links', ['note_id' => $linkerId, 'target_note_id' => $targetId]);
+        $this->assertDatabaseHas('audit_logs', ['action' => 'note.renamed', 'item_type' => 'note', 'item_id' => $targetId]);
+    }
+
+    public function test_rename_atomically_rolls_back_if_alias_creation_fails(): void
+    {
+        $id = $this->createNote($this->contributor, ['title' => 'Atomic Original'])->json('data.id');
+
+        \App\Models\NoteAlias::creating(function () {
+            throw new \RuntimeException('Simulated alias failure');
+        });
+
+        try {
+            $this->asUser($this->contributor);
+            $this->postJson("/api/notes/{$id}/rename", ['title' => 'Atomic New'])->assertStatus(500);
+        } finally {
+            \App\Models\NoteAlias::flushEventListeners();
+        }
+
+        $note = Note::find($id);
+        $this->assertSame('Atomic Original', $note->title);
+        $this->assertCount(0, $note->aliases);
+    }
+
+    public function test_inaccessible_title_conflict_returns_generic_unavailable_without_disclosure(): void
+    {
+        $this->createNote($this->km, [
+            'title' => 'Classified Roadmap',
+            'department_id' => $this->child->id,
+            'confidentiality_level' => User::CLEARANCE_CONFIDENTIAL,
+        ])->assertCreated();
+
+        $mineId = $this->createNote($this->contributor, ['title' => 'My Public Note'])->json('data.id');
+
+        $this->asUser($this->contributor);
+        $res = $this->postJson("/api/notes/{$mineId}/rename", ['title' => 'classified roadmap']);
+        $res->assertStatus(409)
+            ->assertJsonPath('code', 'title_unavailable')
+            ->assertJsonMissingPath('suggested_title');
+    }
+
+    public function test_retire_alias_preserves_note_identity_and_bound_links(): void
+    {
+        $targetId = $this->createNote($this->contributor, ['title' => 'First Name'])->json('data.id');
+        $linkedDoc = ['type' => 'doc', 'content' => [
+            ['type' => 'paragraph', 'content' => [
+                ['type' => 'noteLink', 'attrs' => ['noteId' => $targetId, 'title' => 'First Name']],
+            ]],
+        ]];
+        $linkerId = $this->createNote($this->contributor, ['title' => 'Inbound Note', 'content' => $linkedDoc])->json('data.id');
+
+        $this->asUser($this->contributor);
+        $renamed = $this->postJson("/api/notes/{$targetId}/rename", ['title' => 'Second Name'])->assertOk();
+        $aliasId = $renamed->json('data.alias_items.0.id');
+        $this->assertNotNull($aliasId);
+
+        // Viewer cannot retire alias
+        $this->asUser($this->viewer);
+        $this->deleteJson("/api/notes/{$targetId}/aliases/{$aliasId}")->assertNotFound();
+
+        $this->asUser($this->contributor);
+        $retired = $this->deleteJson("/api/notes/{$targetId}/aliases/{$aliasId}")->assertOk();
+        $retired->assertJsonPath('data.id', $targetId)
+            ->assertJsonPath('data.title', 'Second Name')
+            ->assertJsonCount(0, 'data.aliases');
+
+        $this->assertDatabaseHas('note_links', ['note_id' => $linkerId, 'target_note_id' => $targetId]);
+        $this->assertDatabaseHas('audit_logs', ['action' => 'note.alias_retired', 'item_type' => 'note', 'item_id' => $targetId]);
+
+        // Once retired, 'First Name' can be used cleanly by a new active note
+        $this->createNote($this->contributor, ['title' => 'First Name'])->assertCreated();
+    }
+
+    public function test_backlinks_show_only_currently_authorized_notes_and_counts(): void
+    {
+        $targetId = $this->createNote($this->contributor, ['title' => 'Target Note', 'confidentiality_level' => User::CLEARANCE_PUBLIC])->json('data.id');
+
+        $authorizedSrcId = $this->createNote($this->contributor, [
+            'title' => 'Allowed Linker',
+            'content' => ['type' => 'doc', 'content' => [['type' => 'paragraph', 'content' => [
+                ['type' => 'text', 'text' => 'Visible preview body '],
+                ['type' => 'noteLink', 'attrs' => ['noteId' => $targetId, 'title' => 'Target Note']],
+            ]]]],
+        ])->json('data.id');
+
+        $secretSrcId = $this->createNote($this->km, [
+            'title' => 'Secret Executive Linker',
+            'department_id' => $this->child->id,
+            'confidentiality_level' => User::CLEARANCE_CONFIDENTIAL,
+            'content' => ['type' => 'doc', 'content' => [['type' => 'paragraph', 'content' => [
+                ['type' => 'noteLink', 'attrs' => ['noteId' => $targetId, 'title' => 'Target Note']],
+            ]]]],
+        ])->json('data.id');
+
+        $otherDeptSrcId = $this->createNote($this->outsider, [
+            'title' => 'Other Dept Linker',
+            'department_id' => $this->other->id,
+            'content' => ['type' => 'doc', 'content' => [['type' => 'paragraph', 'content' => [
+                ['type' => 'noteLink', 'attrs' => ['noteId' => $targetId, 'title' => 'Target Note']],
+            ]]]],
+        ])->json('data.id');
+
+        // Contributor (Internal, child dept) sees ONLY Allowed Linker (count = 1), never secret or other-dept
+        $this->asUser($this->contributor);
+        $res = $this->getJson("/api/notes/{$targetId}")->assertOk();
+        $res->assertJsonPath('data.backlinks_count', 1)
+            ->assertJsonPath('data.backlinks.0.id', $authorizedSrcId)
+            ->assertJsonPath('data.backlinks.0.title', 'Allowed Linker');
+        $raw = json_encode($res->json('data.backlinks'));
+        $this->assertStringNotContainsString('Secret Executive Linker', $raw);
+        $this->assertStringNotContainsString('Other Dept Linker', $raw);
+
+        // KM (Confidential, root dept covering child) sees Allowed + Secret (count = 2), still not Other Dept
+        $this->asUser($this->km);
+        $this->getJson("/api/notes/{$targetId}/backlinks")->assertOk()->assertJsonCount(2, 'data');
+
+        // Viewer (Public, child dept) sees 0 authorized backlinks because all 3 linkers are >= Internal
+        $this->asUser($this->viewer);
+        $this->getJson("/api/notes/{$targetId}")->assertOk()
+            ->assertJsonPath('data.backlinks_count', 0)
+            ->assertJsonCount(0, 'data.backlinks');
+
+        // Also ensure trashed authorized source drops out cleanly
+        $this->asUser($this->contributor);
+        $this->deleteJson("/api/notes/{$authorizedSrcId}")->assertOk();
+        $this->getJson("/api/notes/{$targetId}")->assertOk()->assertJsonPath('data.backlinks_count', 0);
+        unset($secretSrcId, $otherDeptSrcId);
+    }
 }

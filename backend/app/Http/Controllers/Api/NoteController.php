@@ -11,6 +11,7 @@ use App\Http\Requests\UpdateNoteRequest;
 use App\Http\Resources\NoteResource;
 use App\Http\Resources\NoteVersionResource;
 use App\Models\Note;
+use App\Models\NoteAlias;
 use App\Models\NoteVersion;
 use App\Models\Template;
 use App\Services\AuditService;
@@ -90,7 +91,7 @@ class NoteController extends Controller
         $data = $request->validated();
 
         if ($this->notes->titleTaken($data['department_id'], $data['title'])) {
-            return response()->json($this->notes->titleConflictError($data['department_id'], $data['title']), 409);
+            return response()->json($this->notes->titleConflictError($data['department_id'], $data['title'], $user), 409);
         }
 
         if (! $this->authz->can($user, 'notes.create', [
@@ -119,13 +120,27 @@ class NoteController extends Controller
         }
 
         $note->load(['department', 'owner', 'tags', 'aliases'])->loadCount('versions');
+        $note->content = $this->notes->resolveNoteLinksForReader($user, $note->content ?? []);
         $draft = $note->drafts()->where('user_id', $user->id)->first();
         $note->draft_payload = $draft ? [
-            'content' => $draft->content,
+            'content' => $this->notes->resolveNoteLinksForReader($user, $draft->content ?? []),
             'updated_at' => $draft->updated_at?->toISOString(),
         ] : null;
+        $note->backlinks_payload = $this->notes->authorizedBacklinks($user, $note);
 
         return response()->json(['data' => new NoteResource($note)]);
+    }
+
+    public function backlinks(Request $request, Note $note): JsonResponse
+    {
+        $user = $request->user();
+        if ($note->isTrashed() || ! $this->authz->can($user, 'notes.read', $note)) {
+            return $this->notFound();
+        }
+
+        return response()->json([
+            'data' => $this->notes->authorizedBacklinks($user, $note),
+        ]);
     }
 
     public function update(UpdateNoteRequest $request, Note $note): JsonResponse
@@ -136,18 +151,99 @@ class NoteController extends Controller
         }
 
         $data = $request->validated();
+        $previousTitle = $note->title;
+        if (array_key_exists('title', $data) && trim((string) $data['title']) === '') {
+            return response()->json([
+                'code' => 'invalid_title',
+                'message' => 'Title must contain 1 through 255 characters with at least one non-whitespace character.',
+            ], 422);
+        }
+
         if (isset($data['title']) && trim($data['title']) !== $note->title
             && $this->notes->titleTaken($note->department_id, $data['title'], $note->id)) {
-            return response()->json($this->notes->titleConflictError($note->department_id, $data['title']), 409);
+            return response()->json($this->notes->titleConflictError($note->department_id, $data['title'], $user, $note->id), 409);
         }
 
         $note = $this->notes->update($user, $note, $data);
+
+        if ($previousTitle !== $note->title) {
+            $this->audit->record($user, 'note.renamed', 'note', $note->id, [
+                'previous_title' => $previousTitle,
+                'new_title' => $note->title,
+                'alias_created' => $previousTitle,
+            ], $request);
+        }
 
         $this->audit->record($user, 'note.updated', 'note', $note->id, [
             'title' => $note->title,
         ], $request);
 
-        return response()->json(['data' => new NoteResource($note->load(['department', 'owner', 'tags', 'aliases']))]);
+        $note->load(['department', 'owner', 'tags', 'aliases'])->loadCount('versions');
+        $note->backlinks_payload = $this->notes->authorizedBacklinks($user, $note);
+
+        return response()->json(['data' => new NoteResource($note)]);
+    }
+
+    public function rename(Request $request, Note $note): JsonResponse
+    {
+        $user = $request->user();
+        if ($note->isTrashed() || ! $this->authz->can($user, 'notes.update', $note)) {
+            return $this->notFound();
+        }
+
+        $validated = $request->validate([
+            'title' => ['required', 'string', 'max:255'],
+        ]);
+        $newTitle = trim($validated['title']);
+        if ($newTitle === '') {
+            return response()->json([
+                'code' => 'invalid_title',
+                'message' => 'Title must contain 1 through 255 characters with at least one non-whitespace character.',
+            ], 422);
+        }
+
+        if ($newTitle === $note->title) {
+            return response()->json([
+                'code' => 'title_unchanged',
+                'message' => 'Enter a new title that differs from the current title.',
+            ], 422);
+        }
+
+        if ($this->notes->titleTaken($note->department_id, $newTitle, $note->id)) {
+            return response()->json($this->notes->titleConflictError($note->department_id, $newTitle, $user, $note->id), 409);
+        }
+
+        $result = $this->notes->rename($note, $newTitle);
+        $updated = $result['note']->load(['department', 'owner', 'tags', 'aliases'])->loadCount('versions');
+        $updated->backlinks_payload = $this->notes->authorizedBacklinks($user, $updated);
+
+        $this->audit->record($user, 'note.renamed', 'note', $updated->id, [
+            'previous_title' => $result['previous_title'],
+            'new_title' => $updated->title,
+            'alias_created' => $result['alias_created'],
+        ], $request);
+
+        return response()->json(['data' => new NoteResource($updated)]);
+    }
+
+    public function retireAlias(Request $request, Note $note, NoteAlias $alias): JsonResponse
+    {
+        $user = $request->user();
+        if ($note->isTrashed() || (int) $alias->note_id !== (int) $note->id
+            || ! $this->authz->can($user, 'notes.update', $note)) {
+            return $this->notFound();
+        }
+
+        $retiredTitle = $this->notes->retireAlias($note, $alias);
+        $this->audit->record($user, 'note.alias_retired', 'note', $note->id, [
+            'alias_title' => $retiredTitle,
+            'note_title' => $note->title,
+        ], $request);
+
+        $fresh = $note->fresh()->load(['department', 'owner', 'tags', 'aliases'])->loadCount('versions');
+        $fresh->backlinks_payload = $this->notes->authorizedBacklinks($user, $fresh);
+
+        return response()->json(['data' => new NoteResource($fresh)]);
     }
 
     public function destroy(Request $request, Note $note): JsonResponse
@@ -293,7 +389,7 @@ class NoteController extends Controller
         }
 
         if ($this->notes->titleTaken($data['department_id'], $data['title'])) {
-            return response()->json($this->notes->titleConflictError($data['department_id'], $data['title']), 409);
+            return response()->json($this->notes->titleConflictError($data['department_id'], $data['title'], $user), 409);
         }
 
         if (! $this->authz->can($user, 'notes.create', [

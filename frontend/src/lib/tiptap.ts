@@ -76,6 +76,7 @@ export const NoteLink = Node.create({
     return {
       noteId: { default: null },
       title: { default: "" },
+      accessible: { default: true },
     };
   },
 
@@ -84,11 +85,16 @@ export const NoteLink = Node.create({
   },
 
   renderHTML({ node, HTMLAttributes }) {
+    const accessible = node.attrs.accessible !== false;
     return [
       "span",
       mergeAttributes(HTMLAttributes, {
         "data-note-link": "",
-        class: "note-link-chip",
+        "data-note-id": node.attrs.noteId != null ? String(node.attrs.noteId) : undefined,
+        "data-accessible": accessible ? "true" : "false",
+        class: accessible
+          ? "note-link-chip cursor-pointer text-brand-600 underline decoration-brand-300 underline-offset-2 hover:text-brand-700"
+          : "note-link-chip text-gray-500",
         title: node.attrs.title as string,
       }),
       `🔗 ${node.attrs.title as string}`,

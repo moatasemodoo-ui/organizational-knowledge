@@ -1,3 +1,4 @@
+import { FirstUseHomeTour } from "@/components/home/first-use-tour";
 import { ComponentCard, StatCard } from "@/components/shared/component-card";
 import { useHome } from "@/hooks/use-platform";
 import { useTranslations } from "@/i18n";
@@ -76,6 +77,7 @@ export default function HomePage() {
 
       {data && (
         <>
+          <FirstUseHomeTour />
           {/* The six journeys, as prototype link cards with pastel icon tiles */}
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
             {data.journeys

@@ -72,5 +72,22 @@ class PreferencesTest extends TestCase
         $this->putJson('/api/me/preferences', ['date_calendar' => 'lunar'])->assertStatus(422);
         $this->putJson('/api/me/preferences', ['numerals' => 'roman'])->assertStatus(422);
         $this->putJson('/api/me/preferences', ['locale' => 'fr'])->assertStatus(422);
+        $this->putJson('/api/me/preferences', ['home_tour_completed' => 'maybe'])->assertStatus(422);
+    }
+
+    public function test_home_tour_completed_persists_per_user(): void
+    {
+        $this->asUser($this->user);
+        $this->getJson('/api/me/preferences')
+            ->assertOk()
+            ->assertJsonPath('data.home_tour_completed', false);
+
+        $this->putJson('/api/me/preferences', ['home_tour_completed' => true])
+            ->assertOk()
+            ->assertJsonPath('data.home_tour_completed', true);
+
+        $this->getJson('/api/auth/me')
+            ->assertOk()
+            ->assertJsonPath('preferences.home_tour_completed', true);
     }
 }

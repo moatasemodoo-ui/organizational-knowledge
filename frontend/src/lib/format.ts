@@ -13,12 +13,14 @@ export interface DisplayPreferences {
   date_calendar: "gregorian" | "hijri";
   numerals: "western" | "eastern";
   locale?: "ar" | "en";
+  home_tour_completed?: boolean;
 }
 
 export const DEFAULT_PREFERENCES: DisplayPreferences = {
   date_calendar: "gregorian",
   numerals: "western",
   locale: "ar",
+  home_tour_completed: false,
 };
 
 const EASTERN_DIGITS = ["٠", "١", "٢", "٣", "٤", "٥", "٦", "٧", "٨", "٩"];

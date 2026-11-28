@@ -12,4 +12,4 @@ export const btnCls =
   "inline-flex items-center gap-1.5 rounded-lg border border-gray-200 bg-white px-3 py-1.5 text-xs font-semibold text-gray-600 shadow-xs transition hover:bg-gray-50 disabled:opacity-50 dark:border-gray-800 dark:bg-gray-900 dark:text-gray-300 dark:hover:bg-gray-800";
 
 /** Which insert dialog is open in the editor, if any. */
-export type EditorDialogKind = "noteLink" | "webLink" | "table" | "image";
+export type EditorDialogKind = "noteLink" | "webLink" | "table" | "image" | "help";

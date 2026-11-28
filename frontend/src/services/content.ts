@@ -89,10 +89,28 @@ export interface NoteSummary {
   updated_at: string;
 }
 
+export interface AliasItem {
+  id: number;
+  title: string;
+  created_at: string | null;
+}
+
+export interface BacklinkItem {
+  id: number;
+  title: string;
+  department_id: number;
+  department_name: string;
+  preview: string;
+  updated_at: string | null;
+}
+
 export interface NoteDetail extends NoteSummary {
   content: TipTapDoc;
   plain_text: string;
   aliases: string[];
+  alias_items?: AliasItem[];
+  backlinks?: BacklinkItem[];
+  backlinks_count?: number;
   /** The signed-in user's own unsaved draft, when one exists. */
   draft: { content: TipTapDoc; plain_text: string; updated_at: string } | null;
 }
@@ -230,6 +248,21 @@ export async function updateNote(
   }>,
 ): Promise<NoteDetail> {
   const { data } = await api.put<{ data: NoteDetail }>(`/notes/${id}`, payload);
+  return data.data;
+}
+
+export async function renameNote(id: number, title: string): Promise<NoteDetail> {
+  const { data } = await api.post<{ data: NoteDetail }>(`/notes/${id}/rename`, { title });
+  return data.data;
+}
+
+export async function retireNoteAlias(noteId: number, aliasId: number): Promise<NoteDetail> {
+  const { data } = await api.delete<{ data: NoteDetail }>(`/notes/${noteId}/aliases/${aliasId}`);
+  return data.data;
+}
+
+export async function fetchNoteBacklinks(noteId: number): Promise<BacklinkItem[]> {
+  const { data } = await api.get<{ data: BacklinkItem[] }>(`/notes/${noteId}/backlinks`);
   return data.data;
 }
 
