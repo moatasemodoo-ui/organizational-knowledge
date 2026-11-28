@@ -73,8 +73,16 @@ class AuthTest extends TestCase
             $this->login('1001', 'wrong-password')->assertUnauthorized();
         }
 
-        // Even the right password is refused while locked.
-        $this->login('1001')->assertStatus(423)->assertJsonPath('code', 'account_locked');
+        // Even the right password returns the identical generic 401 while locked (UA-02.4 / UA-02.7).
+        $wrongRes = $this->login('1001', 'wrong-password')->assertUnauthorized();
+        $lockedRes = $this->login('1001')
+            ->assertUnauthorized()
+            ->assertJsonPath('code', 'invalid_credentials')
+            ->assertJsonPath('message', 'Incorrect username or password.')
+            ->assertJsonMissingPath('locked_until');
+
+        $this->assertSame($wrongRes->json('code'), $lockedRes->json('code'));
+        $this->assertSame($wrongRes->json('message'), $lockedRes->json('message'));
 
         $this->assertDatabaseHas('audit_logs', ['action' => 'login.locked']);
         $this->assertDatabaseHas('users', ['username' => '1001', 'status' => User::STATUS_LOCKED]);

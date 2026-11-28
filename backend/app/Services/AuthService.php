@@ -75,14 +75,10 @@ class AuthService
             return ['error' => 'account_archived', 'code' => 'account_archived', 'status' => 403];
         }
 
-        // A lock expires on its own: the account reactivates automatically.
+        // Locked accounts reject with the identical generic response so
+        // callers never learn whether the password matched or the account is locked (UA-02.4 / UA-02.7).
         if ($user->locked_until !== null && $user->locked_until->isFuture()) {
-            return [
-                'error' => 'account_locked',
-                'code' => 'account_locked',
-                'status' => 423,
-                'locked_until' => $user->locked_until->toISOString(),
-            ];
+            return ['error' => 'invalid_credentials', 'code' => 'invalid_credentials', 'status' => 401];
         }
 
         if ($user->status === User::STATUS_LOCKED) {

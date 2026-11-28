@@ -12,7 +12,8 @@ import {
   useUpdateDocument,
 } from "@/hooks/use-workflow";
 import { ArrowLeftIcon } from "@/icons";
-import { useTranslations } from "@/i18n";
+import { useLocale, useTranslations } from "@/i18n";
+import { localizeSystemName } from "@/lib/localize-system-text";
 import { editorExtensions } from "@/lib/tiptap";
 import type { TipTapDoc } from "@/lib/format-assistant";
 import { workflowError, type DocumentDetail } from "@/services/workflow";
@@ -75,6 +76,7 @@ export default function DocumentDetailPage() {
 function Detail({ doc }: { doc: DocumentDetail }) {
   const t = useTranslations("workflow");
   const tGraph = useTranslations("graph");
+  const locale = useLocale();
   const { user } = useAuth();
   const navigate = useNavigate();
 
@@ -151,10 +153,10 @@ function Detail({ doc }: { doc: DocumentDetail }) {
             )}
             <div className="mt-2 flex flex-wrap items-center gap-2 text-sm text-gray-500 dark:text-gray-400">
               <span>{t("documents.version")} {doc.version_number}</span>
-              <span>· {t("detail.author")}: {doc.author_name}</span>
+              <span>· {t("detail.author")}: {localizeSystemName(doc.author_name, locale)}</span>
               <span>· {doc.department_name}</span>
               {doc.claimed_by_name && doc.status === "in_review" && (
-                <span>· {t("detail.claimedBy")}: {doc.claimed_by_name}</span>
+                <span>· {t("detail.claimedBy")}: {localizeSystemName(doc.claimed_by_name, locale)}</span>
               )}
             </div>
           </div>

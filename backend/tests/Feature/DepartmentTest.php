@@ -279,4 +279,12 @@ class DepartmentTest extends TestCase
             'department_id' => $this->child->id,
         ], $headers)->assertForbidden();
     }
+
+    public function test_non_admin_with_empty_name_gets_forbidden_not_validation_error(): void
+    {
+        $contribToken = $this->tokenFor(User::ROLE_CONTRIBUTOR, 'deptcontrib1', $this->root);
+
+        $this->postJson('/api/departments', ['name' => ''], ['Authorization' => 'Bearer '.$contribToken])
+            ->assertForbidden();
+    }
 }

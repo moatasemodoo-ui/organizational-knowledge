@@ -96,8 +96,8 @@ class AuthController extends Controller
     private function messageFor(string $code): string
     {
         return match ($code) {
-            'invalid_credentials' => 'The username or password is incorrect.',
-            'account_locked' => 'The account is temporarily locked after too many failed login attempts. Try again later.',
+            'invalid_credentials' => 'Incorrect username or password.',
+            'account_locked' => 'Incorrect username or password.',
             'account_disabled' => 'This account is disabled. Contact the administrator.',
             'account_archived' => 'This account is archived. Contact the administrator.',
             'temp_password_expired' => 'The temporary password has expired. Contact the administrator for a new one.',

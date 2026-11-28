@@ -188,11 +188,11 @@ export default function UsersPage() {
   const inputClass = formInputClass;
   const labelClass = formLabelClass;
   const rowActionBtn =
-    "inline-flex h-10 shrink-0 items-center justify-center rounded-lg border border-gray-300 bg-white px-2.5 text-xs font-medium whitespace-nowrap text-gray-700 shadow-theme-xs transition hover:bg-gray-50 disabled:opacity-50 dark:border-gray-700 dark:bg-gray-900 dark:text-gray-200 dark:hover:bg-white/[0.04]";
+    "inline-flex h-10 shrink-0 items-center justify-center rounded-lg border border-gray-300 bg-white px-1.5 text-xs font-medium whitespace-nowrap text-gray-700 shadow-theme-xs transition hover:bg-gray-50 disabled:opacity-50 dark:border-gray-700 dark:bg-gray-900 dark:text-gray-200 dark:hover:bg-white/[0.04]";
   const blockOutlineBtn =
-    "inline-flex h-10 shrink-0 items-center justify-center rounded-lg border border-error-300 bg-white px-2.5 text-xs font-medium whitespace-nowrap text-error-600 shadow-theme-xs transition hover:bg-error-50 disabled:opacity-50 dark:border-error-800 dark:bg-gray-900 dark:text-error-400 dark:hover:bg-error-950/30";
+    "inline-flex h-10 shrink-0 items-center justify-center rounded-lg border border-error-300 bg-white px-1.5 text-xs font-medium whitespace-nowrap text-error-600 shadow-theme-xs transition hover:bg-error-50 disabled:opacity-50 dark:border-error-800 dark:bg-gray-900 dark:text-error-400 dark:hover:bg-error-950/30";
   const unblockOutlineBtn =
-    "inline-flex h-10 shrink-0 items-center justify-center rounded-lg border border-success-300 bg-white px-2.5 text-xs font-medium whitespace-nowrap text-success-700 shadow-theme-xs transition hover:bg-success-50 disabled:opacity-50 dark:border-success-800 dark:bg-gray-900 dark:text-success-400 dark:hover:bg-success-950/30";
+    "inline-flex h-10 shrink-0 items-center justify-center rounded-lg border border-success-300 bg-white px-1.5 text-xs font-medium whitespace-nowrap text-success-700 shadow-theme-xs transition hover:bg-success-50 disabled:opacity-50 dark:border-success-800 dark:bg-gray-900 dark:text-success-400 dark:hover:bg-success-950/30";
   const successOutlineBtn = unblockOutlineBtn;
   const errorOutlineBtn = blockOutlineBtn;
 
@@ -314,13 +314,13 @@ export default function UsersPage() {
           <table className="w-full table-auto">
             <thead className={theadClass}>
               <tr>
-                <th className="py-3 ps-1 pe-2 text-start text-theme-xs font-medium text-gray-500 dark:text-gray-400 whitespace-nowrap">{t("username")}</th>
-                <th className="py-3 px-2 text-start text-theme-xs font-medium text-gray-500 dark:text-gray-400 whitespace-nowrap">{t("fullName")}</th>
-                <th className="py-3 px-2 text-start text-theme-xs font-medium text-gray-500 dark:text-gray-400 whitespace-nowrap">{t("role")}</th>
-                <th className="py-3 px-2 text-start text-theme-xs font-medium text-gray-500 dark:text-gray-400 whitespace-nowrap">{t("department")}</th>
-                <th className="py-3 px-2 text-start text-theme-xs font-medium text-gray-500 dark:text-gray-400 whitespace-nowrap">{t("clearance")}</th>
-                <th className="py-3 px-2 text-start text-theme-xs font-medium text-gray-500 dark:text-gray-400 whitespace-nowrap">{t("status")}</th>
-                <th className="py-3 ps-2 pe-0 w-px text-end text-theme-xs font-medium text-gray-500 dark:text-gray-400 whitespace-nowrap">{t("actions")}</th>
+                <th className="py-3 ps-0.5 pe-1 text-start text-theme-xs font-medium text-gray-500 dark:text-gray-400 whitespace-nowrap">{t("username")}</th>
+                <th className="py-3 px-1 text-start text-theme-xs font-medium text-gray-500 dark:text-gray-400 whitespace-nowrap">{t("fullName")}</th>
+                <th className="py-3 px-1 text-start text-theme-xs font-medium text-gray-500 dark:text-gray-400 whitespace-nowrap">{t("role")}</th>
+                <th className="py-3 px-1 text-start text-theme-xs font-medium text-gray-500 dark:text-gray-400 whitespace-nowrap">{t("department")}</th>
+                <th className="py-3 px-1 text-start text-theme-xs font-medium text-gray-500 dark:text-gray-400 whitespace-nowrap">{t("clearance")}</th>
+                <th className="py-3 px-1 text-start text-theme-xs font-medium text-gray-500 dark:text-gray-400 whitespace-nowrap">{t("status")}</th>
+                <th className="py-3 ps-1 pe-2 w-px text-end text-theme-xs font-medium text-gray-500 dark:text-gray-400 whitespace-nowrap">{t("actions")}</th>
               </tr>
             </thead>
             <tbody className={tbodyClass}>
@@ -339,17 +339,17 @@ export default function UsersPage() {
 
                 return (
                   <tr key={user.id} className="h-14 transition hover:bg-gray-50/60 dark:hover:bg-white/[0.02]">
-                    <td className="py-4 ps-1 pe-2 text-start text-xs font-semibold font-mono text-gray-600 dark:text-gray-300 whitespace-nowrap" title={user.username}>
+                    <td className="py-4 ps-0.5 pe-1 text-start text-xs font-semibold font-mono text-gray-600 dark:text-gray-300 whitespace-nowrap" title={user.username}>
                       {user.username}
                     </td>
-                    <td className="py-4 px-2 text-start text-sm font-medium text-gray-800 dark:text-white">
+                    <td className="py-4 px-1 text-start text-sm font-medium text-gray-800 dark:text-white">
                       <span className="block max-w-[150px] truncate" title={displayFullName}>
                         {displayFullName}
                       </span>
                     </td>
-                    <td className="py-4 px-2 text-start text-sm text-gray-600 dark:text-gray-300 whitespace-nowrap">
+                    <td className="py-4 px-1 text-start text-sm text-gray-600 dark:text-gray-300 whitespace-nowrap">
                       <div className="inline-flex items-center gap-1" title={fullRoleTitle}>
-                        <span className={`${pillClass} max-w-[130px] overflow-hidden bg-gray-100 text-gray-700 dark:bg-white/10 dark:text-gray-200`}>
+                        <span className={`${pillClass} max-w-[116px] overflow-hidden bg-gray-100 text-gray-700 dark:bg-white/10 dark:text-gray-200`}>
                           <span className="truncate">{roleLabel(user.role)}</span>
                         </span>
                         {capLabels.length > 0 && (
@@ -362,12 +362,12 @@ export default function UsersPage() {
                         )}
                       </div>
                     </td>
-                    <td className="py-4 px-2 text-start text-sm text-gray-600 dark:text-gray-300">
-                      <span className="block max-w-[115px] truncate" title={user.department_name ?? "—"}>
+                    <td className="py-4 px-1 text-start text-sm text-gray-600 dark:text-gray-300">
+                      <span className="block max-w-[84px] truncate" title={user.department_name ?? "—"}>
                         {user.department_name ?? "—"}
                       </span>
                     </td>
-                    <td className="py-4 px-2 text-start text-sm text-gray-600 dark:text-gray-300 whitespace-nowrap">
+                    <td className="py-4 px-1 text-start text-sm text-gray-600 dark:text-gray-300 whitespace-nowrap">
                       <span
                         title={clearanceLabel(user.clearance)}
                         className={`${pillClass} ${user.clearance === "public"
@@ -380,7 +380,7 @@ export default function UsersPage() {
                         {clearanceLabel(user.clearance)}
                       </span>
                     </td>
-                    <td className="py-4 px-2 text-start text-sm text-gray-600 dark:text-gray-300 whitespace-nowrap">
+                    <td className="py-4 px-1 text-start text-sm text-gray-600 dark:text-gray-300 whitespace-nowrap">
                       <span
                         title={fullStatusText}
                         className={`${pillClass} ${user.status === "active"
@@ -392,8 +392,8 @@ export default function UsersPage() {
                         {user.must_change_password && " •"}
                       </span>
                     </td>
-                    <td className="py-4 ps-2 pe-0 w-px text-end text-sm text-gray-600 dark:text-gray-300 whitespace-nowrap">
-                      <div className="flex flex-nowrap items-center justify-end gap-1.5 whitespace-nowrap">
+                    <td className="py-4 ps-1 pe-2 w-px text-end text-sm text-gray-600 dark:text-gray-300 whitespace-nowrap">
+                      <div className="flex flex-nowrap items-center justify-end gap-1 whitespace-nowrap">
                         <button type="button" onClick={() => openEditAccess(user)} className={rowActionBtn}>
                           {t("editAccess")}
                         </button>
@@ -407,37 +407,37 @@ export default function UsersPage() {
                         >
                           {t("sessions")}
                         </button>
-                      <button type="button" onClick={() => void handleIssueTemp(user)} className={rowActionBtn}>
-                        {t("issueTempPassword")}
-                      </button>
-                      {user.status === "disabled" ? (
-                        <button
-                          type="button"
-                          onClick={() => void unblockAccount.mutateAsync(user.id).then((r) => setIssued({ username: r.user.username, password: r.temporary_password }))}
-                          className={unblockOutlineBtn}
-                        >
-                          {t("unblock")}
+                        <button type="button" onClick={() => void handleIssueTemp(user)} className={rowActionBtn}>
+                          {t("issueTempPassword")}
                         </button>
-                      ) : (
-                        <button
-                          type="button"
-                          onClick={() => {
-                            if (confirmingBlock === user.id) {
-                              setConfirmingBlock(null);
-                              setActionError(null);
-                              void blockAccount.mutateAsync(user.id).catch((err) => setActionError(apiErrorMessage(err).message));
-                            } else {
-                              setConfirmingBlock(user.id);
-                            }
-                          }}
-                          className={blockOutlineBtn}
-                        >
-                          {confirmingBlock === user.id ? t("confirmBlock") : t("block")}
-                        </button>
-                      )}
-                    </div>
-                  </td>
-                </tr>
+                        {user.status === "disabled" ? (
+                          <button
+                            type="button"
+                            onClick={() => void unblockAccount.mutateAsync(user.id).then((r) => setIssued({ username: r.user.username, password: r.temporary_password }))}
+                            className={unblockOutlineBtn}
+                          >
+                            {t("unblock")}
+                          </button>
+                        ) : (
+                          <button
+                            type="button"
+                            onClick={() => {
+                              if (confirmingBlock === user.id) {
+                                setConfirmingBlock(null);
+                                setActionError(null);
+                                void blockAccount.mutateAsync(user.id).catch((err) => setActionError(apiErrorMessage(err).message));
+                              } else {
+                                setConfirmingBlock(user.id);
+                              }
+                            }}
+                            className={blockOutlineBtn}
+                          >
+                            {confirmingBlock === user.id ? t("confirmBlock") : t("block")}
+                          </button>
+                        )}
+                      </div>
+                    </td>
+                  </tr>
                 );
               })}
             </tbody>
