@@ -9,10 +9,17 @@ import {
 /** React Query hooks for Modules 4 + 8 (search + knowledge graph). */
 
 export function useSearch(params: SearchParams) {
+  const hasFilter =
+    !!params.department_id ||
+    !!params.project_id ||
+    !!params.tag?.trim() ||
+    !!params.type ||
+    !!params.from ||
+    !!params.to;
   return useQuery({
     queryKey: ["search", params],
     queryFn: () => fetchSearch(params),
-    enabled: params.q.trim().length > 0,
+    enabled: params.q.trim().length > 0 || hasFilter,
   });
 }
 

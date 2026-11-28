@@ -1,6 +1,6 @@
 import { Sidebar, SidebarContent, useSidebar } from "@/components/ui/sidebar";
 import { useAuth } from "@/contexts/auth-context";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useLocation } from "react-router";
 import { navItems, othersItems, supportItems } from "./data";
 import AppSidebarHeader from "./sidebar-header";
@@ -25,7 +25,12 @@ const findMatchingSubmenu = (
 export default function AppSidebar() {
   const { open, isMobile, isHovered } = useSidebar();
   const { pathname } = useLocation();
-  const { user } = useAuth();
+  const { user, refreshUser } = useAuth();
+
+  // Refresh user role/capabilities and validate session on every route switch.
+  useEffect(() => {
+    void refreshUser();
+  }, [pathname, refreshUser]);
 
   // Items with `roles` are shown only to those base roles (the API
   // enforces the same rule — the sidebar only hides the link).

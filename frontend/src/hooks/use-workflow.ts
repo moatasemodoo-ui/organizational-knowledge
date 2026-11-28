@@ -14,11 +14,14 @@ import {
   fetchMyTasks,
   fetchNotifications,
   fetchReviewQueue,
+  fetchTemporaryCustody,
+  keepHandoverTemporarily,
   markAllNotificationsRead,
   markNotificationRead,
   previewHandover,
   promoteNote,
   rejectDocument,
+  requestHandoverClearanceUpgrade,
   returnDocumentToQueue,
   submitDocument,
   updateDocument,
@@ -158,6 +161,27 @@ export function useExecuteHandover() {
   return useMutation({
     mutationFn: executeHandover,
     onSuccess: () =>
-      invalidate("handover-items", "handover-suggestions", "notes", "files", "documents", "my-tasks", "users"),
+      invalidate("handover-items", "handover-suggestions", "temporary-custody", "notes", "files", "documents", "projects", "my-tasks", "users"),
+  });
+}
+
+export function useTemporaryCustody() {
+  return useQuery({ queryKey: ["temporary-custody"], queryFn: fetchTemporaryCustody });
+}
+
+export function useRequestClearanceUpgrade() {
+  const invalidate = useInvalidate();
+  return useMutation({
+    mutationFn: requestHandoverClearanceUpgrade,
+    onSuccess: () => invalidate("handover-items", "clearance-requests"),
+  });
+}
+
+export function useKeepTemporarily() {
+  const invalidate = useInvalidate();
+  return useMutation({
+    mutationFn: keepHandoverTemporarily,
+    onSuccess: () =>
+      invalidate("handover-items", "handover-suggestions", "temporary-custody", "notes", "files", "documents", "projects"),
   });
 }

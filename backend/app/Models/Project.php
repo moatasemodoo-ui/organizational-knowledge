@@ -15,7 +15,7 @@ class Project extends Model
 {
     use HasFactory;
 
-    protected $fillable = ['name', 'department_id', 'owner_id', 'archived_at'];
+    protected $fillable = ['name', 'description', 'department_id', 'owner_id', 'confidentiality_level', 'archived_at'];
 
     protected function casts(): array
     {
@@ -40,6 +40,11 @@ class Project extends Model
     public function files(): HasMany
     {
         return $this->hasMany(StoredFile::class);
+    }
+
+    public function documents(): HasMany
+    {
+        return $this->hasMany(Document::class);
     }
 
     public function isArchived(): bool

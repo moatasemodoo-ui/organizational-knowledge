@@ -111,10 +111,20 @@ class AuthService
             'last_department_id' => $user->last_department_id ?? $user->department_id,
         ]);
 
-        $token = $user->createToken('api-token')->plainTextToken;
+        $tokenResult = $user->createToken('api-token');
+        $device = $request?->userAgent() ? Str::limit($request->userAgent(), 500, '') : 'unavailable';
+        $ipAddress = $request?->ip() ?: 'unavailable';
+        $tokenResult->accessToken->forceFill([
+            'ip_address' => $ipAddress,
+            'user_agent' => $device,
+        ])->save();
+        $token = $tokenResult->plainTextToken;
         $this->enforceMaxSessions($user);
 
-        $this->audit->record($user, 'login.success', 'user', $user->id, [], $request);
+        $this->audit->record($user, 'login.success', 'user', $user->id, [
+            'device' => $device,
+            'ip_address' => $ipAddress,
+        ], $request);
 
         return ['user' => $user->fresh(), 'token' => $token];
     }
@@ -389,6 +399,107 @@ class AuthService
         $this->audit->record($admin, 'user.blocked', 'user', $user->id, [
             'reason' => 'admin_block',
         ], $request);
+    }
+
+    /** Update an existing account's base role, additive capabilities, and optional clearance (UA-04). */
+    public function updateAccountAccess(User $admin, User $user, array $data, ?Request $request = null): User
+    {
+        $before = [
+            'role' => $user->role,
+            'capabilities' => $user->capabilityNames(),
+            'clearance' => $user->clearance,
+        ];
+
+        $newRole = $data['role'] ?? $user->role;
+        $newClearance = $data['clearance'] ?? $user->clearance;
+
+        $user->update([
+            'role' => $newRole,
+            'clearance' => $newClearance,
+        ]);
+
+        if (array_key_exists('capabilities', $data)) {
+            $caps = $newRole === User::ROLE_VIEWER ? [] : array_values(array_unique($data['capabilities']));
+            $user->capabilities()->delete();
+            foreach ($caps as $cap) {
+                $user->capabilities()->create(['capability' => $cap]);
+            }
+        } elseif ($newRole === User::ROLE_VIEWER) {
+            $user->capabilities()->delete();
+        }
+
+        $fresh = $user->fresh(['capabilities', 'department']);
+        $this->audit->record($admin, 'user.role_updated', 'user', $user->id, [
+            'before' => $before,
+            'after' => [
+                'role' => $fresh->role,
+                'capabilities' => $fresh->capabilityNames(),
+                'clearance' => $fresh->clearance,
+            ],
+        ], $request);
+
+        return $fresh;
+    }
+
+    /** List active tokens (sessions) for a user account (UA-03.9). */
+    public function listSessions(User $account, ?int $currentTokenId = null): array
+    {
+        return $account->tokens()
+            ->orderByDesc('last_used_at')
+            ->orderByDesc('created_at')
+            ->get()
+            ->map(fn ($token) => [
+                'id' => $token->id,
+                'name' => $token->name,
+                'device' => $token->user_agent ?: 'unavailable',
+                'ip_address' => $token->ip_address ?: 'unavailable',
+                'last_used_at' => $token->last_used_at?->toISOString(),
+                'created_at' => $token->created_at?->toISOString(),
+                'is_current' => $currentTokenId !== null && (int) $token->id === (int) $currentTokenId,
+            ])
+            ->values()
+            ->all();
+    }
+
+    /** Revoke one specific session token for a user account (UA-03.9–11). */
+    public function revokeSession(User $admin, User $account, int $tokenId, ?Request $request = null): bool
+    {
+        $token = $account->tokens()->whereKey($tokenId)->first();
+        if ($token === null) {
+            return false;
+        }
+
+        $device = $token->user_agent ?: 'unavailable';
+        $ipAddress = $token->ip_address ?: 'unavailable';
+        $token->delete();
+
+        $this->audit->record($admin, 'session.revoked', 'user', $account->id, [
+            'token_id' => $tokenId,
+            'device' => $device,
+            'ip_address' => $ipAddress,
+        ], $request);
+
+        return true;
+    }
+
+    /** Revoke all active sessions for a user account (UA-03.9–11). */
+    public function revokeAllSessions(User $admin, User $account, ?Request $request = null): int
+    {
+        $tokens = $account->tokens()->get();
+        $count = $tokens->count();
+        if ($count === 0) {
+            return 0;
+        }
+
+        $account->tokens()->delete();
+
+        $this->audit->record($admin, 'session.revoked_all', 'user', $account->id, [
+            'revoked_count' => $count,
+            'device' => $request?->userAgent() ? Str::limit($request->userAgent(), 500, '') : 'unavailable',
+            'ip_address' => $request?->ip() ?: 'unavailable',
+        ], $request);
+
+        return $count;
     }
 
     /** Names/phones match after trimming; case-insensitive (Arabic names). */

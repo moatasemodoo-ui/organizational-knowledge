@@ -4,6 +4,7 @@ import { useFormat } from "@/lib/format";
 import type { AuditFilters } from "@/services/platform";
 import { auditExportUrl, downloadExport } from "@/services/platform";
 import { useState } from "react";
+import { useSearchParams } from "react-router";
 import {
   ComponentCard,
   emptyStateClass,
@@ -27,8 +28,17 @@ import { PageBreadcrumb } from "@/components/shared/page-breadcrumb";
 export default function AuditPage() {
   const t = useTranslations("platform");
   const { formatDate } = useFormat();
-  const [draft, setDraft] = useState<AuditFilters>({});
-  const [filters, setFilters] = useState<AuditFilters>({ page: 1 });
+  const [searchParams] = useSearchParams();
+  const initialFilters: AuditFilters = {
+    actor_id: searchParams.get("actor_id") ? Number(searchParams.get("actor_id")) : undefined,
+    item_type: searchParams.get("item_type") ?? undefined,
+    action: searchParams.get("action") ?? undefined,
+    from: searchParams.get("from") ?? undefined,
+    to: searchParams.get("to") ?? undefined,
+    page: 1,
+  };
+  const [draft, setDraft] = useState<AuditFilters>(initialFilters);
+  const [filters, setFilters] = useState<AuditFilters>(initialFilters);
   const logs = useAuditLogs(filters);
 
   const set = (key: keyof AuditFilters) => (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => {

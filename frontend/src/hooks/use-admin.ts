@@ -1,18 +1,25 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
+  approveClearanceRequest,
   approveResetRequest,
   archiveDepartment,
   blockAccount,
   createAccount,
   createDepartment,
   issueTempPassword,
+  listAccountSessions,
+  listClearanceRequests,
   listDepartments,
   listResetRequests,
   listUsers,
+  rejectClearanceRequest,
   rejectResetRequest,
+  revokeAccountSession,
+  revokeAllAccountSessions,
   unblockAccount,
+  updateAccount,
 } from "@/services/auth";
-import type { CreateAccountInput } from "@/services/auth";
+import type { CreateAccountInput, UpdateAccountInput } from "@/services/auth";
 
 /** React Query hooks for the admin pages (Phase 1). */
 
@@ -85,5 +92,64 @@ export function useRejectResetRequest() {
   return useMutation({
     mutationFn: (id: number) => rejectResetRequest(id),
     onSuccess: () => void queryClient.invalidateQueries({ queryKey: ["reset-requests"] }),
+  });
+}
+
+export function useUpdateAccount() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: ({ userId, input }: { userId: number; input: UpdateAccountInput }) =>
+      updateAccount(userId, input),
+    onSuccess: () => void queryClient.invalidateQueries({ queryKey: ["users"] }),
+  });
+}
+
+export function useAccountSessions(userId: number | null) {
+  return useQuery({
+    queryKey: ["account-sessions", userId],
+    queryFn: () => listAccountSessions(userId as number),
+    enabled: userId !== null,
+  });
+}
+
+export function useRevokeSession() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: ({ userId, tokenId }: { userId: number; tokenId: number }) =>
+      revokeAccountSession(userId, tokenId),
+    onSuccess: (_, vars) =>
+      void queryClient.invalidateQueries({ queryKey: ["account-sessions", vars.userId] }),
+  });
+}
+
+export function useRevokeAllSessions() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (userId: number) => revokeAllAccountSessions(userId),
+    onSuccess: (_, userId) =>
+      void queryClient.invalidateQueries({ queryKey: ["account-sessions", userId] }),
+  });
+}
+
+export function useClearanceRequests() {
+  return useQuery({ queryKey: ["clearance-requests"], queryFn: listClearanceRequests });
+}
+
+export function useApproveClearanceRequest() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (id: number) => approveClearanceRequest(id),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: ["clearance-requests"] });
+      void queryClient.invalidateQueries({ queryKey: ["users"] });
+    },
+  });
+}
+
+export function useRejectClearanceRequest() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (id: number) => rejectClearanceRequest(id),
+    onSuccess: () => void queryClient.invalidateQueries({ queryKey: ["clearance-requests"] }),
   });
 }

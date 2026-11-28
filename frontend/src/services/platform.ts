@@ -97,6 +97,7 @@ export interface OverviewData {
       id: number;
       title: string | null;
       title_hidden: boolean;
+      department_id?: number;
       department_name?: string | null;
       author_name?: string | null;
       confidentiality_level: Confidentiality;
@@ -127,6 +128,7 @@ export interface OverviewData {
       id: number;
       name: string | null;
       name_hidden: boolean;
+      department_id?: number;
       department_name?: string | null;
       archived_at: string | null;
     }[];

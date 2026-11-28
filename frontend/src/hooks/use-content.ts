@@ -6,11 +6,14 @@ import {
   createNoteFromTemplate,
   createProject,
   createTemplate,
+  deleteProject,
   exportNote,
   fetchAllTemplates,
   fetchFiles,
   fetchNote,
   fetchNotes,
+  fetchProject,
+  fetchProjectOwners,
   fetchProjects,
   fetchTemplateSuggestions,
   fetchTemplates,
@@ -22,6 +25,7 @@ import {
   suggestTemplate,
   trashNote,
   updateNote,
+  updateProject,
   updateTemplate,
 } from "@/services/content";
 import { listDepartments, type DepartmentNode } from "@/services/auth";
@@ -47,8 +51,24 @@ export function useTemplates(all = false) {
   });
 }
 
-export function useProjects() {
-  return useQuery({ queryKey: ["projects"], queryFn: fetchProjects });
+export function useProjects(params?: Parameters<typeof fetchProjects>[0]) {
+  return useQuery({ queryKey: ["projects", params ?? {}], queryFn: () => fetchProjects(params) });
+}
+
+export function useProject(id: number | null) {
+  return useQuery({
+    queryKey: ["project", id],
+    queryFn: () => fetchProject(id as number),
+    enabled: id !== null,
+  });
+}
+
+export function useProjectOwners(departmentId?: number, enabled = true) {
+  return useQuery({
+    queryKey: ["project-owners", departmentId ?? null],
+    queryFn: () => fetchProjectOwners(departmentId),
+    enabled,
+  });
 }
 
 export function useNotes(params: Parameters<typeof fetchNotes>[0]) {
@@ -191,7 +211,37 @@ export function useCreateProject() {
   return useMutation({ mutationFn: createProject, onSuccess: () => invalidate("projects") });
 }
 
+export function useUpdateProject() {
+  const invalidate = useInvalidate();
+  return useMutation({
+    mutationFn: ({ id, payload }: { id: number; payload: Parameters<typeof updateProject>[1] }) =>
+      updateProject(id, payload),
+    onSuccess: () => {
+      invalidate("projects");
+      invalidate("project");
+    },
+  });
+}
+
 export function useArchiveProject() {
   const invalidate = useInvalidate();
-  return useMutation({ mutationFn: archiveProject, onSuccess: () => invalidate("projects") });
+  return useMutation({
+    mutationFn: (arg: number | { id: number; reason?: string }) =>
+      typeof arg === "number" ? archiveProject(arg) : archiveProject(arg.id, arg.reason),
+    onSuccess: () => {
+      invalidate("projects");
+      invalidate("project");
+    },
+  });
+}
+
+export function useDeleteProject() {
+  const invalidate = useInvalidate();
+  return useMutation({
+    mutationFn: deleteProject,
+    onSuccess: () => {
+      invalidate("projects");
+      invalidate("project");
+    },
+  });
 }

@@ -20,7 +20,7 @@ import {
 } from "@/services/content";
 import { workflowError } from "@/services/workflow";
 import { useState } from "react";
-import { Link, useNavigate } from "react-router";
+import { Link, useNavigate, useSearchParams } from "react-router";
 import {
   checkboxClass,
   ComponentCard,
@@ -100,10 +100,18 @@ export default function NotesPage() {
     });
   };
 
-  const [search, setSearch] = useState("");
-  const [mine, setMine] = useState(false);
-  const [departmentId, setDepartmentId] = useState<number | undefined>(undefined);
-  const [projectId, setProjectId] = useState<number | undefined>(undefined);
+  const [searchParams] = useSearchParams();
+  const [search, setSearch] = useState(() => searchParams.get("search") ?? "");
+  const [mine, setMine] = useState(() => searchParams.get("mine") === "1");
+  const [departmentId, setDepartmentId] = useState<number | undefined>(() => {
+    const v = searchParams.get("department_id");
+    return v ? Number(v) : undefined;
+  });
+  const [projectId, setProjectId] = useState<number | undefined>(() => {
+    const v = searchParams.get("project_id");
+    return v ? Number(v) : undefined;
+  });
+  const tagParam = searchParams.get("tag") ?? undefined;
   const [showTrash, setShowTrash] = useState(false);
   const [showTemplates, setShowTemplates] = useState(false);
   const [activeTemplate, setActiveTemplate] = useState<NoteTemplate | null>(null);
@@ -116,6 +124,7 @@ export default function NotesPage() {
     mine: mine || undefined,
     department_id: departmentId,
     project_id: projectId,
+    tag: tagParam,
     trashed: showTrash || undefined,
   });
   const trashNote = useTrashNote();

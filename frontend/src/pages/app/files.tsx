@@ -22,6 +22,7 @@ import {
 } from "@/services/content";
 import { useQueryClient } from "@tanstack/react-query";
 import { useMemo, useRef, useState } from "react";
+import { useSearchParams } from "react-router";
 import {
   emptyStateClass,
   filterInputClass,
@@ -81,14 +82,35 @@ export default function FilesPage() {
   const t = useTranslations("content");
   const { user } = useAuth();
   const queryClient = useQueryClient();
+  const [searchParams] = useSearchParams();
 
-  const [showTrash, setShowTrash] = useState(false);
+  const [showTrash, setShowTrash] = useState(() => searchParams.get("state") === "trashed");
   const [folder, setFolder] = useState<string | null>(null); // null = all folders
-  const [search, setSearch] = useState("");
+  const [search, setSearch] = useState(() => searchParams.get("search") ?? "");
+  const [filterDeptId, setFilterDeptId] = useState<number | undefined>(() => {
+    const v = searchParams.get("department_id");
+    return v ? Number(v) : undefined;
+  });
+  const [filterProjectId, setFilterProjectId] = useState<number | undefined>(() => {
+    const v = searchParams.get("project_id");
+    return v ? Number(v) : undefined;
+  });
+  const [filterState, setFilterState] = useState<string>(() => {
+    const v = searchParams.get("state");
+    return v && v !== "trashed" ? v : "";
+  });
 
   const departments = useDepartments();
   const projects = useProjects();
-  const filesQuery = useFiles(showTrash ? { state: "trashed" } : {});
+  const filesQuery = useFiles(
+    showTrash
+      ? { state: "trashed", department_id: filterDeptId, project_id: filterProjectId }
+      : {
+          state: filterState || undefined,
+          department_id: filterDeptId,
+          project_id: filterProjectId,
+        },
+  );
   const allFiles = useMemo(() => filesQuery.data ?? [], [filesQuery.data]);
 
   // Folder tree derived from the files themselves (folders are paths).
@@ -441,12 +463,46 @@ export default function FilesPage() {
         </aside>
 
         <div>
-          <input
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            placeholder={t("notes.searchPlaceholder")}
-            className={`${filterInputClass} mb-4 w-full`}
-          />
+          <div className="mb-4 flex flex-wrap items-center gap-2">
+            <input
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              placeholder={t("notes.searchPlaceholder")}
+              className={`${filterInputClass} min-w-40 flex-1`}
+            />
+            <select
+              value={filterDeptId ?? ""}
+              onChange={(e) => setFilterDeptId(e.target.value ? Number(e.target.value) : undefined)}
+              className={filterInputClass}
+            >
+              <option value="">{t("notes.allDepartments")}</option>
+              {flattenDepartments(departments.data ?? []).map((d) => (
+                <option key={d.id} value={d.id}>{d.label}</option>
+              ))}
+            </select>
+            <select
+              value={filterProjectId ?? ""}
+              onChange={(e) => setFilterProjectId(e.target.value ? Number(e.target.value) : undefined)}
+              className={filterInputClass}
+            >
+              <option value="">{t("notes.allProjects")}</option>
+              {(projects.data ?? []).map((p) => (
+                <option key={p.id} value={p.id}>{p.name}</option>
+              ))}
+            </select>
+            {!showTrash && (
+              <select
+                value={filterState}
+                onChange={(e) => setFilterState(e.target.value)}
+                className={filterInputClass}
+              >
+                <option value="">{t("files.allFolders")}</option>
+                <option value="available">{t("files.states.available")}</option>
+                <option value="archived">{t("files.states.archived")}</option>
+                <option value="checking">{t("files.states.checking")}</option>
+              </select>
+            )}
+          </div>
           {visible.length === 0 && (
             <p className={emptyStateClass}>{t("files.empty")}</p>
           )}

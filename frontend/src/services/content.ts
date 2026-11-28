@@ -14,12 +14,33 @@ export type Confidentiality = "public" | "internal" | "confidential";
 export interface Project {
   id: number;
   name: string;
+  description?: string | null;
   department_id: number;
   department_name?: string;
   owner_id: number;
   owner_name?: string;
+  confidentiality_level?: Confidentiality;
+  status?: "active" | "archived";
+  notes_count?: number;
+  files_count?: number;
+  documents_count?: number;
   archived_at: string | null;
   created_at: string;
+}
+
+export interface ProjectDetail extends Project {
+  notes: { id: number; title: string; confidentiality_level: Confidentiality; updated_at: string }[];
+  files: { id: number; original_name: string; state: FileState; confidentiality_level: Confidentiality }[];
+  documents: { id: number; title: string; status: string; confidentiality_level: Confidentiality }[];
+}
+
+export interface ProjectOwnerOption {
+  id: number;
+  username: string;
+  full_name: string;
+  department_id: number | null;
+  department_name?: string | null;
+  clearance: Confidentiality;
 }
 
 export interface TemplateField {
@@ -161,6 +182,7 @@ export async function fetchNotes(params: {
   search?: string;
   department_id?: number;
   project_id?: number;
+  tag?: string;
   mine?: boolean;
   trashed?: boolean;
 }): Promise<NoteSummary[]> {
@@ -267,18 +289,59 @@ export async function exportNote(id: number, format: "html" | "md" | "pdf"): Pro
 
 // ---------------------------------------------------------------- projects
 
-export async function fetchProjects(): Promise<Project[]> {
-  const { data } = await api.get<{ data: Project[] }>("/projects");
+export async function fetchProjects(params?: {
+  status?: "active" | "archived" | "all";
+  archived?: boolean | "all";
+  department_id?: number;
+  search?: string;
+}): Promise<Project[]> {
+  const { data } = await api.get<{ data: Project[] }>("/projects", { params });
   return data.data;
 }
 
-export async function createProject(payload: { name: string; department_id: number }): Promise<Project> {
+export async function fetchProject(id: number): Promise<ProjectDetail> {
+  const { data } = await api.get<{ data: ProjectDetail }>(`/projects/${id}`);
+  return data.data;
+}
+
+export async function fetchProjectOwners(departmentId?: number): Promise<ProjectOwnerOption[]> {
+  const { data } = await api.get<{ data: ProjectOwnerOption[] }>("/projects/owners", {
+    params: departmentId ? { department_id: departmentId } : undefined,
+  });
+  return data.data;
+}
+
+export async function createProject(payload: {
+  name: string;
+  description?: string | null;
+  department_id: number;
+  owner_id?: number;
+  confidentiality_level?: Confidentiality;
+}): Promise<Project> {
   const { data } = await api.post<{ data: Project }>("/projects", payload);
   return data.data;
 }
 
-export async function archiveProject(id: number): Promise<void> {
-  await api.post(`/projects/${id}/archive`);
+export async function updateProject(
+  id: number,
+  payload: {
+    name?: string;
+    description?: string | null;
+    department_id?: number;
+    owner_id?: number;
+    confidentiality_level?: Confidentiality;
+  },
+): Promise<Project> {
+  const { data } = await api.put<{ data: Project }>(`/projects/${id}`, payload);
+  return data.data;
+}
+
+export async function archiveProject(id: number, reason?: string): Promise<void> {
+  await api.post(`/projects/${id}/archive`, reason ? { reason } : undefined);
+}
+
+export async function deleteProject(id: number): Promise<void> {
+  await api.delete(`/projects/${id}`);
 }
 
 // ------------------------------------------------------------------- files

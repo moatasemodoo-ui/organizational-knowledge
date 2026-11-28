@@ -54,6 +54,11 @@ export const navItems: NavItem[] = [
     path: "/documents",
   },
   {
+    icon: <LayerIcon className="size-5" />,
+    key: "projects",
+    path: "/projects",
+  },
+  {
     icon: <CheckCircleIcon className="size-5" />,
     key: "review",
     path: "/review",

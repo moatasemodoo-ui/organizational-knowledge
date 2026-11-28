@@ -38,9 +38,15 @@ class SearchService
         $page = max(1, (int) ($params['page'] ?? 1));
         $perPage = (int) config('search.page_size', 20);
         $q = trim((string) ($params['q'] ?? ''));
+        $hasFilter = ! empty($params['department_id'])
+            || ! empty($params['project_id'])
+            || ! empty($params['tag'])
+            || ! empty($params['type'])
+            || ! empty($params['from'])
+            || ! empty($params['to']);
 
-        if ($q === '') {
-            // No query, no results — the UI shows guidance instead.
+        if ($q === '' && ! $hasFilter) {
+            // No query and no filter — the UI shows guidance instead.
             return ['data' => [], 'total' => 0, 'page' => $page, 'per_page' => $perPage, 'degraded' => false];
         }
 
@@ -67,7 +73,7 @@ class SearchService
         $filter = $this->buildFilter($user, $params, $departmentIds);
 
         $result = $this->meilisearch->search([
-            'q' => (string) $params['q'],
+            'q' => (string) ($params['q'] ?? ''),
             'filter' => $filter,
             'limit' => $perPage,
             'offset' => ($page - 1) * $perPage,

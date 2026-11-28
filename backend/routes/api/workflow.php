@@ -31,8 +31,11 @@ Route::middleware('auth:sanctum')->group(function () {
 
     // Handover: KM / Admin only.
     Route::get('/handovers/directory', [HandoverController::class, 'directory']);
+    Route::get('/handovers/temporary-custody', [HandoverController::class, 'temporaryCustody']);
     Route::get('/handovers/{user}/items', [HandoverController::class, 'items']);
     Route::get('/handovers/{user}/suggest', [HandoverController::class, 'suggest']);
     Route::post('/handovers/preview', [HandoverController::class, 'preview']);
     Route::post('/handovers', [HandoverController::class, 'execute']);
+    Route::post('/handovers/clearance-requests', [HandoverController::class, 'requestClearanceUpgrade']);
+    Route::post('/handovers/keep-temporarily', [HandoverController::class, 'keepTemporarily']);
 });

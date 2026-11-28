@@ -3,7 +3,7 @@ import { useDocuments } from "@/hooks/use-workflow";
 import { useTranslations } from "@/i18n";
 import type { DocumentStatus } from "@/services/workflow";
 import { useState } from "react";
-import { Link } from "react-router";
+import { Link, useSearchParams } from "react-router";
 import {
   checkboxClass,
   emptyStateClass,
@@ -39,16 +39,25 @@ export function StatusBadge({ status }: { status: DocumentStatus }) {
  */
 export default function DocumentsPage() {
   const t = useTranslations("workflow");
-  const [search, setSearch] = useState("");
-  const [status, setStatus] = useState<DocumentStatus | undefined>(undefined);
-  const [departmentId, setDepartmentId] = useState<number | undefined>(undefined);
-  const [mine, setMine] = useState(false);
+  const [searchParams] = useSearchParams();
+  const [search, setSearch] = useState(() => searchParams.get("search") ?? "");
+  const [status, setStatus] = useState<DocumentStatus | undefined>(() => {
+    const v = searchParams.get("status");
+    return v === "draft" || v === "in_review" || v === "approved" || v === "archived" ? v : undefined;
+  });
+  const [departmentId, setDepartmentId] = useState<number | undefined>(() => {
+    const v = searchParams.get("department_id");
+    return v ? Number(v) : undefined;
+  });
+  const projectId = searchParams.get("project_id") ? Number(searchParams.get("project_id")) : undefined;
+  const [mine, setMine] = useState(() => searchParams.get("mine") === "1");
 
   const departments = useDepartments();
   const documents = useDocuments({
     search: search || undefined,
     status,
     department_id: departmentId,
+    project_id: projectId,
     mine: mine || undefined,
   });
 

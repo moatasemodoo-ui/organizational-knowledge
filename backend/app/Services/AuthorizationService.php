@@ -90,6 +90,7 @@ class AuthorizationService
         'notes.read',
         'files.read',
         'documents.read',
+        'projects.view',
         'search.use',
         'departments.view',
     ];

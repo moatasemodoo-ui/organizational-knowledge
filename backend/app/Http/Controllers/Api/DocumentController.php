@@ -48,6 +48,9 @@ class DocumentController extends Controller
         if ($request->filled('department_id')) {
             $query->where('department_id', $request->integer('department_id'));
         }
+        if ($request->filled('project_id')) {
+            $query->where('project_id', $request->integer('project_id'));
+        }
         if ($request->boolean('mine')) {
             $query->where('author_id', $user->id);
         }

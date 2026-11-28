@@ -259,4 +259,67 @@ class AuthTest extends TestCase
         $this->getJson('/api/auth/accounts', ['Authorization' => 'Bearer '.$this->adminToken()])
             ->assertOk()->assertJsonStructure(['data']);
     }
+
+    public function test_admin_can_list_and_revoke_user_sessions(): void
+    {
+        $adminToken = $this->adminToken();
+        $user = $this->makeUser(['username' => '1004']);
+        $token1 = $this->login('1004')->json('token');
+        $token2 = $this->login('1004')->json('token');
+
+        $sessions = $this->getJson("/api/auth/accounts/{$user->id}/sessions", [
+            'Authorization' => 'Bearer '.$adminToken,
+        ])->assertOk()->json('data');
+        $this->assertCount(2, $sessions);
+
+        // Revoke only the first session: token1 fails with 401, token2 still works.
+        $this->deleteJson("/api/auth/accounts/{$user->id}/sessions/{$sessions[0]['id']}", [], [
+            'Authorization' => 'Bearer '.$adminToken,
+        ])->assertNoContent();
+        $this->app['auth']->forgetGuards();
+
+        $this->getJson('/api/auth/me', ['Authorization' => 'Bearer '.$token1])->assertUnauthorized();
+        $this->app['auth']->forgetGuards();
+        $this->getJson('/api/auth/me', ['Authorization' => 'Bearer '.$token2])->assertOk();
+        $this->assertDatabaseHas('audit_logs', ['action' => 'session.revoked', 'item_id' => $user->id]);
+
+        // Revoke all remaining sessions.
+        $this->deleteJson("/api/auth/accounts/{$user->id}/sessions", [], [
+            'Authorization' => 'Bearer '.$adminToken,
+        ])->assertOk()->assertJsonPath('revoked_count', 1);
+        $this->app['auth']->forgetGuards();
+
+        $this->getJson('/api/auth/me', ['Authorization' => 'Bearer '.$token2])->assertUnauthorized();
+        $this->assertDatabaseHas('audit_logs', ['action' => 'session.revoked_all', 'item_id' => $user->id]);
+    }
+
+    public function test_admin_can_edit_user_role_and_capabilities(): void
+    {
+        $adminToken = $this->adminToken();
+        $user = $this->makeUser(['username' => '1005', 'role' => User::ROLE_VIEWER]);
+        $userToken = $this->login('1005')->json('token');
+
+        // Viewer cannot view overview or create projects.
+        $this->getJson('/api/overview', ['Authorization' => 'Bearer '.$userToken])->assertForbidden();
+        $this->app['auth']->forgetGuards();
+
+        // Admin upgrades 1005 to Knowledge Manager + manage_projects.
+        $this->putJson("/api/auth/accounts/{$user->id}", [
+            'role' => User::ROLE_KNOWLEDGE_MANAGER,
+            'capabilities' => [User::CAPABILITY_MANAGE_PROJECTS],
+        ], ['Authorization' => 'Bearer '.$adminToken])
+            ->assertOk()
+            ->assertJsonPath('data.role', User::ROLE_KNOWLEDGE_MANAGER)
+            ->assertJsonPath('data.capabilities.0', User::CAPABILITY_MANAGE_PROJECTS);
+
+        $this->assertDatabaseHas('audit_logs', ['action' => 'user.role_updated', 'item_id' => $user->id]);
+
+        // With the SAME token (no new login), /auth/me & /overview reflect new role immediately.
+        $this->app['auth']->forgetGuards();
+        $this->getJson('/api/auth/me', ['Authorization' => 'Bearer '.$userToken])
+            ->assertOk()
+            ->assertJsonPath('role', User::ROLE_KNOWLEDGE_MANAGER);
+        $this->app['auth']->forgetGuards();
+        $this->getJson('/api/overview', ['Authorization' => 'Bearer '.$userToken])->assertOk();
+    }
 }

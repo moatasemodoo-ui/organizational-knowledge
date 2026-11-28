@@ -152,3 +152,72 @@ export async function approveResetRequest(id: number): Promise<string> {
 export async function rejectResetRequest(id: number): Promise<void> {
   await api.post(`/auth/reset-requests/${id}/reject`);
 }
+
+export interface UpdateAccountInput {
+  role?: Role;
+  capabilities?: Capability[];
+  clearance?: Clearance;
+}
+
+export async function updateAccount(userId: number, input: UpdateAccountInput): Promise<User> {
+  const { data } = await api.put<{ data: User }>(`/auth/accounts/${userId}`, input);
+  return data.data;
+}
+
+export interface UserSession {
+  id: number;
+  name: string;
+  device: string;
+  ip_address: string;
+  last_used_at: string | null;
+  created_at: string | null;
+  is_current: boolean;
+}
+
+export async function listAccountSessions(userId: number): Promise<UserSession[]> {
+  const { data } = await api.get<{ data: UserSession[] }>(`/auth/accounts/${userId}/sessions`);
+  return data.data;
+}
+
+export async function revokeAccountSession(userId: number, tokenId: number): Promise<void> {
+  await api.delete(`/auth/accounts/${userId}/sessions/${tokenId}`);
+}
+
+export async function revokeAllAccountSessions(userId: number): Promise<number> {
+  const { data } = await api.delete<{ revoked_count: number }>(`/auth/accounts/${userId}/sessions`);
+  return data.revoked_count;
+}
+
+export interface ClearanceUpgradeRequest {
+  id: number;
+  departing_user_id: number | null;
+  departing_user_name?: string | null;
+  successor_id: number;
+  successor_name?: string | null;
+  successor_username?: string | null;
+  successor_current_clearance?: Clearance | null;
+  requested_by: number;
+  requester_name?: string | null;
+  item_type: string;
+  item_id: number;
+  item_title: string;
+  required_clearance: Clearance;
+  status: "pending" | "approved" | "rejected";
+  reason: string | null;
+  decided_by_name?: string | null;
+  decided_at: string | null;
+  created_at: string;
+}
+
+export async function listClearanceRequests(): Promise<ClearanceUpgradeRequest[]> {
+  const { data } = await api.get<{ data: ClearanceUpgradeRequest[] }>("/auth/clearance-requests");
+  return data.data;
+}
+
+export async function approveClearanceRequest(id: number): Promise<void> {
+  await api.post(`/auth/clearance-requests/${id}/approve`);
+}
+
+export async function rejectClearanceRequest(id: number): Promise<void> {
+  await api.post(`/auth/clearance-requests/${id}/reject`);
+}

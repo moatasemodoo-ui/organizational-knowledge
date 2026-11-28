@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Models\ClearanceUpgradeRequest;
 use App\Models\Document;
 use App\Models\HandoverTransfer;
 use App\Models\Note;
@@ -165,6 +166,29 @@ class HandoverService
         return null; // null = the transfer may proceed
     }
 
+    /** Machine-readable block category for KH-03.4 UI resolutions. */
+    public function blockCode(User $recipient, array $item, User $departing): ?string
+    {
+        if ((int) $recipient->id === (int) $departing->id) {
+            return 'self';
+        }
+        if ($recipient->status !== User::STATUS_ACTIVE) {
+            return 'inactive';
+        }
+        if (! in_array((int) $item['department_id'], $recipient->accessibleDepartmentIds(), true)) {
+            return 'department';
+        }
+        $level = $item['confidentiality_level'] ?? null;
+        if ($level !== null) {
+            $rank = User::CLEARANCE_RANK[$level] ?? null;
+            if ($rank === null || $recipient->clearanceRank() < $rank) {
+                return 'clearance';
+            }
+        }
+
+        return null;
+    }
+
     /**
      * Resolve the plan WITHOUT changing anything (the dry-run preview
      * and the execute step share this exact code, so what the manager
@@ -194,6 +218,9 @@ class HandoverService
             $reason = $successor === null
                 ? 'المستلم غير موجود.'
                 : $this->canReceive($successor, $item, $departing);
+            $reasonCode = $successor === null
+                ? 'not_found'
+                : $this->blockCode($successor, $item, $departing);
 
             $entry = array_merge($item, [
                 'successor_id' => $successorId,
@@ -205,7 +232,10 @@ class HandoverService
             } else {
                 // Reasons are for the manager's eyes only: this plan is
                 // returned solely from the manager-only endpoints.
-                $blocked[] = array_merge($entry, ['reason' => $reason]);
+                $blocked[] = array_merge($entry, [
+                    'reason' => $reason,
+                    'reason_code' => $reasonCode,
+                ]);
             }
         }
 
@@ -229,6 +259,13 @@ class HandoverService
 
             foreach ($plan['transferred'] as $entry) {
                 $this->transferOwnership($entry, (int) $entry['successor_id']);
+
+                // Clear any prior temporary custody flag when transferring onward.
+                HandoverTransfer::where('to_user_id', $departing->id)
+                    ->where('item_type', $entry['item_type'])
+                    ->where('item_id', $entry['item_id'])
+                    ->where('is_temporary', true)
+                    ->update(['is_temporary' => false]);
 
                 HandoverTransfer::create([
                     'from_user_id' => $departing->id,
@@ -341,5 +378,137 @@ class HandoverService
         if (in_array($entry['item_type'], [HandoverTransfer::TYPE_NOTE, HandoverTransfer::TYPE_FILE, HandoverTransfer::TYPE_DOCUMENT], true)) {
             \App\Jobs\SyncSearchIndexJob::dispatch($entry['item_type'], (int) $entry['item_id']);
         }
+    }
+
+    /**
+     * KH-03.4(b): request a Confidentiality Clearance upgrade for a successor
+     * so blocked confidential/internal items remain untransferred until an admin approves.
+     */
+    public function requestClearanceUpgrade(User $manager, array $data, ?Request $request = null): ClearanceUpgradeRequest
+    {
+        $departing = User::findOrFail((int) $data['from_user_id']);
+        $successor = User::findOrFail((int) $data['successor_id']);
+
+        $item = collect($this->itemsFor($departing))->first(
+            fn ($row) => $row['item_type'] === $data['item_type'] && (int) $row['item_id'] === (int) $data['item_id'],
+        );
+        if ($item === null) {
+            abort(404, 'Item not found in departing user handover list.');
+        }
+
+        $required = $item['confidentiality_level'] ?? User::CLEARANCE_INTERNAL;
+        if ($successor->clearanceRank() >= (User::CLEARANCE_RANK[$required] ?? 0)) {
+            abort(422, 'Successor already holds sufficient confidentiality clearance.');
+        }
+
+        $existing = ClearanceUpgradeRequest::where('successor_id', $successor->id)
+            ->where('item_type', $item['item_type'])
+            ->where('item_id', $item['item_id'])
+            ->where('status', ClearanceUpgradeRequest::STATUS_PENDING)
+            ->first();
+        if ($existing !== null) {
+            return $existing->load(['successor', 'departingUser', 'requester']);
+        }
+
+        $upgrade = ClearanceUpgradeRequest::create([
+            'departing_user_id' => $departing->id,
+            'successor_id' => $successor->id,
+            'requested_by' => $manager->id,
+            'item_type' => $item['item_type'],
+            'item_id' => $item['item_id'],
+            'item_title' => $item['title'],
+            'required_clearance' => $required,
+            'status' => ClearanceUpgradeRequest::STATUS_PENDING,
+            'reason' => isset($data['reason']) && trim((string) $data['reason']) !== '' ? trim((string) $data['reason']) : null,
+        ]);
+
+        $this->audit->record($manager, 'handover.clearance_upgrade_requested', $item['item_type'], $item['item_id'], [
+            'departing_user_id' => $departing->id,
+            'successor_id' => $successor->id,
+            'required_clearance' => $required,
+            'request_id' => $upgrade->id,
+        ], $request);
+
+        return $upgrade->load(['successor', 'departingUser', 'requester']);
+    }
+
+    /**
+     * KH-03.4(c) & KH-03.5: transfer blocked items temporarily to the Knowledge Manager
+     * (subject to the same per-item authorization check), keeping them tagged in custody.
+     *
+     * @param  array<int, array{item_type: string, item_id: int}>  $requestedItems
+     * @return array{transferred: array, blocked: array}
+     */
+    public function keepTemporarily(User $manager, User $departing, array $requestedItems, ?Request $request = null): array
+    {
+        $allItems = collect($this->itemsFor($departing));
+        $transferred = [];
+        $blocked = [];
+
+        DB::transaction(function () use ($manager, $departing, $requestedItems, $allItems, $request, &$transferred, &$blocked) {
+            foreach ($requestedItems as $req) {
+                $item = $allItems->first(
+                    fn ($row) => $row['item_type'] === $req['item_type'] && (int) $row['item_id'] === (int) $req['item_id'],
+                );
+                if ($item === null) {
+                    continue;
+                }
+
+                $reason = $this->canReceive($manager, $item, $departing);
+                if ($reason !== null) {
+                    $blocked[] = array_merge($item, [
+                        'reason' => $reason,
+                        'reason_code' => $this->blockCode($manager, $item, $departing),
+                    ]);
+                    continue;
+                }
+
+                $this->transferOwnership($item, $manager->id);
+
+                HandoverTransfer::create([
+                    'from_user_id' => $departing->id,
+                    'to_user_id' => $manager->id,
+                    'transferred_by' => $manager->id,
+                    'item_type' => $item['item_type'],
+                    'item_id' => $item['item_id'],
+                    'item_title' => $item['title'],
+                    'is_temporary' => true,
+                ]);
+
+                $this->audit->record($manager, 'handover.kept_temporarily', $item['item_type'], $item['item_id'], [
+                    'title' => $item['title'],
+                    'from_user_id' => $departing->id,
+                    'custodian_id' => $manager->id,
+                ], $request);
+
+                $transferred[] = array_merge($item, [
+                    'successor_id' => $manager->id,
+                    'successor_name' => $manager->full_name,
+                ]);
+            }
+        });
+
+        return ['transferred' => $transferred, 'blocked' => $blocked];
+    }
+
+    /** Items currently held in temporary custody by this Knowledge Manager (KH-03.5). */
+    public function temporaryCustodyFor(User $manager): array
+    {
+        $custodyKeys = HandoverTransfer::where('to_user_id', $manager->id)
+            ->where('is_temporary', true)
+            ->get()
+            ->map(fn ($t) => $t->item_type.':'.$t->item_id)
+            ->unique()
+            ->values()
+            ->all();
+
+        if ($custodyKeys === []) {
+            return [];
+        }
+
+        return collect($this->itemsFor($manager))
+            ->filter(fn ($item) => in_array($item['item_type'].':'.$item['item_id'], $custodyKeys, true))
+            ->values()
+            ->all();
     }
 }

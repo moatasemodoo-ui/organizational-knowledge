@@ -1,21 +1,29 @@
+import { useAuth } from "@/contexts/auth-context";
 import {
   useExecuteHandover,
   useHandoverDirectory,
   useHandoverItems,
   useHandoverSuggestions,
+  useKeepTemporarily,
   usePreviewHandover,
+  useRequestClearanceUpgrade,
+  useTemporaryCustody,
 } from "@/hooks/use-workflow";
 import { useTranslations } from "@/i18n";
 import {
   workflowError,
+  type HandoverBlockedEntry,
+  type HandoverClearanceRequest,
   type HandoverItem,
   type HandoverOverride,
   type HandoverPlan,
 } from "@/services/workflow";
 import { useEffect, useMemo, useState } from "react";
+import { useSearchParams } from "react-router";
 import {
   ComponentCard,
   primaryBtnClass,
+  secondaryBtnClass,
   tableScrollClass,
   tableWrapClass,
   tbodyClass,
@@ -25,32 +33,50 @@ import { PageBreadcrumb } from "@/components/shared/page-breadcrumb";
 import { LevelBadge } from "./notes";
 
 const fieldCls =
-  "h-11 w-full rounded-lg border border-gray-300 bg-transparent px-4 py-2.5 text-sm shadow-theme-xs focus:border-brand-300 focus:outline-hidden focus:ring-3 focus:ring-brand-500/10 dark:border-gray-700 dark:bg-gray-900 dark:text-white";
+  "h-11 w-full rounded-xl border border-gray-300 bg-white ps-3.5 pe-8 text-sm shadow-theme-xs focus:border-brand-300 focus:outline-hidden focus:ring-3 focus:ring-brand-500/10 dark:border-gray-700 dark:bg-gray-900 dark:text-white";
 const labelCls = "mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400";
 
 /**
  * Module 5 — Handover (Knowledge Manager / Admin): pick the departing
- * employee, pick a successor for everything ("تعيين الكل"), adjust
- * single items if needed, see the green/red preview (an item moves
- * only when its recipient is authorized for it), then execute.
+ * employee, pick a successor, adjust per-item recipients, inspect green/red
+ * per-item preview, and resolve blocked items with all 3 KH-03.4 options:
+ * (a) choose another successor, (b) request clearance upgrade, or
+ * (c) keep with Knowledge Manager temporarily (KH-03.5 custody list).
  */
 export default function HandoverPage() {
   const t = useTranslations("workflow");
+  const { user: currentUser } = useAuth();
+  const [searchParams] = useSearchParams();
   const directory = useHandoverDirectory();
+  const custodyQuery = useTemporaryCustody();
 
-  const [departingId, setDepartingId] = useState<number | null>(null);
+  const [departingId, setDepartingId] = useState<number | null>(() => {
+    const v = searchParams.get("from_user_id");
+    return v ? Number(v) : null;
+  });
   const [successorId, setSuccessorId] = useState<number | null>(null);
   const [overrides, setOverrides] = useState<Record<string, number>>({});
   const [plan, setPlan] = useState<HandoverPlan | null>(null);
   const [result, setResult] = useState<HandoverPlan | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   const itemsQuery = useHandoverItems(departingId);
   const suggestions = useHandoverSuggestions(departingId);
   const preview = usePreviewHandover();
   const execute = useExecuteHandover();
+  const requestUpgrade = useRequestClearanceUpgrade();
+  const keepTemp = useKeepTemporarily();
 
   const items = useMemo(() => itemsQuery.data?.items ?? [], [itemsQuery.data]);
+  const clearanceRequestsMap = useMemo(() => {
+    const map = new Map<string, HandoverClearanceRequest>();
+    (itemsQuery.data?.clearance_requests ?? []).forEach((r) => {
+      map.set(`${r.item_type}:${r.item_id}:${r.successor_id}`, r);
+    });
+    return map;
+  }, [itemsQuery.data]);
+
   const overrideList: HandoverOverride[] = useMemo(
     () =>
       Object.entries(overrides).map(([key, successor]) => {
@@ -64,7 +90,6 @@ export default function HandoverPage() {
     [overrides],
   );
 
-  // Live dry-run: what the preview shows is exactly what execute does.
   useEffect(() => {
     if (departingId === null || successorId === null) {
       setPlan(null);
@@ -86,9 +111,9 @@ export default function HandoverPage() {
   }, [departingId, successorId, JSON.stringify(overrideList), items.length]);
 
   const planByKey = useMemo(() => {
-    const map = new Map<string, { ok: boolean; reason?: string }>();
+    const map = new Map<string, { ok: boolean; blocked?: HandoverBlockedEntry }>();
     plan?.transferred.forEach((e) => map.set(`${e.item_type}:${e.item_id}`, { ok: true }));
-    plan?.blocked.forEach((e) => map.set(`${e.item_type}:${e.item_id}`, { ok: false, reason: e.reason }));
+    plan?.blocked.forEach((e) => map.set(`${e.item_type}:${e.item_id}`, { ok: false, blocked: e }));
     return map;
   }, [plan]);
 
@@ -96,12 +121,14 @@ export default function HandoverPage() {
     setDepartingId(id);
     setOverrides({});
     setResult(null);
+    setNotice(null);
     setError(null);
   };
 
   const doExecute = () => {
     if (departingId === null || successorId === null) return;
     setError(null);
+    setNotice(null);
     execute.mutate(
       { from_user_id: departingId, successor_id: successorId, overrides: overrideList },
       {
@@ -115,8 +142,46 @@ export default function HandoverPage() {
     );
   };
 
+  const handleRequestUpgrade = (entry: HandoverBlockedEntry) => {
+    if (departingId === null) return;
+    setError(null);
+    setNotice(null);
+    requestUpgrade.mutate(
+      {
+        from_user_id: departingId,
+        successor_id: entry.successor_id,
+        item_type: entry.item_type,
+        item_id: entry.item_id,
+      },
+      {
+        onSuccess: () => setNotice(t("handover.upgradeSent")),
+        onError: (e) => setError(workflowError(e).message),
+      },
+    );
+  };
+
+  const handleKeepTemporarily = (blockedItems: { item_type: HandoverItem["item_type"]; item_id: number }[]) => {
+    if (departingId === null || blockedItems.length === 0) return;
+    setError(null);
+    setNotice(null);
+    keepTemp.mutate(
+      { from_user_id: departingId, items: blockedItems },
+      {
+        onSuccess: (res) => {
+          if (res.transferred.length > 0) {
+            setNotice(t("handover.keptSuccess"));
+          } else if (res.blocked.length > 0) {
+            setError(res.blocked[0].reason);
+          }
+        },
+        onError: (e) => setError(workflowError(e).message),
+      },
+    );
+  };
+
   const users = directory.data ?? [];
   const userOptions = (excludeId: number | null) => users.filter((u) => u.id !== excludeId);
+  const custodyItems = custodyQuery.data ?? [];
 
   return (
     <div>
@@ -125,36 +190,36 @@ export default function HandoverPage() {
 
       <ComponentCard>
         <div className="grid gap-4 md:grid-cols-2">
-        <label className="block">
-          <span className={labelCls}>{t("handover.pickDeparting")}</span>
-          <select
-            value={departingId ?? ""}
-            onChange={(e) => pickDeparting(e.target.value ? Number(e.target.value) : null)}
-            className={fieldCls}
-          >
-            <option value="">—</option>
-            {users.map((u) => (
-              <option key={u.id} value={u.id}>
-                {u.full_name} ({u.username}) — {u.department_name}
-              </option>
-            ))}
-          </select>
-        </label>
-        <label className="block">
-          <span className={labelCls}>{t("handover.pickSuccessor")}</span>
-          <select
-            value={successorId ?? ""}
-            onChange={(e) => setSuccessorId(e.target.value ? Number(e.target.value) : null)}
-            className={fieldCls}
-          >
-            <option value="">—</option>
-            {userOptions(departingId).map((u) => (
-              <option key={u.id} value={u.id}>
-                {u.full_name} ({u.username}) — {u.department_name}
-              </option>
-            ))}
-          </select>
-        </label>
+          <label className="block">
+            <span className={labelCls}>{t("handover.pickDeparting")}</span>
+            <select
+              value={departingId ?? ""}
+              onChange={(e) => pickDeparting(e.target.value ? Number(e.target.value) : null)}
+              className={fieldCls}
+            >
+              <option value="">—</option>
+              {users.map((u) => (
+                <option key={u.id} value={u.id}>
+                  {u.full_name} ({u.username}) — {u.department_name}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label className="block">
+            <span className={labelCls}>{t("handover.pickSuccessor")}</span>
+            <select
+              value={successorId ?? ""}
+              onChange={(e) => setSuccessorId(e.target.value ? Number(e.target.value) : null)}
+              className={fieldCls}
+            >
+              <option value="">—</option>
+              {userOptions(departingId).map((u) => (
+                <option key={u.id} value={u.id}>
+                  {u.full_name} ({u.username}) — {u.department_name}
+                </option>
+              ))}
+            </select>
+          </label>
         </div>
       </ComponentCard>
 
@@ -186,8 +251,15 @@ export default function HandoverPage() {
         </div>
       )}
 
+      {notice && (
+        <div className="mt-6 rounded-xl bg-success-50 p-4 text-sm font-medium text-success-700 dark:bg-success-950/30 dark:text-success-400">
+          {notice}
+        </div>
+      )}
       {error && (
-        <div className="mt-6 rounded-xl bg-error-50 p-4 text-sm font-medium text-error-700 dark:bg-error-950/30 dark:text-error-400">{error}</div>
+        <div className="mt-6 rounded-xl bg-error-50 p-4 text-sm font-medium text-error-700 dark:bg-error-950/30 dark:text-error-400">
+          {error}
+        </div>
       )}
 
       {result && (
@@ -224,41 +296,99 @@ export default function HandoverPage() {
               <p className="py-6 text-center text-xs text-gray-400">{t("handover.noItems")}</p>
             )}
             {successorId === null && items.length > 0 && (
-              <p className="text-sm text-gray-500 dark:text-gray-400">{t("handover.selectBoth")}</p>
+              <p className="mb-3 text-sm text-gray-500 dark:text-gray-400">{t("handover.selectBoth")}</p>
             )}
             {items.length > 0 && (
               <div className={`${tableWrapClass} !rounded-xl`}>
                 <div className={tableScrollClass}>
                   <table className="w-full">
                     <tbody className={tbodyClass}>
-                      {items.map((item) => (
-                        <HandoverItemRow
-                          key={`${item.item_type}:${item.item_id}`}
-                          item={item}
-                          planEntry={planByKey.get(`${item.item_type}:${item.item_id}`)}
-                          successorId={overrides[`${item.item_type}:${item.item_id}`] ?? successorId}
-                          options={userOptions(departingId)}
-                          onSuccessorChange={(id) =>
-                            setOverrides((prev) => ({ ...prev, [`${item.item_type}:${item.item_id}`]: id }))
-                          }
-                        />
-                      ))}
+                      {items.map((item) => {
+                        const effSuccessor = overrides[`${item.item_type}:${item.item_id}`] ?? successorId;
+                        const clearanceReq = effSuccessor
+                          ? clearanceRequestsMap.get(`${item.item_type}:${item.item_id}:${effSuccessor}`)
+                          : undefined;
+                        return (
+                          <HandoverItemRow
+                            key={`${item.item_type}:${item.item_id}`}
+                            item={item}
+                            planEntry={planByKey.get(`${item.item_type}:${item.item_id}`)}
+                            clearanceReq={clearanceReq}
+                            successorId={effSuccessor}
+                            options={userOptions(departingId)}
+                            onSuccessorChange={(id) =>
+                              setOverrides((prev) => ({ ...prev, [`${item.item_type}:${item.item_id}`]: id }))
+                            }
+                            onRequestUpgrade={handleRequestUpgrade}
+                            onKeepTemporarily={() =>
+                              handleKeepTemporarily([{ item_type: item.item_type, item_id: item.item_id }])
+                            }
+                            busy={requestUpgrade.isPending || keepTemp.isPending}
+                          />
+                        );
+                      })}
                     </tbody>
                   </table>
                 </div>
               </div>
             )}
             {items.length > 0 && (
-              <div>
+              <div className="mt-4 flex flex-wrap items-center gap-3">
                 <button
                   type="button"
                   disabled={successorId === null || execute.isPending || plan === null}
                   onClick={doExecute}
-                  className={`${primaryBtnClass} px-5 py-2.5`}
+                  className={`${primaryBtnClass} h-11 rounded-xl px-5 text-sm`}
                 >
                   {execute.isPending ? t("handover.executing") : t("handover.execute")}
                 </button>
+                {plan && plan.blocked.length > 0 && (
+                  <button
+                    type="button"
+                    disabled={keepTemp.isPending}
+                    onClick={() =>
+                      handleKeepTemporarily(
+                        plan.blocked.map((b) => ({ item_type: b.item_type, item_id: b.item_id })),
+                      )
+                    }
+                    className={`${secondaryBtnClass} h-11 rounded-xl px-4 text-sm`}
+                  >
+                    {t("handover.keepTemporarily")} ({plan.blocked.length})
+                  </button>
+                )}
               </div>
+            )}
+          </ComponentCard>
+        </div>
+      )}
+
+      {/* KH-03.5: Items kept temporarily with the Knowledge Manager */}
+      {custodyItems.length > 0 && (
+        <div className="mt-6">
+          <ComponentCard
+            title={`${t("handover.temporaryCustodyTitle")} (${custodyItems.length})`}
+            desc={t("handover.temporaryCustodyHint")}
+          >
+            <div className="divide-y divide-gray-100 dark:divide-gray-800">
+              {custodyItems.map((item) => (
+                <div key={`${item.item_type}:${item.item_id}`} className="flex flex-wrap items-center gap-3 py-3 text-sm">
+                  <span className="inline-flex items-center rounded-full bg-gray-100 px-2.5 py-0.5 text-theme-xs font-medium text-gray-600 dark:bg-white/5 dark:text-white/80">
+                    {t(`myTasks.itemTypes.${item.item_type}`)}
+                  </span>
+                  <span className="min-w-0 flex-1 font-medium text-gray-800 dark:text-white">{item.title}</span>
+                  <span className="text-xs text-gray-500">{item.department_name}</span>
+                  {item.confidentiality_level && <LevelBadge level={item.confidentiality_level} />}
+                </div>
+              ))}
+            </div>
+            {currentUser && departingId !== currentUser.id && (
+              <button
+                type="button"
+                onClick={() => pickDeparting(currentUser.id)}
+                className={`${secondaryBtnClass} mt-4 h-10 rounded-xl px-4 text-sm`}
+              >
+                {t("handover.custodyTransfer")}
+              </button>
             )}
           </ComponentCard>
         </div>
@@ -270,18 +400,28 @@ export default function HandoverPage() {
 function HandoverItemRow({
   item,
   planEntry,
+  clearanceReq,
   successorId,
   options,
   onSuccessorChange,
+  onRequestUpgrade,
+  onKeepTemporarily,
+  busy,
 }: {
   item: HandoverItem;
-  planEntry?: { ok: boolean; reason?: string };
+  planEntry?: { ok: boolean; blocked?: HandoverBlockedEntry };
+  clearanceReq?: HandoverClearanceRequest;
   successorId: number | null;
   options: { id: number; full_name: string; username: string }[];
   onSuccessorChange: (id: number) => void;
+  onRequestUpgrade: (entry: HandoverBlockedEntry) => void;
+  onKeepTemporarily: () => void;
+  busy: boolean;
 }) {
   const t = useTranslations("workflow");
   const folderPath = typeof item.meta?.folder_path === "string" ? item.meta.folder_path : null;
+  const blocked = planEntry?.blocked;
+
   return (
     <tr className="transition hover:bg-gray-50/60 dark:hover:bg-white/[0.02]">
       <td className={tdClass}>
@@ -295,8 +435,40 @@ function HandoverItemRow({
               {item.department_name}
               {item.item_type === "file" && folderPath ? <> · {folderPath}</> : null}
             </p>
-            {planEntry && !planEntry.ok && (
-              <p className="mt-0.5 text-xs font-medium text-error-600 dark:text-error-500">{planEntry.reason}</p>
+            {blocked && (
+              <div className="mt-1.5 flex flex-wrap items-center gap-2">
+                <p className="text-xs font-medium text-error-600 dark:text-error-500">{blocked.reason}</p>
+                {blocked.reason_code === "clearance" && (
+                  <>
+                    {clearanceReq?.status === "pending" ? (
+                      <span className="inline-flex items-center rounded-full bg-warning-50 px-2.5 py-0.5 text-theme-xs font-medium text-warning-700 dark:bg-warning-500/15 dark:text-orange-400">
+                        {t("handover.upgradePending")}
+                      </span>
+                    ) : clearanceReq?.status === "approved" ? (
+                      <span className="inline-flex items-center rounded-full bg-success-50 px-2.5 py-0.5 text-theme-xs font-medium text-success-600 dark:bg-success-500/15 dark:text-success-500">
+                        {t("handover.upgradeApprovedReady")}
+                      </span>
+                    ) : (
+                      <button
+                        type="button"
+                        disabled={busy}
+                        onClick={() => onRequestUpgrade(blocked)}
+                        className={`${secondaryBtnClass} h-8 rounded-lg px-2.5 text-xs`}
+                      >
+                        {t("handover.requestUpgrade")}
+                      </button>
+                    )}
+                  </>
+                )}
+                <button
+                  type="button"
+                  disabled={busy}
+                  onClick={onKeepTemporarily}
+                  className={`${secondaryBtnClass} h-8 rounded-lg px-2.5 text-xs`}
+                >
+                  {t("handover.keepTemporarily")}
+                </button>
+              </div>
             )}
           </div>
           {item.confidentiality_level ? (
@@ -319,7 +491,7 @@ function HandoverItemRow({
             <select
               value={successorId ?? ""}
               onChange={(e) => onSuccessorChange(Number(e.target.value))}
-              className="h-10 rounded-lg border border-gray-300 bg-transparent px-2 text-xs shadow-theme-xs focus:border-brand-300 focus:outline-hidden focus:ring-3 focus:ring-brand-500/10 dark:border-gray-700 dark:bg-gray-900 dark:text-white"
+              className="h-10 rounded-lg border border-gray-300 bg-white ps-2.5 pe-8 text-xs shadow-theme-xs focus:border-brand-300 focus:outline-hidden focus:ring-3 focus:ring-brand-500/10 dark:border-gray-700 dark:bg-gray-900 dark:text-white"
             >
               <option value="">—</option>
               {options.map((u) => (

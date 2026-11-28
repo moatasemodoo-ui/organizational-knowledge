@@ -67,26 +67,50 @@ function Snippet({ snippet }: { snippet: string }) {
 export default function SearchPage() {
   const [searchParams] = useSearchParams();
   const urlQuery = searchParams.get("q") ?? "";
+  const urlKey = searchParams.toString();
 
-  // Keyed by the URL query: arriving with a new ?q= (e.g. from the
-  // header search box) remounts the workspace with fresh state.
-  return <SearchWorkspace key={urlQuery} urlQuery={urlQuery} />;
+  // Keyed by URL search params: arriving with a new ?q=, ?tag=, ?department_id=,
+  // or ?project_id= (e.g. from Overview drill-down) remounts with those filters.
+  return <SearchWorkspace key={urlKey} urlQuery={urlQuery} initialParams={searchParams} />;
 }
 
-function SearchWorkspace({ urlQuery }: { urlQuery: string }) {
+function SearchWorkspace({
+  urlQuery,
+  initialParams,
+}: {
+  urlQuery: string;
+  initialParams: URLSearchParams;
+}) {
   const t = useTranslations("search");
   const { formatDate } = useFormat();
   const tg = useTranslations("graph");
   const [, setSearchParams] = useSearchParams();
 
   const [input, setInput] = useState(urlQuery);
-  const [type, setType] = useState<SearchItemType | undefined>(undefined);
-  const [departmentId, setDepartmentId] = useState<number | undefined>(undefined);
-  const [projectId, setProjectId] = useState<number | undefined>(undefined);
-  const [tag, setTag] = useState("");
-  const [from, setFrom] = useState("");
-  const [to, setTo] = useState("");
+  const [type, setType] = useState<SearchItemType | undefined>(() => {
+    const v = initialParams.get("type");
+    return v === "note" || v === "file" || v === "document" ? v : undefined;
+  });
+  const [departmentId, setDepartmentId] = useState<number | undefined>(() => {
+    const v = initialParams.get("department_id");
+    return v ? Number(v) : undefined;
+  });
+  const [projectId, setProjectId] = useState<number | undefined>(() => {
+    const v = initialParams.get("project_id");
+    return v ? Number(v) : undefined;
+  });
+  const [tag, setTag] = useState(() => initialParams.get("tag") ?? "");
+  const [from, setFrom] = useState(() => initialParams.get("from") ?? "");
+  const [to, setTo] = useState(() => initialParams.get("to") ?? "");
   const [page, setPage] = useState(1);
+  const hasActiveSearch =
+    !!urlQuery.trim() ||
+    !!departmentId ||
+    !!projectId ||
+    !!tag.trim() ||
+    !!type ||
+    !!from ||
+    !!to;
 
   const departments = useDepartments();
   const projects = useProjects();
@@ -248,9 +272,9 @@ function SearchWorkspace({ urlQuery }: { urlQuery: string }) {
       </div>
 
       {/* States */}
-      {!urlQuery && <div className={emptyStateClass}>{t("guidance")}</div>}
+      {!hasActiveSearch && <div className={emptyStateClass}>{t("guidance")}</div>}
 
-      {urlQuery && results.isPending && <p className="text-center text-xs text-gray-400">…</p>}
+      {hasActiveSearch && results.isPending && <p className="text-center text-xs text-gray-400">…</p>}
 
       {results.data?.degraded && (
         <div className="mb-4 rounded-xl border border-warning-200 bg-warning-50/60 p-4 text-sm font-medium text-warning-700 dark:border-warning-900/40 dark:bg-warning-950/20 dark:text-warning-500">
@@ -258,7 +282,7 @@ function SearchWorkspace({ urlQuery }: { urlQuery: string }) {
         </div>
       )}
 
-      {results.data && urlQuery && results.data.total === 0 && (
+      {results.data && hasActiveSearch && results.data.total === 0 && (
         <div className={emptyStateClass}>{t("noResults")}</div>
       )}
 
