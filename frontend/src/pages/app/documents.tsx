@@ -1,6 +1,7 @@
 import { flattenDepartments, useDepartments } from "@/hooks/use-content";
 import { useDocuments } from "@/hooks/use-workflow";
-import { useTranslations } from "@/i18n";
+import { useLocale, useTranslations } from "@/i18n";
+import { localizeSystemName } from "@/lib/localize-system-text";
 import type { DocumentStatus } from "@/services/workflow";
 import { useState } from "react";
 import { Link, useSearchParams } from "react-router";
@@ -8,6 +9,7 @@ import {
   checkboxClass,
   emptyStateClass,
   filterInputClass,
+  pillClass,
   tableScrollClass,
   tableWrapClass,
   tbodyClass,
@@ -26,7 +28,7 @@ const STATUS_STYLES: Record<DocumentStatus, string> = {
 export function StatusBadge({ status }: { status: DocumentStatus }) {
   const t = useTranslations("workflow");
   return (
-    <span className={`inline-flex items-center justify-center rounded-full px-2.5 py-0.5 text-theme-xs font-medium ${STATUS_STYLES[status]}`}>
+    <span className={`${pillClass} ${STATUS_STYLES[status]}`}>
       {t(`documents.status.${status}`)}
     </span>
   );
@@ -39,6 +41,7 @@ export function StatusBadge({ status }: { status: DocumentStatus }) {
  */
 export default function DocumentsPage() {
   const t = useTranslations("workflow");
+  const locale = useLocale();
   const [searchParams] = useSearchParams();
   const [search, setSearch] = useState(() => searchParams.get("search") ?? "");
   const [status, setStatus] = useState<DocumentStatus | undefined>(() => {
@@ -114,18 +117,19 @@ export default function DocumentsPage() {
             <table className="w-full">
               <tbody className={tbodyClass}>
                 {documents.data.map((doc) => (
-                  <tr key={doc.id} className="transition hover:bg-gray-50/60 dark:hover:bg-white/[0.02]">
-                    <td className={tdClass}>
+                  <tr key={doc.id} className="h-14 transition hover:bg-gray-50/60 dark:hover:bg-white/[0.02]">
+                    <td className={`${tdClass} max-w-[360px]`}>
                       <Link
                         to={`/documents/${doc.id}`}
-                        className="text-sm font-semibold text-gray-800 transition hover:text-brand-600 dark:text-white dark:hover:text-brand-400"
+                        title={doc.title}
+                        className="block truncate text-sm font-semibold text-gray-800 transition hover:text-brand-600 dark:text-white dark:hover:text-brand-400"
                       >
                         {doc.title}
                       </Link>
-                      <div className="mt-1 flex flex-wrap items-center gap-2 text-xs text-gray-500 dark:text-gray-400">
+                      <div className="mt-1 flex items-center gap-2 truncate text-xs text-gray-500 dark:text-gray-400">
                         <span>{t("documents.version")} {doc.version_number}</span>
                         <span>· {doc.department_name}</span>
-                        <span>· {doc.author_name}</span>
+                        <span>· {localizeSystemName(doc.author_name, locale)}</span>
                         {doc.status === "in_review" && (
                           <span>· {t("detail.waitingDays", { days: doc.days_waiting })}</span>
                         )}

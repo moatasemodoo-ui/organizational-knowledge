@@ -1,6 +1,7 @@
 import { useAuth } from "@/contexts/auth-context";
 import { useClaimDocument, useReviewQueue } from "@/hooks/use-workflow";
-import { useTranslations } from "@/i18n";
+import { useLocale, useTranslations } from "@/i18n";
+import { localizeSystemName } from "@/lib/localize-system-text";
 import { workflowError } from "@/services/workflow";
 import { useState } from "react";
 import { Link } from "react-router";
@@ -21,6 +22,7 @@ import { LevelBadge } from "./notes";
  */
 export default function ReviewPage() {
   const t = useTranslations("workflow");
+  const locale = useLocale();
   const { user } = useAuth();
   const queue = useReviewQueue();
   const claim = useClaimDocument();
@@ -56,7 +58,7 @@ export default function ReviewPage() {
                           {doc.title}
                         </Link>
                         <div className="mt-1 flex flex-wrap items-center gap-2 text-xs text-gray-500 dark:text-gray-400">
-                          <span>{t("review.author")}: {doc.author_name}</span>
+                          <span>{t("review.author")}: {localizeSystemName(doc.author_name, locale)}</span>
                           <span>· {doc.department_name}</span>
                           <span>· {t("review.waiting", { days: doc.days_waiting })}</span>
                           {mine && (

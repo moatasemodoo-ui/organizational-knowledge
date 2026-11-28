@@ -17,7 +17,7 @@ export function PageBreadcrumb({ pageTitle }: BreadcrumbProps) {
 
   return (
     <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
-      <h2 className="text-xl font-semibold text-gray-800 dark:text-white/90">
+      <h2 className="text-2xl font-bold tracking-tight text-gray-900 sm:text-[26px] dark:text-white">
         {pageTitle}
       </h2>
 

@@ -230,7 +230,7 @@ function SearchWorkspace({
                 ))}
               </select>
             </label>
-            <label className="block">
+            <label className="block min-w-0">
               <span className="mb-1.5 block text-xs font-medium text-gray-500 dark:text-gray-400">{t("filters.tag")}</span>
               <input
                 value={tag}
@@ -239,11 +239,11 @@ function SearchWorkspace({
                   setPage(1);
                 }}
                 placeholder={t("filters.tagPlaceholder")}
-                className={`${inputClass} w-full`}
+                className="h-11 w-full rounded-xl border border-gray-200 bg-white px-3.5 text-sm text-gray-800 shadow-theme-xs placeholder:text-gray-400 focus:border-brand-300 focus:outline-hidden focus:ring-3 focus:ring-brand-500/10 dark:border-gray-800 dark:bg-gray-900 dark:text-white"
                 aria-label={t("filters.tag")}
               />
             </label>
-            <label className="block">
+            <label className="block min-w-0">
               <span className="mb-1.5 block text-xs font-medium text-gray-500 dark:text-gray-400">{t("filters.from")}</span>
               <input
                 type="date"
@@ -252,10 +252,11 @@ function SearchWorkspace({
                   setFrom(e.target.value);
                   setPage(1);
                 }}
-                className={`${inputClass} w-full`}
+                className="h-11 w-full min-w-0 rounded-xl border border-gray-200 bg-white px-3 text-sm text-gray-800 shadow-theme-xs focus:border-brand-300 focus:outline-hidden focus:ring-3 focus:ring-brand-500/10 dark:border-gray-800 dark:bg-gray-900 dark:text-white"
+                aria-label={t("filters.from")}
               />
             </label>
-            <label className="block">
+            <label className="block min-w-0">
               <span className="mb-1.5 block text-xs font-medium text-gray-500 dark:text-gray-400">{t("filters.to")}</span>
               <input
                 type="date"
@@ -264,7 +265,8 @@ function SearchWorkspace({
                   setTo(e.target.value);
                   setPage(1);
                 }}
-                className={`${inputClass} w-full`}
+                className="h-11 w-full min-w-0 rounded-xl border border-gray-200 bg-white px-3 text-sm text-gray-800 shadow-theme-xs focus:border-brand-300 focus:outline-hidden focus:ring-3 focus:ring-brand-500/10 dark:border-gray-800 dark:bg-gray-900 dark:text-white"
+                aria-label={t("filters.to")}
               />
             </label>
           </div>

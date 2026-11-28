@@ -46,13 +46,13 @@ export default function NotificationsPage() {
 
   return (
     <div className="mx-auto max-w-5xl">
-      <div className="flex flex-wrap items-start gap-3">
-        <div className="flex-1">
+      <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
+        <div className="min-w-0 flex-1 [&>div]:mb-0">
           <PageBreadcrumb pageTitle={t("notifications.title")} />
         </div>
         <button
           type="button"
-          className={secondaryBtnClass}
+          className={`${secondaryBtnClass} h-11 px-4`}
           onClick={async () => {
             await markAllNotificationsRead();
             void refresh();
@@ -103,33 +103,37 @@ export default function NotificationsPage() {
         <ComponentCard title={t("notifications.preferencesTitle")} desc={t("notifications.preferencesHint")}>
           <ul className="divide-y divide-gray-100 dark:divide-gray-800">
             {(preferences.data ?? []).map((pref) => (
-              <li key={pref.type} className="flex items-center gap-3 py-3">
-                <span className="flex-1 text-sm text-gray-800 dark:text-white">
-                  {t(`notifications.types.${pref.type}`)}
+              <li key={pref.type} className="flex flex-wrap items-center justify-between gap-3 py-3.5">
+                <div className="flex min-w-0 flex-1 flex-wrap items-center gap-2">
+                  <span className="text-sm font-medium text-gray-800 dark:text-white">
+                    {t(`notifications.types.${pref.type}`)}
+                  </span>
                   {pref.mandatory && (
-                    <span className="ms-2 inline-flex items-center rounded-full bg-brand-50 px-2.5 py-0.5 text-theme-xs font-medium text-brand-600 dark:bg-brand-950/40 dark:text-brand-300">
+                    <span className="inline-flex h-6 shrink-0 items-center rounded-full bg-brand-50 px-2.5 text-xs font-medium text-brand-600 dark:bg-brand-950/40 dark:text-brand-300">
                       {t("notifications.mandatory")}
                     </span>
                   )}
-                </span>
-                <button
-                  type="button"
-                  disabled={pref.mandatory || updatePreferences.isPending}
-                  onClick={() => updatePreferences.mutate({ [pref.type]: !pref.muted })}
-                  className={`relative h-6 w-11 rounded-full transition disabled:opacity-40 ${
-                    pref.muted ? "bg-gray-300 dark:bg-gray-600" : "bg-brand-500"
-                  }`}
-                  aria-label={pref.type}
-                >
-                  <span
-                    className={`absolute top-0.5 h-5 w-5 rounded-full bg-white transition-all ${
-                      pref.muted ? "start-0.5" : "start-[22px]"
+                </div>
+                <div className="flex shrink-0 items-center gap-2.5">
+                  <button
+                    type="button"
+                    disabled={pref.mandatory || updatePreferences.isPending}
+                    onClick={() => updatePreferences.mutate({ [pref.type]: !pref.muted })}
+                    className={`relative h-6 w-11 shrink-0 rounded-full transition disabled:opacity-40 ${
+                      pref.muted ? "bg-gray-300 dark:bg-gray-600" : "bg-brand-500"
                     }`}
-                  />
-                </button>
-                <span className="w-12 text-xs text-gray-500 dark:text-gray-400">
-                  {pref.muted ? t("notifications.muted") : t("notifications.on")}
-                </span>
+                    aria-label={pref.type}
+                  >
+                    <span
+                      className={`absolute top-0.5 h-5 w-5 rounded-full bg-white transition-all ${
+                        pref.muted ? "start-0.5" : "start-[22px]"
+                      }`}
+                    />
+                  </button>
+                  <span className="w-14 text-start text-xs font-medium text-gray-600 dark:text-gray-300">
+                    {pref.muted ? t("notifications.muted") : t("notifications.on")}
+                  </span>
+                </div>
               </li>
             ))}
           </ul>

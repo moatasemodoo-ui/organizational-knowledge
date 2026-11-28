@@ -86,7 +86,7 @@ export default function ChangePasswordPage() {
 
   return (
     <div className="relative z-1 bg-white p-6 dark:bg-gray-900 sm:p-0">
-      <PageMeta title={`${t("changePasswordTitle")} | منصة المعرفة التنظيمية`} description={t("mustChangeNotice")} />
+      <PageMeta title={`${t("changePasswordTitle")} | ${t("appName")}`} description={t("mustChangeNotice")} />
       <div className="relative flex h-screen w-full flex-col justify-center dark:bg-gray-900 sm:p-0 lg:flex-row">
         {/* Form column */}
         <div className="flex flex-1 flex-col">

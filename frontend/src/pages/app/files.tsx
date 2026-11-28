@@ -5,7 +5,8 @@ import {
   useFiles,
   useProjects,
 } from "@/hooks/use-content";
-import { useTranslations } from "@/i18n";
+import { useLocale, useTranslations } from "@/i18n";
+import { localizeSystemName } from "@/lib/localize-system-text";
 import {
   contentError,
   downloadFile,
@@ -28,6 +29,7 @@ import {
   filterInputClass,
   modalBackdropClass,
   modalPanelClass,
+  pillClass,
   secondaryBtnClass,
   tableScrollClass,
   tableWrapClass,
@@ -80,6 +82,7 @@ const uploadSecondaryBtnCls =
 
 export default function FilesPage() {
   const t = useTranslations("content");
+  const locale = useLocale();
   const { user } = useAuth();
   const queryClient = useQueryClient();
   const [searchParams] = useSearchParams();
@@ -361,11 +364,11 @@ export default function FilesPage() {
               <button type="button" onClick={() => folderInputRef.current?.click()} className={uploadSecondaryBtnCls}>
                 {t("files.uploadFolder")}
               </button>
-              <div className="ms-auto flex items-center gap-5">
-                <span className="h-7 w-px bg-gray-200 dark:bg-gray-700" aria-hidden="true" />
+              <div className="ms-auto flex items-center gap-4">
+                <span className="h-7 w-px bg-gray-300 dark:bg-gray-700" aria-hidden="true" />
                 <button
                   type="button"
-                  className={`${secondaryBtnClass} h-11 rounded-xl px-4 text-sm`}
+                  className={`${secondaryBtnClass} h-11 rounded-xl px-4 text-sm font-semibold`}
                   onClick={() => setShowTrash(true)}
                 >
                   {t("files.trashView")}
@@ -511,15 +514,15 @@ export default function FilesPage() {
               <table className="w-full">
                 <tbody className={tbodyClass}>
                   {visible.map((file) => (
-                    <tr key={file.id} className="transition hover:bg-gray-50/60 dark:hover:bg-white/[0.02]">
-                      <td className={tdClass}>
-                        <p className="truncate text-sm font-semibold text-gray-800 dark:text-white">
+                    <tr key={file.id} className="h-14 transition hover:bg-gray-50/60 dark:hover:bg-white/[0.02]">
+                      <td className={`${tdClass} max-w-[300px]`}>
+                        <p title={file.original_name} className="truncate text-sm font-semibold text-gray-800 dark:text-white">
                           {file.original_name}
                         </p>
-                        <div className="mt-1 flex flex-wrap items-center gap-2 text-xs text-gray-500 dark:text-gray-400">
+                        <div className="mt-1 flex items-center gap-2 truncate text-xs text-gray-500 dark:text-gray-400">
                           <span>{t(`files.categories.${file.category}`)}</span>
                           <span>· {formatSize(file.size)}</span>
-                          <span>· {file.owner_name}</span>
+                          <span>· {localizeSystemName(file.owner_name, locale)}</span>
                           {file.folder_path && <span dir="ltr">· {file.folder_path}</span>}
                           <span>· {t(`files.previewClasses.${file.preview_class}`)}</span>
                         </div>
@@ -529,13 +532,11 @@ export default function FilesPage() {
                           </p>
                         )}
                       </td>
-                      <td className={tdClass}>
+                      <td className={`${tdClass} whitespace-nowrap`}>
                         <LevelBadge level={file.confidentiality_level} />
                       </td>
-                      <td className={tdClass}>
-                        <span
-                          className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-theme-xs font-medium ${STATE_STYLES[file.state]}`}
-                        >
+                      <td className={`${tdClass} whitespace-nowrap`}>
+                        <span className={`${pillClass} ${STATE_STYLES[file.state]}`}>
                           {t(`files.states.${file.state}`)}
                         </span>
                       </td>

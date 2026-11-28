@@ -1,11 +1,11 @@
 import {
   checkboxClass,
   ComponentCard,
-  dangerOutlineBtnClass,
   formInputClass,
   formLabelClass,
   modalBackdropClass,
   modalPanelClass,
+  pillClass,
   primaryBtnClass,
   secondaryBtnClass,
   tbodyClass,
@@ -31,8 +31,9 @@ import {
   useUpdateAccount,
   useUsersQuery,
 } from "@/hooks/use-admin";
-import { useTranslations } from "@/i18n";
+import { useLocale, useTranslations } from "@/i18n";
 import { useFormat } from "@/lib/format";
+import { localizeSystemName } from "@/lib/localize-system-text";
 import { apiErrorMessage } from "@/services/auth";
 import type { Capability, Clearance, DepartmentNode, Role, User } from "@/services/auth";
 import { useMemo, useState } from "react";
@@ -46,6 +47,8 @@ import { TempPasswordBox } from "./shared";
  */
 export default function UsersPage() {
   const t = useTranslations("admin");
+  const tAuth = useTranslations("auth");
+  const locale = useLocale();
   const { user: currentUser, refreshUser } = useAuth();
   const { formatDate } = useFormat();
 
@@ -184,17 +187,21 @@ export default function UsersPage() {
 
   const inputClass = formInputClass;
   const labelClass = formLabelClass;
-  const smallBtn = `${secondaryBtnClass} h-9 rounded-lg px-2.5 text-xs`;
-  const successOutlineBtn =
-    "inline-flex h-9 items-center rounded-lg border border-success-300 bg-white px-2.5 text-xs font-semibold text-success-700 shadow-xs transition hover:bg-success-50 dark:border-success-800 dark:bg-gray-900 dark:text-success-500 dark:hover:bg-success-950/30";
-  const errorOutlineBtn = `${dangerOutlineBtnClass} h-9 rounded-lg px-2.5 text-xs`;
+  const rowActionBtn =
+    "inline-flex h-10 shrink-0 items-center justify-center rounded-lg border border-gray-300 bg-white px-2.5 text-xs font-medium whitespace-nowrap text-gray-700 shadow-theme-xs transition hover:bg-gray-50 disabled:opacity-50 dark:border-gray-700 dark:bg-gray-900 dark:text-gray-200 dark:hover:bg-white/[0.04]";
+  const blockOutlineBtn =
+    "inline-flex h-10 shrink-0 items-center justify-center rounded-lg border border-error-300 bg-white px-2.5 text-xs font-medium whitespace-nowrap text-error-600 shadow-theme-xs transition hover:bg-error-50 disabled:opacity-50 dark:border-error-800 dark:bg-gray-900 dark:text-error-400 dark:hover:bg-error-950/30";
+  const unblockOutlineBtn =
+    "inline-flex h-10 shrink-0 items-center justify-center rounded-lg border border-success-300 bg-white px-2.5 text-xs font-medium whitespace-nowrap text-success-700 shadow-theme-xs transition hover:bg-success-50 disabled:opacity-50 dark:border-success-800 dark:bg-gray-900 dark:text-success-400 dark:hover:bg-success-950/30";
+  const successOutlineBtn = unblockOutlineBtn;
+  const errorOutlineBtn = blockOutlineBtn;
 
   const clearanceRequests = clearanceRequestsQuery.data ?? [];
   const pendingClearanceRequests = clearanceRequests.filter((r) => r.status === "pending");
 
   return (
     <div>
-      <PageMeta title={`${t("usersTitle")} | منصة المعرفة التنظيمية`} description={t("usersHint")} />
+      <PageMeta title={`${t("usersTitle")} | ${tAuth("appName")}`} description={t("usersHint")} />
       <PageBreadcrumb pageTitle={t("usersTitle")} />
 
       {issued && <TempPasswordBox password={issued.password} username={issued.username} onDismiss={() => setIssued(null)} />}
@@ -304,65 +311,110 @@ export default function UsersPage() {
         {usersQuery.isError && <p className="text-sm font-medium text-error-600">{t("loadFailed")}</p>}
 
         <div className="overflow-x-auto">
-          <table className="w-full min-w-180">
+          <table className="w-full table-auto">
             <thead className={theadClass}>
               <tr>
-                <th className={thClass}>{t("username")}</th>
-                <th className={thClass}>{t("fullName")}</th>
-                <th className={thClass}>{t("role")}</th>
-                <th className={thClass}>{t("department")}</th>
-                <th className={thClass}>{t("clearance")}</th>
-                <th className={thClass}>{t("status")}</th>
-                <th className={thClass}>{t("actions")}</th>
+                <th className="py-3 ps-1 pe-2 text-start text-theme-xs font-medium text-gray-500 dark:text-gray-400 whitespace-nowrap">{t("username")}</th>
+                <th className="py-3 px-2 text-start text-theme-xs font-medium text-gray-500 dark:text-gray-400 whitespace-nowrap">{t("fullName")}</th>
+                <th className="py-3 px-2 text-start text-theme-xs font-medium text-gray-500 dark:text-gray-400 whitespace-nowrap">{t("role")}</th>
+                <th className="py-3 px-2 text-start text-theme-xs font-medium text-gray-500 dark:text-gray-400 whitespace-nowrap">{t("department")}</th>
+                <th className="py-3 px-2 text-start text-theme-xs font-medium text-gray-500 dark:text-gray-400 whitespace-nowrap">{t("clearance")}</th>
+                <th className="py-3 px-2 text-start text-theme-xs font-medium text-gray-500 dark:text-gray-400 whitespace-nowrap">{t("status")}</th>
+                <th className="py-3 ps-2 pe-0 w-px text-end text-theme-xs font-medium text-gray-500 dark:text-gray-400 whitespace-nowrap">{t("actions")}</th>
               </tr>
             </thead>
             <tbody className={tbodyClass}>
-              {(usersQuery.data ?? []).map((user) => (
-                <tr key={user.id} className="transition hover:bg-gray-50/60 dark:hover:bg-white/[0.02]">
-                  <td className={`${tdClass} font-mono text-xs font-semibold`}>{user.username}</td>
-                  <td className={`${tdClass} font-medium text-gray-800 dark:text-white`}>{user.full_name}</td>
-                  <td className={tdClass}>
-                    {roleLabel(user.role)}
-                    {user.capabilities.includes("manage_projects") && <span className="block text-xs text-gray-400">{t("manageProjects")}</span>}
-                    {user.capabilities.includes("review_approve") && <span className="block text-xs text-gray-400">{t("reviewApprove")}</span>}
-                  </td>
-                  <td className={tdClass}>{user.department_name ?? "—"}</td>
-                  <td className={tdClass}>{clearanceLabel(user.clearance)}</td>
-                  <td className={tdClass}>
-                    <span
-                      className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-theme-xs font-medium ${
-                        user.status === "active"
+              {(usersQuery.data ?? []).map((user) => {
+                const displayFullName = localizeSystemName(user.full_name, locale);
+                const capLabels = [
+                  user.capabilities.includes("manage_projects") ? t("manageProjects") : null,
+                  user.capabilities.includes("review_approve") ? t("reviewApprove") : null,
+                ].filter(Boolean) as string[];
+                const fullRoleTitle = capLabels.length > 0
+                  ? `${roleLabel(user.role)} (${capLabels.join(" · ")})`
+                  : roleLabel(user.role);
+                const fullStatusText = user.must_change_password
+                  ? `${statusLabel(user.status)} — ${t("mustChange")}`
+                  : statusLabel(user.status);
+
+                return (
+                  <tr key={user.id} className="h-14 transition hover:bg-gray-50/60 dark:hover:bg-white/[0.02]">
+                    <td className="py-4 ps-1 pe-2 text-start text-xs font-semibold font-mono text-gray-600 dark:text-gray-300 whitespace-nowrap" title={user.username}>
+                      {user.username}
+                    </td>
+                    <td className="py-4 px-2 text-start text-sm font-medium text-gray-800 dark:text-white">
+                      <span className="block max-w-[150px] truncate" title={displayFullName}>
+                        {displayFullName}
+                      </span>
+                    </td>
+                    <td className="py-4 px-2 text-start text-sm text-gray-600 dark:text-gray-300 whitespace-nowrap">
+                      <div className="inline-flex items-center gap-1" title={fullRoleTitle}>
+                        <span className={`${pillClass} max-w-[130px] overflow-hidden bg-gray-100 text-gray-700 dark:bg-white/10 dark:text-gray-200`}>
+                          <span className="truncate">{roleLabel(user.role)}</span>
+                        </span>
+                        {capLabels.length > 0 && (
+                          <span
+                            className={`${pillClass} shrink-0 bg-brand-50 text-brand-600 dark:bg-brand-500/15 dark:text-brand-300`}
+                            title={capLabels.join(" · ")}
+                          >
+                            +{capLabels.length}
+                          </span>
+                        )}
+                      </div>
+                    </td>
+                    <td className="py-4 px-2 text-start text-sm text-gray-600 dark:text-gray-300">
+                      <span className="block max-w-[115px] truncate" title={user.department_name ?? "—"}>
+                        {user.department_name ?? "—"}
+                      </span>
+                    </td>
+                    <td className="py-4 px-2 text-start text-sm text-gray-600 dark:text-gray-300 whitespace-nowrap">
+                      <span
+                        title={clearanceLabel(user.clearance)}
+                        className={`${pillClass} ${user.clearance === "public"
+                          ? "bg-success-50 text-success-600 dark:bg-success-500/15 dark:text-success-400"
+                          : user.clearance === "internal"
+                            ? "bg-warning-50 text-warning-600 dark:bg-warning-500/15 dark:text-orange-400"
+                            : "bg-error-50 text-error-600 dark:bg-error-500/15 dark:text-error-400"
+                          }`}
+                      >
+                        {clearanceLabel(user.clearance)}
+                      </span>
+                    </td>
+                    <td className="py-4 px-2 text-start text-sm text-gray-600 dark:text-gray-300 whitespace-nowrap">
+                      <span
+                        title={fullStatusText}
+                        className={`${pillClass} ${user.status === "active"
                           ? "bg-success-50 text-success-600 dark:bg-success-500/15 dark:text-success-500"
                           : "bg-error-50 text-error-600 dark:bg-error-500/15 dark:text-error-500"
-                      }`}
-                    >
-                      {statusLabel(user.status)}
-                      {user.must_change_password && ` — ${t("mustChange")}`}
-                    </span>
-                  </td>
-                  <td className={tdClass}>
-                    <div className="flex flex-wrap gap-2">
-                      <button type="button" onClick={() => openEditAccess(user)} className={smallBtn}>
-                        {t("editAccess")}
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setSessionsUser(user);
-                          setConfirmRevokeAll(false);
-                        }}
-                        className={smallBtn}
+                          }`}
                       >
-                        {t("sessions")}
-                      </button>
-                      <button type="button" onClick={() => void handleIssueTemp(user)} className={smallBtn}>
+                        {statusLabel(user.status)}
+                        {user.must_change_password && " •"}
+                      </span>
+                    </td>
+                    <td className="py-4 ps-2 pe-0 w-px text-end text-sm text-gray-600 dark:text-gray-300 whitespace-nowrap">
+                      <div className="flex flex-nowrap items-center justify-end gap-1.5 whitespace-nowrap">
+                        <button type="button" onClick={() => openEditAccess(user)} className={rowActionBtn}>
+                          {t("editAccess")}
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setSessionsUser(user);
+                            setConfirmRevokeAll(false);
+                          }}
+                          className={rowActionBtn}
+                        >
+                          {t("sessions")}
+                        </button>
+                      <button type="button" onClick={() => void handleIssueTemp(user)} className={rowActionBtn}>
                         {t("issueTempPassword")}
                       </button>
                       {user.status === "disabled" ? (
                         <button
                           type="button"
                           onClick={() => void unblockAccount.mutateAsync(user.id).then((r) => setIssued({ username: r.user.username, password: r.temporary_password }))}
-                          className={successOutlineBtn}
+                          className={unblockOutlineBtn}
                         >
                           {t("unblock")}
                         </button>
@@ -378,7 +430,7 @@ export default function UsersPage() {
                               setConfirmingBlock(user.id);
                             }
                           }}
-                          className={errorOutlineBtn}
+                          className={blockOutlineBtn}
                         >
                           {confirmingBlock === user.id ? t("confirmBlock") : t("block")}
                         </button>
@@ -386,7 +438,8 @@ export default function UsersPage() {
                     </div>
                   </td>
                 </tr>
-              ))}
+                );
+              })}
             </tbody>
           </table>
         </div>
@@ -415,23 +468,22 @@ export default function UsersPage() {
                   {clearanceRequests.map((req) => (
                     <tr key={req.id} className="transition hover:bg-gray-50/60 dark:hover:bg-white/[0.02]">
                       <td className={tdClass}>
-                        <span className="font-medium text-gray-800 dark:text-white">{req.successor_name}</span>
+                        <span className="font-medium text-gray-800 dark:text-white">{localizeSystemName(req.successor_name, locale)}</span>
                         <span className="block text-xs text-gray-400">{req.item_title}</span>
                       </td>
-                      <td className={tdClass}>{req.requester_name ?? "—"}</td>
+                      <td className={tdClass}>{localizeSystemName(req.requester_name, locale) || "—"}</td>
                       <td className={tdClass}>
                         {req.successor_current_clearance ? clearanceLabel(req.successor_current_clearance) : "—"}
                       </td>
                       <td className={tdClass}>{clearanceLabel(req.required_clearance)}</td>
                       <td className={tdClass}>
                         <span
-                          className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-theme-xs font-medium ${
-                            req.status === "approved"
-                              ? "bg-success-50 text-success-600 dark:bg-success-500/15 dark:text-success-500"
-                              : req.status === "rejected"
-                                ? "bg-error-50 text-error-600 dark:bg-error-500/15 dark:text-error-500"
-                                : "bg-warning-50 text-warning-600 dark:bg-warning-500/15 dark:text-orange-400"
-                          }`}
+                          className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-theme-xs font-medium ${req.status === "approved"
+                            ? "bg-success-50 text-success-600 dark:bg-success-500/15 dark:text-success-500"
+                            : req.status === "rejected"
+                              ? "bg-error-50 text-error-600 dark:bg-error-500/15 dark:text-error-500"
+                              : "bg-warning-50 text-warning-600 dark:bg-warning-500/15 dark:text-orange-400"
+                            }`}
                         >
                           {req.status}
                         </span>
@@ -595,7 +647,7 @@ export default function UsersPage() {
                       setConfirmRevokeAll(true);
                     }
                   }}
-                  className={`${dangerOutlineBtnClass} h-9 rounded-lg px-3 text-xs`}
+                  className={errorOutlineBtn}
                 >
                   {confirmRevokeAll ? t("confirmRevokeAll") : t("revokeAllSessions")}
                 </button>

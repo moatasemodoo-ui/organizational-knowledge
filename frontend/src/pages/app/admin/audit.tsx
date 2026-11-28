@@ -1,6 +1,7 @@
 import { useAuditLogs } from "@/hooks/use-platform";
-import { useTranslations } from "@/i18n";
+import { useLocale, useTranslations } from "@/i18n";
 import { useFormat } from "@/lib/format";
+import { localizeSystemName } from "@/lib/localize-system-text";
 import type { AuditFilters } from "@/services/platform";
 import { auditExportUrl, downloadExport } from "@/services/platform";
 import { useState } from "react";
@@ -27,6 +28,7 @@ import { PageBreadcrumb } from "@/components/shared/page-breadcrumb";
  */
 export default function AuditPage() {
   const t = useTranslations("platform");
+  const locale = useLocale();
   const { formatDate } = useFormat();
   const [searchParams] = useSearchParams();
   const initialFilters: AuditFilters = {
@@ -46,7 +48,8 @@ export default function AuditPage() {
     setDraft((d) => ({ ...d, [key]: value === "" ? undefined : value }));
   };
 
-  const inputClass = filterInputClass;
+  const selectClass = filterInputClass;
+  const plainInputClass = `${filterInputClass} px-3`;
 
   return (
     <div>
@@ -75,11 +78,11 @@ export default function AuditPage() {
           >
             <label className="block">
               <span className="mb-1.5 block text-xs font-medium text-gray-500 dark:text-gray-400">{t("audit.filters.action")}</span>
-              <input className={inputClass} value={draft.action ?? ""} onChange={set("action")} placeholder="note.created" dir="ltr" />
+              <input className={plainInputClass} value={draft.action ?? ""} onChange={set("action")} placeholder="note.created" dir="ltr" />
             </label>
             <label className="block">
               <span className="mb-1.5 block text-xs font-medium text-gray-500 dark:text-gray-400">{t("audit.filters.itemType")}</span>
-              <select className={inputClass} value={draft.item_type ?? ""} onChange={set("item_type")}>
+              <select className={selectClass} value={draft.item_type ?? ""} onChange={set("item_type")}>
                 <option value=""></option>
                 {["note", "file", "document", "user", "department", "project", "password_reset_request", "setting", "backup"].map(
                   (type) => (
@@ -93,7 +96,7 @@ export default function AuditPage() {
             <label className="block">
               <span className="mb-1.5 block text-xs font-medium text-gray-500 dark:text-gray-400">{t("audit.filters.actorId")}</span>
               <input
-                className={inputClass}
+                className={plainInputClass}
                 type="number"
                 value={draft.actor_id ?? ""}
                 onChange={(e) =>
@@ -103,18 +106,18 @@ export default function AuditPage() {
             </label>
             <label className="block">
               <span className="mb-1.5 block text-xs font-medium text-gray-500 dark:text-gray-400">{t("audit.filters.from")}</span>
-              <input className={inputClass} type="date" value={draft.from ?? ""} onChange={set("from")} />
+              <input className={plainInputClass} type="date" value={draft.from ?? ""} onChange={set("from")} />
             </label>
             <label className="block">
               <span className="mb-1.5 block text-xs font-medium text-gray-500 dark:text-gray-400">{t("audit.filters.to")}</span>
-              <input className={inputClass} type="date" value={draft.to ?? ""} onChange={set("to")} />
+              <input className={plainInputClass} type="date" value={draft.to ?? ""} onChange={set("to")} />
             </label>
-            <button type="submit" className={`${primaryBtnClass} h-10`}>
+            <button type="submit" className={primaryBtnClass}>
               {t("audit.filters.apply")}
             </button>
             <button
               type="button"
-              className={`${secondaryBtnClass} h-10`}
+              className={secondaryBtnClass}
               onClick={() => {
                 setDraft({});
                 setFilters({ page: 1 });
@@ -143,23 +146,27 @@ export default function AuditPage() {
                   </tr>
                 </thead>
                 <tbody className={tbodyClass}>
-                  {logs.data.items.map((row) => (
-                    <tr key={row.id} className="transition hover:bg-gray-50/60 dark:hover:bg-white/[0.02]">
+                  {logs.data.items.map((row) => {
+                    const actorLabel = localizeSystemName(row.actor_name, locale) || "—";
+                    const itemLabel = row.item_type
+                      ? `${t(`audit.itemTypes.${row.item_type}`, {}) || row.item_type}${row.item_title ? ` — ${row.item_title}` : ""}${row.item_id ? ` #${row.item_id}` : ""}`
+                      : "—";
+                    return (
+                    <tr key={row.id} className="h-14 transition hover:bg-gray-50/60 dark:hover:bg-white/[0.02]">
                       <td className={`${tdClass} whitespace-nowrap`}>{formatDate(row.created_at)}</td>
-                      <td className={tdClass}>{row.actor_name ?? "—"}</td>
-                      <td className={`${tdClass} font-mono text-xs`} dir="ltr">
+                      <td className={`${tdClass} max-w-[180px] truncate`} title={actorLabel}>{actorLabel}</td>
+                      <td className={`${tdClass} max-w-[200px] truncate font-mono text-xs`} dir="ltr" title={row.action}>
                         {row.action}
                       </td>
-                      <td className={tdClass}>
-                        {row.item_type
-                          ? `${t(`audit.itemTypes.${row.item_type}`, {}) || row.item_type}${row.item_title ? ` — ${row.item_title}` : ""}${row.item_id ? ` #${row.item_id}` : ""}`
-                          : "—"}
+                      <td className={`${tdClass} max-w-[260px] truncate`} title={itemLabel}>
+                        {itemLabel}
                       </td>
-                      <td className={`${tdClass} font-mono text-xs`} dir="ltr">
+                      <td className={`${tdClass} whitespace-nowrap font-mono text-xs`} dir="ltr">
                         {row.ip_address ?? ""}
                       </td>
                     </tr>
-                  ))}
+                    );
+                  })}
                 </tbody>
               </table>
             </div>

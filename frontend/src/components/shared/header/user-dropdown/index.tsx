@@ -7,7 +7,8 @@ import {
 } from "@/components/ui/dropdown";
 import { useAuth } from "@/contexts/auth-context";
 import { usePreferences } from "@/contexts/preferences-context";
-import { useTranslations } from "@/i18n";
+import { useLocale, useTranslations } from "@/i18n";
+import { localizeSystemName } from "@/lib/localize-system-text";
 import {
   ChevronDownIcon,
   GearIcon,
@@ -19,11 +20,13 @@ import { Link, useNavigate } from "react-router";
 
 export default function UserDropdown() {
   const t = useTranslations("userDropdown");
+  const locale = useLocale();
   const navigate = useNavigate();
   const [isOpen, setIsOpen] = useState(false);
   const { user, logout } = useAuth();
   const tp = useTranslations("platform");
   const { preferences, setPreferences } = usePreferences();
+  const displayName = localizeSystemName(user?.full_name, locale) || t("guest");
 
   const handleSignOut = async () => {
     setIsOpen(false);
@@ -35,12 +38,12 @@ export default function UserDropdown() {
     <DropdownMenu open={isOpen} onOpenChange={setIsOpen}>
       <DropdownMenuTrigger className="dropdown-toggle flex items-center gap-2.5 text-gray-700 dark:text-gray-200">
         <span className="flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-gray-200 bg-brand-500 text-sm font-bold text-white dark:border-gray-800">
-          {user?.full_name?.charAt(0) ?? "؟"}
+          {displayName.charAt(0) || "؟"}
         </span>
 
         <span className="hidden text-start md:block">
           <span className="block text-xs leading-tight font-semibold text-gray-800 dark:text-white">
-            {user?.full_name ?? t("guest")}
+            {displayName}
           </span>
           {user?.username && (
             <span className="block text-[11px] text-gray-500 dark:text-gray-400">
@@ -60,7 +63,7 @@ export default function UserDropdown() {
       <DropdownMenuContent align="end" sideOffset={12} className="w-[280px] p-3">
         <div className="px-1 pb-2">
           <span className="block truncate text-sm font-bold text-gray-800 dark:text-white">
-            {user?.full_name ?? t("guest")}
+            {displayName}
           </span>
           <span className="mt-0.5 block truncate text-xs text-gray-500 dark:text-gray-400">
             {t("usernameLabel")}: {user?.username ?? "—"}

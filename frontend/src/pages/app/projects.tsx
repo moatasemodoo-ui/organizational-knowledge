@@ -8,6 +8,7 @@ import {
   formLabelClass,
   modalBackdropClass,
   modalPanelClass,
+  pillClass,
   primaryBtnClass,
   secondaryBtnClass,
   tableScrollClass,
@@ -31,8 +32,9 @@ import {
   useProjects,
   useUpdateProject,
 } from "@/hooks/use-content";
-import { useTranslations } from "@/i18n";
+import { useLocale, useTranslations } from "@/i18n";
 import { PlusIcon } from "@/icons";
+import { localizeSystemName } from "@/lib/localize-system-text";
 import { contentError, type Confidentiality, type Project } from "@/services/content";
 import { useEffect, useMemo, useState } from "react";
 import type { FormEvent } from "react";
@@ -47,6 +49,8 @@ import { LevelBadge } from "./notes";
  */
 export default function ProjectsPage() {
   const t = useTranslations("content");
+  const tAuth = useTranslations("auth");
+  const locale = useLocale();
   const { user } = useAuth();
   const params = useParams<{ id?: string }>();
   const canManage =
@@ -192,7 +196,7 @@ export default function ProjectsPage() {
 
   return (
     <div>
-      <PageMeta title={`${t("projects.title")} | منصة المعرفة التنظيمية`} description={t("projects.title")} />
+      <PageMeta title={`${t("projects.title")} | ${tAuth("appName")}`} description={t("projects.title")} />
       <PageBreadcrumb pageTitle={t("projects.title")} />
 
       <div className="-mt-2 mb-5 flex flex-wrap items-center gap-2">
@@ -388,36 +392,38 @@ export default function ProjectsPage() {
                 {items.map((proj) => {
                   const archived = !!proj.archived_at;
                   return (
-                    <tr key={proj.id} className="transition hover:bg-gray-50/60 dark:hover:bg-white/[0.02]">
-                      <td className={tdClass}>
+                    <tr key={proj.id} className="h-14 transition hover:bg-gray-50/60 dark:hover:bg-white/[0.02]">
+                      <td className={`${tdClass} max-w-[240px]`}>
                         <button
                           type="button"
+                          title={proj.name}
                           onClick={() => setViewingId(proj.id)}
-                          className="text-start font-semibold text-gray-800 hover:text-brand-600 dark:text-white dark:hover:text-brand-400"
+                          className="block max-w-full truncate text-start font-semibold text-gray-800 hover:text-brand-600 dark:text-white dark:hover:text-brand-400"
                         >
                           {proj.name}
                         </button>
                         {proj.description && (
-                          <p className="mt-0.5 line-clamp-1 text-xs text-gray-500 dark:text-gray-400">
+                          <p title={proj.description} className="mt-0.5 truncate text-xs text-gray-500 dark:text-gray-400">
                             {proj.description}
                           </p>
                         )}
-                        <p className="mt-1 text-xs text-gray-400">
-                          {t("projects.linkedItems", {
-                            notes: proj.notes_count ?? 0,
-                            files: proj.files_count ?? 0,
-                            documents: proj.documents_count ?? 0,
-                          })}
-                        </p>
                       </td>
-                      <td className={tdClass}>{proj.department_name ?? "—"}</td>
-                      <td className={tdClass}>{proj.owner_name ?? "—"}</td>
-                      <td className={tdClass}>
+                      <td className={`${tdClass} max-w-[150px]`}>
+                        <span className="block truncate" title={proj.department_name ?? "—"}>
+                          {proj.department_name ?? "—"}
+                        </span>
+                      </td>
+                      <td className={`${tdClass} max-w-[150px]`}>
+                        <span className="block truncate" title={localizeSystemName(proj.owner_name, locale) || "—"}>
+                          {localizeSystemName(proj.owner_name, locale) || "—"}
+                        </span>
+                      </td>
+                      <td className={`${tdClass} whitespace-nowrap`}>
                         <LevelBadge level={proj.confidentiality_level ?? "internal"} />
                       </td>
-                      <td className={tdClass}>
+                      <td className={`${tdClass} whitespace-nowrap`}>
                         <span
-                          className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-theme-xs font-medium ${
+                          className={`${pillClass} ${
                             archived
                               ? "bg-blue-light-50 text-blue-light-600 dark:bg-blue-light-500/15 dark:text-blue-light-400"
                               : "bg-success-50 text-success-600 dark:bg-success-500/15 dark:text-success-500"

@@ -1,7 +1,8 @@
 import { FirstUseHomeTour } from "@/components/home/first-use-tour";
 import { ComponentCard, StatCard } from "@/components/shared/component-card";
 import { useHome } from "@/hooks/use-platform";
-import { useTranslations } from "@/i18n";
+import { useLocale, useTranslations } from "@/i18n";
+import { localizeSystemName } from "@/lib/localize-system-text";
 import {
   AlertIcon,
   ArrowLeftRightIcon,
@@ -61,6 +62,7 @@ const JOURNEY_VISUALS: Record<string, { icon: ReactNode; tone: string }> = {
  */
 export default function HomePage() {
   const t = useTranslations("platform");
+  const locale = useLocale();
   const home = useHome();
   const { formatDate, formatNumber } = useFormat();
   const data = home.data;
@@ -69,10 +71,10 @@ export default function HomePage() {
     <div>
       {/* Welcome banner (prototype Dashboard composition) */}
       <div className="mb-6 rounded-2xl bg-gradient-to-r from-brand-600 to-brand-800 p-6 text-white shadow-sm">
-        <h1 className="text-xl font-bold tracking-tight md:text-2xl">
-          {data ? t("home.greeting", { name: data.user_name }) : "…"}
+        <h1 className="text-2xl font-bold tracking-tight sm:text-[28px]">
+          {data ? t("home.greeting", { name: localizeSystemName(data.user_name, locale) }) : "…"}
         </h1>
-        <p className="mt-1 max-w-2xl text-xs text-brand-100 md:text-sm">{t("home.subtitle")}</p>
+        <p className="mt-1.5 max-w-2xl text-sm text-brand-100">{t("home.subtitle")}</p>
       </div>
 
       {data && (

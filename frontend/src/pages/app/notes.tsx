@@ -11,7 +11,8 @@ import {
 } from "@/hooks/use-content";
 import { usePromoteNote } from "@/hooks/use-workflow";
 import { useFormat } from "@/lib/format";
-import { useTranslations } from "@/i18n";
+import { useLocale, useTranslations } from "@/i18n";
+import { localizeSystemName } from "@/lib/localize-system-text";
 import {
   contentError,
   type Confidentiality,
@@ -30,6 +31,7 @@ import {
   formLabelClass,
   modalBackdropClass,
   modalPanelClass,
+  pillClass,
   primaryBtnClass,
   secondaryBtnClass,
 } from "@/components/shared/component-card";
@@ -51,7 +53,7 @@ export function LevelBadge({ level }: { level: Confidentiality }) {
   const t = useTranslations("content");
   return (
     <span
-      className={`inline-flex items-center justify-center gap-1.5 rounded-full px-2.5 py-0.5 text-theme-xs font-medium ${LEVEL_STYLES[level]}`}
+      className={`${pillClass} ${LEVEL_STYLES[level]}`}
     >
       <span aria-hidden className={`size-1.5 rounded-full ${LEVEL_DOTS[level]}`} />
       {t(`editor.levels.${level}`)}
@@ -77,6 +79,7 @@ const smallBtnClass =
 export default function NotesPage() {
   const t = useTranslations("content");
   const tw = useTranslations("workflow");
+  const locale = useLocale();
   const { user } = useAuth();
   const { formatDate } = useFormat();
   const navigate = useNavigate();
@@ -369,8 +372,8 @@ export default function NotesPage() {
                 </Link>
                 <LevelBadge level={note.confidentiality_level} />
               </div>
-              <div className="mt-1.5 text-[11px] text-gray-400">
-                {note.department_name} · {note.owner_name} · {formatDate(note.updated_at)}
+              <div className="mt-1.5 truncate text-xs text-gray-400" title={`${note.department_name} · ${localizeSystemName(note.owner_name, locale)} · ${formatDate(note.updated_at)}`}>
+                {note.department_name} · {localizeSystemName(note.owner_name, locale)} · {formatDate(note.updated_at)}
               </div>
               {note.tags.length > 0 && (
                 <div className="mt-3 flex flex-wrap gap-1">

@@ -87,16 +87,18 @@ export default function NoteEditorPage() {
   const { id } = useParams();
   const noteId = Number(id);
   const note = useNote(Number.isNaN(noteId) ? null : noteId);
+  const t = useTranslations("content");
 
   if (note.isLoading) return <p className="p-6 text-gray-500">…</p>;
   if (note.isError || !note.data) {
     return (
       <div className="mx-auto max-w-2xl p-6">
         <p className="rounded-2xl border border-dashed border-gray-300 p-8 text-center text-sm text-gray-500 dark:border-gray-700 dark:text-gray-400">
-          هذه الملاحظة غير متاحة.
+          {t("notes.notFound")}
         </p>
-        <Link to="/notes" className="mt-4 inline-block text-xs font-semibold text-brand-500 hover:text-brand-600">
-          ← عودة إلى الملاحظات
+        <Link to="/notes" className={`${secondaryBtnClass} mt-4`}>
+          <ArrowLeftIcon className="h-4 w-4 rtl:rotate-180" />
+          <span>{t("notes.backToNotes")}</span>
         </Link>
       </div>
     );
