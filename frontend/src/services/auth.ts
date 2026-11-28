@@ -34,9 +34,35 @@ export interface User {
 export interface DepartmentNode {
   id: number;
   name: string;
+  description?: string | null;
+  name_ar?: string | null;
+  name_en?: string | null;
   parent_id: number | null;
   archived_at: string | null;
+  active_children_count?: number;
+  users_count?: number;
+  active_projects_count?: number;
+  in_review_documents_count?: number;
   children: DepartmentNode[];
+}
+
+export interface DepartmentMovePreview {
+  current_parent_id: number | null;
+  target_parent_id: number | null;
+  current_parent_name: string | null;
+  target_parent_name: string | null;
+  moved_subtree_departments: Array<{ id: number; name: string; name_ar?: string | null; name_en?: string | null }>;
+  losing_access_users: Array<{ id: number; username: string; full_name: string; department_id: number; department_name: string }>;
+  gaining_access_users: Array<{ id: number; username: string; full_name: string; department_id: number; department_name: string }>;
+}
+
+export interface DepartmentArchiveBlockers {
+  can_archive: boolean;
+  active_children: Array<{ id: number; name: string; name_ar?: string | null; name_en?: string | null }>;
+  users: Array<{ id: number; username: string; full_name: string; status: string; role: string }>;
+  active_projects: Array<{ id: number; name: string; confidentiality_level: string }>;
+  in_review_documents: Array<{ id: number; title: string; version_number: number }>;
+  candidate_destinations: Array<{ id: number; name: string; name_ar?: string | null; name_en?: string | null }>;
 }
 
 export interface ResetRequest {
@@ -129,13 +155,66 @@ export async function listDepartments(): Promise<DepartmentNode[]> {
   return data.data;
 }
 
-export async function createDepartment(name: string, parent_id: number | null): Promise<DepartmentNode> {
-  const { data } = await api.post<{ data: DepartmentNode }>("/departments", { name, parent_id });
+export async function createDepartment(input: {
+  name: string;
+  description?: string | null;
+  name_ar?: string | null;
+  name_en?: string | null;
+  parent_id: number | null;
+  reason: string;
+}): Promise<DepartmentNode> {
+  const { data } = await api.post<{ data: DepartmentNode }>("/departments", input);
   return data.data;
 }
 
-export async function archiveDepartment(id: number): Promise<DepartmentNode> {
-  const { data } = await api.post<{ data: DepartmentNode }>(`/departments/${id}/archive`);
+export async function renameDepartment(
+  id: number,
+  input: {
+    name: string;
+    description?: string | null;
+    name_ar?: string | null;
+    name_en?: string | null;
+    reason: string;
+  },
+): Promise<DepartmentNode> {
+  const { data } = await api.put<{ data: DepartmentNode }>(`/departments/${id}`, input);
+  return data.data;
+}
+
+export async function previewMoveDepartment(id: number, parentId: number | null): Promise<DepartmentMovePreview> {
+  const { data } = await api.get<{ data: DepartmentMovePreview }>(`/departments/${id}/move-preview`, {
+    params: { parent_id: parentId === null ? "" : parentId },
+  });
+  return data.data;
+}
+
+export async function moveDepartment(id: number, parent_id: number | null, reason: string): Promise<DepartmentNode> {
+  const { data } = await api.post<{ data: DepartmentNode }>(`/departments/${id}/move`, { parent_id, reason });
+  return data.data;
+}
+
+export async function fetchDepartmentArchiveBlockers(id: number): Promise<DepartmentArchiveBlockers> {
+  const { data } = await api.get<{ data: DepartmentArchiveBlockers }>(`/departments/${id}/archive-check`);
+  return data.data;
+}
+
+export async function resolveDepartmentBlockers(
+  id: number,
+  input: {
+    action: "reassign_users" | "move_projects" | "archive_projects" | "return_documents_to_draft";
+    target_department_id?: number | null;
+    user_ids?: number[];
+    project_ids?: number[];
+    document_ids?: number[];
+    reason: string;
+  },
+): Promise<DepartmentArchiveBlockers> {
+  const { data } = await api.post<{ data: DepartmentArchiveBlockers }>(`/departments/${id}/resolve-blockers`, input);
+  return data.data;
+}
+
+export async function archiveDepartment(id: number, reason: string): Promise<DepartmentNode> {
+  const { data } = await api.post<{ data: DepartmentNode }>(`/departments/${id}/archive`, { reason });
   return data.data;
 }
 

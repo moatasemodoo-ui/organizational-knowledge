@@ -144,7 +144,7 @@ export default function App() {
         <Route
           path="/admin/departments"
           element={
-            <RequireRole roles={["system_administrator", "knowledge_manager"]}>
+            <RequireRole roles={["system_administrator"]}>
               <DepartmentsPage />
             </RequireRole>
           }

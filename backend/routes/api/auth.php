@@ -48,8 +48,13 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::post('/auth/clearance-requests/{clearanceRequest}/approve', [AccountController::class, 'approveClearanceRequest']);
     Route::post('/auth/clearance-requests/{clearanceRequest}/reject', [AccountController::class, 'rejectClearanceRequest']);
 
-    // Departments: tree for everyone, create/archive for Admin / KM.
+    // Departments: tree for everyone, create/rename/move/archive for System Administrator only (SC-02.2).
     Route::get('/departments', [DepartmentController::class, 'index']);
     Route::post('/departments', [DepartmentController::class, 'store']);
+    Route::put('/departments/{department}', [DepartmentController::class, 'update']);
+    Route::get('/departments/{department}/move-preview', [DepartmentController::class, 'movePreview']);
+    Route::post('/departments/{department}/move', [DepartmentController::class, 'move']);
+    Route::get('/departments/{department}/archive-check', [DepartmentController::class, 'archiveCheck']);
+    Route::post('/departments/{department}/resolve-blockers', [DepartmentController::class, 'resolveBlockers']);
     Route::post('/departments/{department}/archive', [DepartmentController::class, 'archive']);
 });

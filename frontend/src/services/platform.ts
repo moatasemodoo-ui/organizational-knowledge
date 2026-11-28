@@ -165,6 +165,10 @@ export interface SettingsData {
     reset_permanent_block_attempts: number;
     max_sessions: number;
   };
+  security_fixed: {
+    temp_password_validity_days: number;
+    audit_retention_years: number;
+  };
   backup: { count: number; total_size: number; latest_at: string | null };
 }
 
@@ -176,14 +180,16 @@ export async function fetchSettings(): Promise<SettingsData> {
 export async function updateSettings(
   section: "organization" | "content" | "security",
   values: Record<string, string | number>,
+  reason: string,
 ): Promise<Record<string, unknown>> {
-  const { data } = await api.put<{ data: Record<string, unknown> }>("/settings", { section, values });
+  const { data } = await api.put<{ data: Record<string, unknown> }>("/settings", { section, values, reason });
   return data.data;
 }
 
-export async function uploadLogo(file: File): Promise<{ path: string; url: string }> {
+export async function uploadLogo(file: File, reason: string): Promise<{ path: string; url: string }> {
   const form = new FormData();
   form.append("logo", file);
+  form.append("reason", reason);
   const { data } = await api.post<{ data: { path: string; url: string } }>("/settings/logo", form);
   return data.data;
 }
@@ -205,8 +211,8 @@ export async function createBackup(): Promise<BackupInfo> {
   return data.data;
 }
 
-export async function restoreBackup(name: string): Promise<void> {
-  await api.post(`/settings/backups/${encodeURIComponent(name)}/restore`, { confirm: true });
+export async function restoreBackup(name: string, reason: string): Promise<void> {
+  await api.post(`/settings/backups/${encodeURIComponent(name)}/restore`, { confirm: true, reason });
 }
 
 export async function deleteBackup(name: string): Promise<void> {

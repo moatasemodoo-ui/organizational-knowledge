@@ -37,14 +37,16 @@ class AuthorizationService
         'users.block',
         'users.unblock',
         'reset_requests.manage',
+        'departments.create',
+        'departments.rename',
+        'departments.move',
+        'departments.archive',
         // Phase 5: the settings page and backups are the admin's alone.
         'settings.manage',
     ];
 
     /** Actions the System Administrator or Knowledge Manager may do. */
     private const ADMIN_OR_KM = [
-        'departments.create',
-        'departments.archive',
         'handover.manage',
         // Phase 5: managers may read the audit log and the Overview.
         'audit.view',

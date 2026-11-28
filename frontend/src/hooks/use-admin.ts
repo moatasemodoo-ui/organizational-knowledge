@@ -6,14 +6,18 @@ import {
   blockAccount,
   createAccount,
   createDepartment,
+  fetchDepartmentArchiveBlockers,
   issueTempPassword,
   listAccountSessions,
   listClearanceRequests,
   listDepartments,
   listResetRequests,
   listUsers,
+  moveDepartment,
   rejectClearanceRequest,
   rejectResetRequest,
+  renameDepartment,
+  resolveDepartmentBlockers,
   revokeAccountSession,
   revokeAllAccountSessions,
   unblockAccount,
@@ -66,16 +70,90 @@ export function useUnblockAccount() {
 export function useCreateDepartment() {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: (input: { name: string; parent_id: number | null }) => createDepartment(input.name, input.parent_id),
-    onSuccess: () => void queryClient.invalidateQueries({ queryKey: ["departments"] }),
+    mutationFn: (input: {
+      name: string;
+      description?: string | null;
+      name_ar?: string | null;
+      name_en?: string | null;
+      parent_id: number | null;
+      reason: string;
+    }) => createDepartment(input),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: ["departments"] });
+      void queryClient.invalidateQueries({ queryKey: ["settings"] });
+    },
+  });
+}
+
+export function useRenameDepartment() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (input: {
+      id: number;
+      name: string;
+      description?: string | null;
+      name_ar?: string | null;
+      name_en?: string | null;
+      reason: string;
+    }) => renameDepartment(input.id, input),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: ["departments"] });
+      void queryClient.invalidateQueries({ queryKey: ["users"] });
+    },
+  });
+}
+
+export function useMoveDepartment() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (input: { id: number; parent_id: number | null; reason: string }) =>
+      moveDepartment(input.id, input.parent_id, input.reason),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: ["departments"] });
+      void queryClient.invalidateQueries({ queryKey: ["settings"] });
+      void queryClient.invalidateQueries({ queryKey: ["users"] });
+    },
+  });
+}
+
+export function useDepartmentArchiveBlockers(id: number | null) {
+  return useQuery({
+    queryKey: ["departments", "archive-check", id],
+    queryFn: () => fetchDepartmentArchiveBlockers(id as number),
+    enabled: id !== null,
+  });
+}
+
+export function useResolveDepartmentBlockers() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (input: {
+      id: number;
+      action: "reassign_users" | "move_projects" | "archive_projects" | "return_documents_to_draft";
+      target_department_id?: number | null;
+      user_ids?: number[];
+      project_ids?: number[];
+      document_ids?: number[];
+      reason: string;
+    }) => resolveDepartmentBlockers(input.id, input),
+    onSuccess: (_data, vars) => {
+      void queryClient.invalidateQueries({ queryKey: ["departments"] });
+      void queryClient.invalidateQueries({ queryKey: ["departments", "archive-check", vars.id] });
+      void queryClient.invalidateQueries({ queryKey: ["users"] });
+      void queryClient.invalidateQueries({ queryKey: ["projects"] });
+      void queryClient.invalidateQueries({ queryKey: ["documents"] });
+    },
   });
 }
 
 export function useArchiveDepartment() {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: (id: number) => archiveDepartment(id),
-    onSuccess: () => void queryClient.invalidateQueries({ queryKey: ["departments"] }),
+    mutationFn: (input: { id: number; reason: string }) => archiveDepartment(input.id, input.reason),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: ["departments"] });
+      void queryClient.invalidateQueries({ queryKey: ["settings"] });
+    },
   });
 }
 

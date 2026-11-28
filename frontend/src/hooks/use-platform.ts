@@ -39,7 +39,8 @@ export function useUpdateSettings() {
     mutationFn: (args: {
       section: "organization" | "content" | "security";
       values: Record<string, string | number>;
-    }) => updateSettings(args.section, args.values),
+      reason: string;
+    }) => updateSettings(args.section, args.values, args.reason),
     onSuccess: () => qc.invalidateQueries({ queryKey: ["settings"] }),
   });
 }
@@ -47,7 +48,7 @@ export function useUpdateSettings() {
 export function useUploadLogo() {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: uploadLogo,
+    mutationFn: (args: { file: File; reason: string }) => uploadLogo(args.file, args.reason),
     onSuccess: () => qc.invalidateQueries({ queryKey: ["settings"] }),
   });
 }
@@ -70,7 +71,7 @@ export function useCreateBackup() {
 export function useRestoreBackup() {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: restoreBackup,
+    mutationFn: (args: { name: string; reason: string }) => restoreBackup(args.name, args.reason),
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ["backups"] });
       qc.invalidateQueries();

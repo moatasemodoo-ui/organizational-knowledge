@@ -11,7 +11,11 @@ class CreateDepartmentRequest extends FormRequest
     {
         return [
             'name' => ['required', 'string', 'max:255'],
+            'description' => ['nullable', 'string', 'max:2000'],
+            'name_ar' => ['nullable', 'string', 'max:255'],
+            'name_en' => ['nullable', 'string', 'max:255'],
             'parent_id' => ['nullable', 'integer', Rule::exists('departments', 'id')],
+            'reason' => ['required', 'string', 'max:500'],
         ];
     }
 }

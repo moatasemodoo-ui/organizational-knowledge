@@ -102,7 +102,7 @@ export const navItems: NavItem[] = [
     icon: <LayerIcon className="size-5" />,
     key: "departments",
     path: "/admin/departments",
-    roles: ["system_administrator", "knowledge_manager"],
+    roles: ["system_administrator"],
   },
   {
     icon: <LayerIcon className="size-5" />,
