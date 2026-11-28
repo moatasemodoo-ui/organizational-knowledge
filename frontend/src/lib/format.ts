@@ -12,11 +12,13 @@ import type { Locale } from "@/i18n/routing";
 export interface DisplayPreferences {
   date_calendar: "gregorian" | "hijri";
   numerals: "western" | "eastern";
+  locale?: "ar" | "en";
 }
 
 export const DEFAULT_PREFERENCES: DisplayPreferences = {
   date_calendar: "gregorian",
   numerals: "western",
+  locale: "ar",
 };
 
 const EASTERN_DIGITS = ["٠", "١", "٢", "٣", "٤", "٥", "٦", "٧", "٨", "٩"];

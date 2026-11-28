@@ -25,7 +25,6 @@ import { useMemo, useRef, useState } from "react";
 import {
   emptyStateClass,
   filterInputClass,
-  formInputClass,
   modalBackdropClass,
   modalPanelClass,
   secondaryBtnClass,
@@ -73,9 +72,10 @@ function formatSize(bytes: number): string {
   return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
 }
 
-const inputCls = formInputClass;
 const btnCls =
-  "inline-flex items-center gap-1.5 rounded-lg border border-gray-200 bg-white px-3 py-1.5 text-xs font-semibold text-gray-600 shadow-xs transition hover:bg-gray-50 disabled:opacity-50 dark:border-gray-800 dark:bg-gray-900 dark:text-gray-300 dark:hover:bg-gray-800";
+  "inline-flex h-9 items-center justify-center gap-1.5 rounded-lg border border-gray-200 bg-white px-3 text-xs font-semibold text-gray-600 shadow-xs transition hover:bg-gray-50 disabled:opacity-50 dark:border-gray-800 dark:bg-gray-900 dark:text-gray-300 dark:hover:bg-gray-800";
+const uploadSecondaryBtnCls =
+  "inline-flex h-11 items-center justify-center gap-1.5 rounded-xl border border-gray-200 bg-white px-4 text-sm font-semibold text-gray-600 shadow-theme-xs transition hover:bg-gray-50 disabled:opacity-50 dark:border-gray-800 dark:bg-gray-900 dark:text-gray-300 dark:hover:bg-gray-800";
 
 export default function FilesPage() {
   const t = useTranslations("content");
@@ -246,142 +246,157 @@ export default function FilesPage() {
   return (
     <div>
       <PageBreadcrumb pageTitle={t("files.title")} />
-      <div className="mb-6 flex flex-wrap items-center gap-2">
-        <span className="flex-1" />
-        <button type="button" className={secondaryBtnClass} onClick={() => setShowTrash((v) => !v)}>
-          {showTrash ? t("files.backToFiles") : t("files.trashView")}
-        </button>
-      </div>
 
-      {showTrash && (
-        <p className="mb-4 rounded-xl bg-gray-100 p-4 text-sm text-gray-600 dark:bg-gray-800 dark:text-gray-300">
-          {t("files.trashHint")}
-        </p>
-      )}
-      {notice && (
-        <p className="mb-4 rounded-xl bg-success-50 p-4 text-sm font-medium text-success-700 dark:bg-success-950/30 dark:text-success-400">
-          {notice}
-        </p>
-      )}
-
-      {!showTrash && (
-        <div
-          onDragOver={(e) => {
-            e.preventDefault();
-            setDragOver(true);
-          }}
-          onDragLeave={() => setDragOver(false)}
-          onDrop={(e) => {
-            e.preventDefault();
-            setDragOver(false);
-            if (e.dataTransfer.files.length) enqueue(e.dataTransfer.files, upFolder, false);
-          }}
-          className={`mb-6 rounded-2xl border-2 border-dashed bg-white p-5 transition sm:p-6 dark:bg-white/[0.03] ${
-            dragOver
-              ? "border-brand-400 bg-brand-50/60 dark:border-brand-500 dark:bg-brand-950/20"
-              : "border-gray-300 dark:border-gray-700"
-          }`}
-        >
-          <p className="mb-4 flex items-center gap-2 text-sm font-medium text-gray-700 dark:text-gray-200"><UploadIcon className="size-5 text-brand-500" />{t("files.dropHint")}</p>
-          <div className="flex flex-wrap items-end gap-2">
-            <label className="block">
-              <span className="mb-1.5 block text-xs font-medium text-gray-500 dark:text-gray-400">{t("editor.department")}</span>
-              <select value={effectiveDept} onChange={(e) => setUpDept(Number(e.target.value))} className={inputCls}>
-                {flattenDepartments(departments.data ?? []).map((d) => (
-                  <option key={d.id} value={d.id}>{d.label}</option>
-                ))}
-              </select>
-            </label>
-            <label className="block">
-              <span className="mb-1.5 block text-xs font-medium text-gray-500 dark:text-gray-400">{t("editor.project")}</span>
-              <select
-                value={upProject ?? ""}
-                onChange={(e) => setUpProject(e.target.value ? Number(e.target.value) : null)}
-                className={inputCls}
-              >
-                <option value="">{t("editor.noProject")}</option>
-                {(projects.data ?? []).map((p) => (
-                  <option key={p.id} value={p.id}>{p.name}</option>
-                ))}
-              </select>
-            </label>
-            <label className="block">
-              <span className="mb-1.5 block text-xs font-medium text-gray-500 dark:text-gray-400">{t("files.category")}</span>
-              <select value={upCategory} onChange={(e) => setUpCategory(e.target.value as FileCategory)} className={inputCls}>
-                {CATEGORIES.map((c) => (
-                  <option key={c} value={c}>{t(`files.categories.${c}`)}</option>
-                ))}
-              </select>
-            </label>
-            <label className="block">
-              <span className="mb-1.5 block text-xs font-medium text-gray-500 dark:text-gray-400">{t("editor.confidentiality")}</span>
-              <select value={upLevel} onChange={(e) => setUpLevel(e.target.value as Confidentiality)} className={inputCls}>
-                <option value="public">🟢 {t("editor.levels.public")}</option>
-                <option value="internal">🟡 {t("editor.levels.internal")}</option>
-                <option value="confidential">🔴 {t("editor.levels.confidential")}</option>
-              </select>
-            </label>
-            <label className="block">
-              <span className="mb-1.5 block text-xs font-medium text-gray-500 dark:text-gray-400">{t("files.folder")}</span>
-              <input value={upFolder} onChange={(e) => setUpFolder(e.target.value)} placeholder="projects/2026" className={inputCls} dir="ltr" />
-            </label>
+      <div className="-mt-3">
+        {showTrash && (
+          <div className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-xl bg-gray-100 p-3 text-sm text-gray-600 dark:bg-gray-800 dark:text-gray-300">
+            <p>{t("files.trashHint")}</p>
             <button
               type="button"
-              onClick={() => fileInputRef.current?.click()}
-              className="inline-flex h-11 items-center gap-1.5 rounded-xl bg-brand-500 px-4 text-xs font-bold text-white shadow-xs transition hover:bg-brand-600"
+              className={`${secondaryBtnClass} h-11 rounded-xl px-4 text-sm`}
+              onClick={() => setShowTrash(false)}
             >
-              {t("files.upload")}
+              {t("files.backToFiles")}
             </button>
-            <button type="button" onClick={() => folderInputRef.current?.click()} className={btnCls}>
-              {t("files.uploadFolder")}
-            </button>
-            <input
-              ref={fileInputRef}
-              type="file"
-              multiple
-              hidden
-              onChange={(e) => {
-                if (e.target.files) enqueue(e.target.files, upFolder, false);
-                e.target.value = "";
-              }}
-            />
-            <input
-              ref={(el) => {
-                folderInputRef.current = el;
-                el?.setAttribute("webkitdirectory", "");
-              }}
-              type="file"
-              multiple
-              hidden
-              onChange={(e) => {
-                if (e.target.files) enqueue(e.target.files, upFolder, true);
-                e.target.value = "";
-              }}
-            />
           </div>
+        )}
+        {notice && (
+          <p className="mb-4 rounded-xl bg-success-50 p-4 text-sm font-medium text-success-700 dark:bg-success-950/30 dark:text-success-400">
+            {notice}
+          </p>
+        )}
 
-          {queue.length > 0 && (
-            <ul className="mt-4 grid gap-2">
-              {queue.map((item) => (
-                <li key={item.key} className="rounded-xl border border-gray-100 bg-gray-50 p-3.5 text-sm dark:border-gray-800 dark:bg-gray-800/50">
-                  <div className="flex items-center justify-between gap-2">
-                    <span className="font-medium text-gray-800 dark:text-white">{item.file.name}</span>
-                    <span className="text-xs text-gray-500">
-                      {item.status === "done" && "✓"}
-                      {item.status === "error" && item.message}
-                      {item.status === "cancelled" && "—"}
-                      {(item.status === "uploading" || item.status === "waiting") && `${item.progress}%`}
-                    </span>
-                  </div>
-                  <div className="mt-2 h-2 overflow-hidden rounded-full bg-gray-200 dark:bg-gray-700">
-                    <div className="h-full rounded-full bg-brand-500 transition-all" style={{ width: `${item.progress}%` }} />
-                  </div>
-                </li>
-              ))}
-            </ul>
-          )}
-        </div>
-      )}
+        {!showTrash && (
+          <div
+            onDragOver={(e) => {
+              e.preventDefault();
+              setDragOver(true);
+            }}
+            onDragLeave={() => setDragOver(false)}
+            onDrop={(e) => {
+              e.preventDefault();
+              setDragOver(false);
+              if (e.dataTransfer.files.length) enqueue(e.dataTransfer.files, upFolder, false);
+            }}
+            className={`mb-4 rounded-2xl border-2 border-dashed bg-white px-4 py-3 transition dark:bg-white/[0.03] ${
+              dragOver
+                ? "border-brand-400 bg-brand-50/60 dark:border-brand-500 dark:bg-brand-950/20"
+                : "border-gray-300 dark:border-gray-700"
+            }`}
+          >
+            <p className="mb-2.5 flex items-center gap-2 text-sm font-medium text-gray-700 dark:text-gray-200"><UploadIcon className="size-5 text-brand-500" />{t("files.dropHint")}</p>
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-5">
+              <label className="block">
+                <span className="mb-1.5 block text-xs font-medium text-gray-500 dark:text-gray-400">{t("editor.department")}</span>
+                <select value={effectiveDept} onChange={(e) => setUpDept(Number(e.target.value))} className={`${filterInputClass} w-full`}>
+                  {flattenDepartments(departments.data ?? []).map((d) => (
+                    <option key={d.id} value={d.id}>{d.label}</option>
+                  ))}
+                </select>
+              </label>
+              <label className="block">
+                <span className="mb-1.5 block text-xs font-medium text-gray-500 dark:text-gray-400">{t("editor.project")}</span>
+                <select
+                  value={upProject ?? ""}
+                  onChange={(e) => setUpProject(e.target.value ? Number(e.target.value) : null)}
+                  className={`${filterInputClass} w-full`}
+                >
+                  <option value="">{t("editor.noProject")}</option>
+                  {(projects.data ?? []).map((p) => (
+                    <option key={p.id} value={p.id}>{p.name}</option>
+                  ))}
+                </select>
+              </label>
+              <label className="block">
+                <span className="mb-1.5 block text-xs font-medium text-gray-500 dark:text-gray-400">{t("files.category")}</span>
+                <select value={upCategory} onChange={(e) => setUpCategory(e.target.value as FileCategory)} className={`${filterInputClass} w-full`}>
+                  {CATEGORIES.map((c) => (
+                    <option key={c} value={c}>{t(`files.categories.${c}`)}</option>
+                  ))}
+                </select>
+              </label>
+              <label className="block">
+                <span className="mb-1.5 block text-xs font-medium text-gray-500 dark:text-gray-400">{t("editor.confidentiality")}</span>
+                <select value={upLevel} onChange={(e) => setUpLevel(e.target.value as Confidentiality)} className={`${filterInputClass} w-full`}>
+                  <option value="public">🟢 {t("editor.levels.public")}</option>
+                  <option value="internal">🟡 {t("editor.levels.internal")}</option>
+                  <option value="confidential">🔴 {t("editor.levels.confidential")}</option>
+                </select>
+              </label>
+              <label className="block">
+                <span className="mb-1.5 block text-xs font-medium text-gray-500 dark:text-gray-400">{t("files.folder")}</span>
+                <input value={upFolder} onChange={(e) => setUpFolder(e.target.value)} placeholder="projects/2026" className={`${filterInputClass} w-full`} dir="ltr" />
+              </label>
+            </div>
+            <div className="mt-3 flex flex-wrap items-center gap-3">
+              <button
+                type="button"
+                onClick={() => fileInputRef.current?.click()}
+                className="inline-flex h-11 items-center justify-center gap-1.5 rounded-xl bg-brand-500 px-4 text-sm font-semibold text-white shadow-xs transition hover:bg-brand-600"
+              >
+                {t("files.upload")}
+              </button>
+              <button type="button" onClick={() => folderInputRef.current?.click()} className={uploadSecondaryBtnCls}>
+                {t("files.uploadFolder")}
+              </button>
+              <div className="ms-auto flex items-center gap-5">
+                <span className="h-7 w-px bg-gray-200 dark:bg-gray-700" aria-hidden="true" />
+                <button
+                  type="button"
+                  className={`${secondaryBtnClass} h-11 rounded-xl px-4 text-sm`}
+                  onClick={() => setShowTrash(true)}
+                >
+                  {t("files.trashView")}
+                </button>
+              </div>
+              <input
+                ref={fileInputRef}
+                type="file"
+                multiple
+                hidden
+                onChange={(e) => {
+                  if (e.target.files) enqueue(e.target.files, upFolder, false);
+                  e.target.value = "";
+                }}
+              />
+              <input
+                ref={(el) => {
+                  folderInputRef.current = el;
+                  el?.setAttribute("webkitdirectory", "");
+                }}
+                type="file"
+                multiple
+                hidden
+                onChange={(e) => {
+                  if (e.target.files) enqueue(e.target.files, upFolder, true);
+                  e.target.value = "";
+                }}
+              />
+            </div>
+
+            {queue.length > 0 && (
+              <ul className="mt-4 grid gap-2">
+                {queue.map((item) => (
+                  <li key={item.key} className="rounded-xl border border-gray-100 bg-gray-50 p-3.5 text-sm dark:border-gray-800 dark:bg-gray-800/50">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="font-medium text-gray-800 dark:text-white">{item.file.name}</span>
+                      <span className="text-xs text-gray-500">
+                        {item.status === "done" && "✓"}
+                        {item.status === "error" && item.message}
+                        {item.status === "cancelled" && "—"}
+                        {(item.status === "uploading" || item.status === "waiting") && `${item.progress}%`}
+                      </span>
+                    </div>
+                    <div className="mt-2 h-2 overflow-hidden rounded-full bg-gray-200 dark:bg-gray-700">
+                      <div className="h-full rounded-full bg-brand-500 transition-all" style={{ width: `${item.progress}%` }} />
+                    </div>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </div>
+        )}
+      </div>
 
       <p className="mb-4 text-xs text-gray-500 dark:text-gray-400">{t("files.foldersViewOnly")}</p>
 
@@ -469,7 +484,7 @@ export default function FilesPage() {
                         </span>
                       </td>
                       <td className={tdClass}>
-                        <div className="flex flex-wrap gap-1.5">
+                        <div className="flex flex-wrap items-center justify-end gap-2">
                           {showTrash ? (
                             <>
                               <button type="button" className={btnCls} onClick={() => restoreFile(file.id).then(invalidate)}>

@@ -1111,6 +1111,10 @@
         "italic": "Italic",
         "underline": "Underline",
         "strike": "Strikethrough",
+        "alignRight": "Align right",
+        "alignCenter": "Center",
+        "alignLeft": "Align left",
+        "alignJustify": "Justify",
         "heading1": "Main heading",
         "heading2": "Sub heading",
         "heading3": "Smaller heading",
@@ -1148,7 +1152,24 @@
       "assistant": {
         "title": "Format assistant",
         "empty": "Formatting looks good — no suggestions.",
-        "apply": "Apply"
+        "apply": "Apply",
+        "rules": {
+          "missing-main-heading": "Start the note with a main heading so it looks organized at a glance.",
+          "empty-heading": "There is an empty heading with no text.",
+          "heading-level-skip": "Heading levels skip a step; it is cleaner to step down in order.",
+          "multiple-main-headings": "There is more than one main heading; keep a single main heading for the note.",
+          "heading-too-long": "This heading is very long; consider turning it into a normal paragraph.",
+          "long-paragraph": "This paragraph is very long; splitting it into two makes it easier to read.",
+          "consecutive-empty-paragraphs": "There are consecutive empty paragraphs adding extra blank space.",
+          "trailing-empty-paragraph": "The note ends with an unnecessary empty paragraph.",
+          "multiple-spaces": "There are repeated spaces inside the text.",
+          "space-before-punctuation": "There is a space before a punctuation mark; punctuation attaches to the preceding word.",
+          "missing-space-after-punctuation": "A space is missing after punctuation between two words.",
+          "empty-list-item": "There is an empty item inside the list.",
+          "table-without-header-row": "The first row of the table is not a header row; marking it clarifies the table.",
+          "bare-url-not-linked": "A web address is written as plain text; converting it to a link makes it clickable.",
+          "empty-code-block": "There is an empty code block with no content."
+        }
       },
       "history": {
         "title": "Saved versions",
@@ -1162,7 +1183,7 @@
       },
       "export": "Export",
       "exportPdf": "PDF file",
-      "exportText": "Text file",
+      "exportText": "HTML file",
       "delete": "Move to trash",
       "aliases": "Previous names"
     },

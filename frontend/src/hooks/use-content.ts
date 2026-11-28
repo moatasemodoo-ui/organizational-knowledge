@@ -151,7 +151,7 @@ export function useRestoreNote() {
 
 export function useExportNote() {
   return useMutation({
-    mutationFn: ({ id, format }: { id: number; format: "md" | "pdf" }) => exportNote(id, format),
+    mutationFn: ({ id, format }: { id: number; format: "html" | "md" | "pdf" }) => exportNote(id, format),
   });
 }
 

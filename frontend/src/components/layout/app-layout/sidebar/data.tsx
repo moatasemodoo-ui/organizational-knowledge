@@ -85,6 +85,7 @@ export const navItems: NavItem[] = [
     icon: <BoltIcon className="size-5" />,
     key: "settings",
     path: "/settings",
+    roles: ["system_administrator"],
   },
   {
     icon: <UsersIcon className="size-5" />,

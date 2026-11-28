@@ -11,9 +11,7 @@ import { useTranslations } from "@/i18n";
 import {
   ChevronDownIcon,
   GearIcon,
-  InfoCircleIcon,
   LogOutIcon,
-  UserCircleIcon,
 } from "@/icons";
 import { cn } from "@/utils";
 import { useState } from "react";
@@ -69,31 +67,19 @@ export default function UserDropdown() {
           </span>
         </div>
 
-        <DropdownMenuSeparator />
+        {user?.role === "system_administrator" && (
+          <>
+            <DropdownMenuSeparator />
 
-        <DropdownMenuItem
-          render={<Link to="/settings" />}
-          className="rounded-xl px-3 py-2 text-xs font-medium"
-        >
-          <UserCircleIcon className="size-5" />
-          {t("editProfile")}
-        </DropdownMenuItem>
-
-        <DropdownMenuItem
-          render={<Link to="/settings" />}
-          className="rounded-xl px-3 py-2 text-xs font-medium"
-        >
-          <GearIcon className="size-5" />
-          {t("accountSettings")}
-        </DropdownMenuItem>
-
-        <DropdownMenuItem
-          render={<Link to="/settings" />}
-          className="rounded-xl px-3 py-2 text-xs font-medium"
-        >
-          <InfoCircleIcon className="size-5" />
-          {t("support")}
-        </DropdownMenuItem>
+            <DropdownMenuItem
+              render={<Link to="/settings" />}
+              className="rounded-xl px-3 py-2 text-xs font-medium"
+            >
+              <GearIcon className="size-5" />
+              {t("accountSettings")}
+            </DropdownMenuItem>
+          </>
+        )}
 
         <DropdownMenuSeparator />
 

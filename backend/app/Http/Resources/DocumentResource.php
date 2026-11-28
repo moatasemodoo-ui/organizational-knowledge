@@ -43,7 +43,15 @@ class DocumentResource extends JsonResource
             'decided_at' => $this->decided_at?->toISOString(),
             'rejection_reason' => $this->rejection_reason,
             'days_waiting' => $this->resource->daysWaiting(),
-            'status_banner' => $this->when($detail, fn () => app(DocumentService::class)->statusBanner($this->resource)),
+            'status_banner' => $this->when($detail, function () use ($request) {
+                $rawLocale = $request->header('X-Locale')
+                    ?? $request->query('locale')
+                    ?? $request->user()?->preferences?->locale
+                    ?? 'ar';
+                $locale = str_starts_with(strtolower((string) $rawLocale), 'en') ? 'en' : 'ar';
+
+                return app(DocumentService::class)->statusBanner($this->resource, $locale);
+            }),
             'lineage' => $this->when($detail, fn () => collect($this->resource->lineage())->map(fn (Document $d) => [
                 'id' => $d->id,
                 'version_number' => $d->version_number,

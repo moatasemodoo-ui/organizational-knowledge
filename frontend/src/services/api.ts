@@ -17,6 +17,10 @@ api.interceptors.request.use((config) => {
   if (token) {
     config.headers.Authorization = `Bearer ${token}`;
   }
+  const locale = localStorage.getItem("locale");
+  if (locale === "en" || locale === "ar") {
+    config.headers["X-Locale"] = locale;
+  }
   return config;
 });
 

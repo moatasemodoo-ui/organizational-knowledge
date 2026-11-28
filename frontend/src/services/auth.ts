@@ -27,7 +27,7 @@ export interface User {
   clearance: Clearance;
   status: UserStatus;
   /** Module 12 display preferences, carried by GET /auth/me. */
-  preferences?: { date_calendar: "gregorian" | "hijri"; numerals: "western" | "eastern" };
+  preferences?: { date_calendar: "gregorian" | "hijri"; numerals: "western" | "eastern"; locale?: "ar" | "en" };
   must_change_password: boolean;
 }
 

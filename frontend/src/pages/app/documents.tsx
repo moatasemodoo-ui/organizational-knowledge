@@ -56,7 +56,7 @@ export default function DocumentsPage() {
     <div>
       <PageBreadcrumb pageTitle={t("documents.title")} />
 
-      <div className="mb-6 flex flex-wrap gap-2">
+      <div className="mb-6 flex flex-wrap items-center gap-2">
         <input
           value={search}
           onChange={(e) => setSearch(e.target.value)}
@@ -84,7 +84,7 @@ export default function DocumentsPage() {
           ))}
         </select>
         <label
-          className={`flex h-10 cursor-pointer items-center gap-2 rounded-xl border px-3 text-xs font-semibold shadow-xs transition ${
+          className={`flex h-11 cursor-pointer items-center gap-2 rounded-xl border px-3.5 text-sm font-medium shadow-theme-xs transition ${
             mine
               ? "border-brand-300 bg-brand-50 text-brand-600 dark:border-brand-800 dark:bg-brand-950/40 dark:text-brand-300"
               : "border-gray-200 bg-white text-gray-600 hover:bg-gray-50 dark:border-gray-800 dark:bg-gray-900 dark:text-gray-300"

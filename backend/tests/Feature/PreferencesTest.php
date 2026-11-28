@@ -30,34 +30,40 @@ class PreferencesTest extends TestCase
         $this->asUser($this->user);
         $this->getJson('/api/me/preferences')->assertOk()
             ->assertJsonPath('data.date_calendar', 'gregorian')
-            ->assertJsonPath('data.numerals', 'western');
+            ->assertJsonPath('data.numerals', 'western')
+            ->assertJsonPath('data.locale', 'ar');
 
         // …and /auth/me carries the same defaults.
         $this->getJson('/api/auth/me')->assertOk()
             ->assertJsonPath('preferences.date_calendar', 'gregorian')
-            ->assertJsonPath('preferences.numerals', 'western');
+            ->assertJsonPath('preferences.numerals', 'western')
+            ->assertJsonPath('preferences.locale', 'ar');
     }
 
     public function test_put_round_trip(): void
     {
         $this->asUser($this->user);
         $this->putJson('/api/me/preferences', [
-            'date_calendar' => 'hijri', 'numerals' => 'eastern',
+            'date_calendar' => 'hijri', 'numerals' => 'eastern', 'locale' => 'en',
         ])->assertOk()
             ->assertJsonPath('data.date_calendar', 'hijri')
-            ->assertJsonPath('data.numerals', 'eastern');
+            ->assertJsonPath('data.numerals', 'eastern')
+            ->assertJsonPath('data.locale', 'en');
 
         $this->getJson('/api/me/preferences')
             ->assertJsonPath('data.date_calendar', 'hijri')
-            ->assertJsonPath('data.numerals', 'eastern');
+            ->assertJsonPath('data.numerals', 'eastern')
+            ->assertJsonPath('data.locale', 'en');
         $this->getJson('/api/auth/me')
-            ->assertJsonPath('preferences.date_calendar', 'hijri');
+            ->assertJsonPath('preferences.date_calendar', 'hijri')
+            ->assertJsonPath('preferences.locale', 'en');
 
         // Partial update keeps the other value.
         $this->putJson('/api/me/preferences', ['numerals' => 'western'])->assertOk();
         $this->getJson('/api/me/preferences')
             ->assertJsonPath('data.date_calendar', 'hijri')
-            ->assertJsonPath('data.numerals', 'western');
+            ->assertJsonPath('data.numerals', 'western')
+            ->assertJsonPath('data.locale', 'en');
     }
 
     public function test_invalid_values_are_rejected(): void
@@ -65,5 +71,6 @@ class PreferencesTest extends TestCase
         $this->asUser($this->user);
         $this->putJson('/api/me/preferences', ['date_calendar' => 'lunar'])->assertStatus(422);
         $this->putJson('/api/me/preferences', ['numerals' => 'roman'])->assertStatus(422);
+        $this->putJson('/api/me/preferences', ['locale' => 'fr'])->assertStatus(422);
     }
 }

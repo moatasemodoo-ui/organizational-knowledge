@@ -1,3 +1,4 @@
+import { useLocale } from "@/i18n";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   approveDocument,
@@ -35,8 +36,9 @@ export function useDocuments(params: Parameters<typeof fetchDocuments>[0]) {
 }
 
 export function useDocument(id: number | null) {
+  const locale = useLocale();
   return useQuery({
-    queryKey: ["document", id],
+    queryKey: ["document", id, locale],
     queryFn: () => fetchDocument(id as number),
     enabled: id !== null,
   });

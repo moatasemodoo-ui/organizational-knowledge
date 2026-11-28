@@ -1,4 +1,4 @@
-import { Node, mergeAttributes } from "@tiptap/core";
+import { Extension, Node, mergeAttributes } from "@tiptap/core";
 import StarterKit from "@tiptap/starter-kit";
 import { Table } from "@tiptap/extension-table/table";
 import { TableRow } from "@tiptap/extension-table/row";
@@ -6,6 +6,59 @@ import { TableCell } from "@tiptap/extension-table/cell";
 import { TableHeader } from "@tiptap/extension-table/header";
 import { Image } from "@tiptap/extension-image";
 import { Link } from "@tiptap/extension-link";
+
+export type TextAlignment = "left" | "center" | "right" | "justify";
+
+declare module "@tiptap/core" {
+  interface Commands<ReturnType> {
+    textAlign: {
+      setTextAlign: (alignment: TextAlignment) => ReturnType;
+      unsetTextAlign: () => ReturnType;
+    };
+  }
+}
+
+/**
+ * Paragraph & heading text alignment (left | center | right | justify)
+ * stored on `attrs.textAlign` inside the TipTap JSON document so it
+ * persists with drafts, versions, and both RTL/LTR reading modes.
+ */
+export const TextAlignExtension = Extension.create({
+  name: "textAlign",
+
+  addGlobalAttributes() {
+    return [
+      {
+        types: ["heading", "paragraph"],
+        attributes: {
+          textAlign: {
+            default: null,
+            parseHTML: (element) => element.style.textAlign || null,
+            renderHTML: (attributes) => {
+              if (!attributes.textAlign) return {};
+              return { style: `text-align: ${attributes.textAlign}` };
+            },
+          },
+        },
+      },
+    ];
+  },
+
+  addCommands() {
+    const types = ["heading", "paragraph"];
+    return {
+      setTextAlign:
+        (alignment: TextAlignment) =>
+        ({ commands }) =>
+          types.every((type) => commands.updateAttributes(type, { textAlign: alignment }) || true) &&
+          types.some((type) => commands.updateAttributes(type, { textAlign: alignment })),
+      unsetTextAlign:
+        () =>
+        ({ commands }) =>
+          types.some((type) => commands.resetAttributes(type, "textAlign")),
+    };
+  },
+});
 
 /**
  * A link to another note. The link binds to the note's permanent id —
@@ -57,6 +110,7 @@ export function editorExtensions() {
     TableCell,
     TableHeader,
     NoteLink,
+    TextAlignExtension,
   ];
 }
 

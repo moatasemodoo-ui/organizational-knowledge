@@ -257,7 +257,7 @@ export async function restoreNote(id: number): Promise<void> {
   await api.post(`/notes/${id}/restore`);
 }
 
-export async function exportNote(id: number, format: "md" | "pdf"): Promise<Blob> {
+export async function exportNote(id: number, format: "html" | "md" | "pdf"): Promise<Blob> {
   const { data } = await api.get(`/notes/${id}/export`, {
     params: { format },
     responseType: "blob",

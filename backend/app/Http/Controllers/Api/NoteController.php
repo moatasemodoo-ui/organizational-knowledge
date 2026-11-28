@@ -343,7 +343,7 @@ class NoteController extends Controller
             return $this->authz->can($user, 'notes.read', $target) ? $target->title : null;
         };
 
-        $format = $request->string('format', 'md')->toString();
+        $format = $request->string('format', 'html')->toString();
 
         if ($format === 'pdf') {
             // mPDF + the Almarai font shape Arabic correctly (connected
@@ -365,11 +365,45 @@ class NoteController extends Controller
             ]);
         }
 
-        $markdown = "# {$note->title}\n\n".$this->content->toMarkdown($note->content, $resolver);
+        if ($format === 'md') {
+            $markdown = "# {$note->title}\n\n".$this->content->toMarkdown($note->content, $resolver);
 
-        return response($markdown, 200, [
-            'Content-Type' => 'text/markdown; charset=UTF-8',
-            'Content-Disposition' => 'attachment; filename="note-'.$note->id.'.md"',
+            return response($markdown, 200, [
+                'Content-Type' => 'text/markdown; charset=UTF-8',
+                'Content-Disposition' => 'attachment; filename="note-'.$note->id.'.md"',
+            ]);
+        }
+
+        $bodyHtml = $this->content->toHtml($note->content, $resolver);
+        $safeTitle = e($note->title);
+        $standaloneHtml = <<<HTML
+<!DOCTYPE html>
+<html dir="auto" lang="ar">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>{$safeTitle}</title>
+<style>
+  body { font-family: system-ui, -apple-system, "Segoe UI", Tahoma, Arial, sans-serif; max-width: 800px; margin: 2.5rem auto; padding: 0 1.25rem; line-height: 1.7; color: #1f2937; }
+  h1, h2, h3 { color: #111827; margin-top: 1.5em; }
+  blockquote { border-inline-start: 4px solid #6366f1; margin: 1rem 0; padding: 0.25rem 1rem; color: #4b5563; background: #f9fafb; }
+  pre, code { background: #f3f4f6; border-radius: 6px; padding: 0.15rem 0.35rem; font-size: 0.9em; }
+  pre { padding: 1rem; overflow-x: auto; }
+  table { border-collapse: collapse; width: 100%; margin: 1rem 0; }
+  th, td { border: 1px solid #d1d5db; padding: 0.5rem 0.75rem; text-align: start; }
+  th { background: #f9fafb; }
+</style>
+</head>
+<body>
+<h1>{$safeTitle}</h1>
+{$bodyHtml}
+</body>
+</html>
+HTML;
+
+        return response($standaloneHtml, 200, [
+            'Content-Type' => 'text/html; charset=UTF-8',
+            'Content-Disposition' => 'attachment; filename="note-'.$note->id.'.html"',
         ]);
     }
 

@@ -1,4 +1,5 @@
-import { ComponentCard } from "@/components/shared/component-card";
+import { ComponentCard, secondaryBtnClass } from "@/components/shared/component-card";
+import { ArrowLeftIcon } from "@/icons";
 import { EditorToolbar } from "@/components/notes/editor-toolbar";
 import {
   ImageDialog,
@@ -23,7 +24,7 @@ import {
   useSaveVersion,
   useUpdateNote,
 } from "@/hooks/use-content";
-import { useTranslations } from "@/i18n";
+import { useLocale, useTranslations } from "@/i18n";
 import {
   analyzeDocument,
   applySuggestion,
@@ -269,9 +270,10 @@ function Editor({ note }: { note: NoteDetail }) {
     };
   }, [syncNow]);
 
+  const locale = useLocale();
   const suggestions: Suggestion[] = useMemo(
-    () => analyzeDocument(docJson),
-    [docJson],
+    () => analyzeDocument(docJson, locale === "en" ? "en" : "ar"),
+    [docJson, locale],
   );
 
   if (!editor) return null;
@@ -288,7 +290,7 @@ function Editor({ note }: { note: NoteDetail }) {
     });
   };
 
-  const doExport = (format: "md" | "pdf") => {
+  const doExport = (format: "html" | "md" | "pdf") => {
     exportMutation.mutate(
       { id: note.id, format },
       {
@@ -300,7 +302,7 @@ function Editor({ note }: { note: NoteDetail }) {
           // names (/, :, *, …) — strip them before downloading.
           const safeTitle =
             note.title.replace(/[\\/:*?"<>|]/g, "").trim() || "note";
-          a.download = `${safeTitle}.${format === "md" ? "md" : "pdf"}`;
+          a.download = `${safeTitle}.${format}`;
           a.click();
           URL.revokeObjectURL(url);
         },
@@ -323,12 +325,13 @@ function Editor({ note }: { note: NoteDetail }) {
   return (
     <div>
       <div className="mb-4 flex items-center justify-between gap-3">
-        <Link to="/notes" className="text-xs font-semibold text-brand-500 hover:text-brand-600">
-          ← {t("notes.backToNotes")}
+        <Link to="/notes" className={`${secondaryBtnClass} h-10 rounded-xl px-3.5 text-sm`}>
+          <ArrowLeftIcon className="size-4 rtl:rotate-180" />
+          <span>{t("notes.backToNotes")}</span>
         </Link>
         <Link
           to={`/graph?type=note&id=${note.id}`}
-          className="text-xs font-semibold text-brand-500 hover:text-brand-600"
+          className={`${secondaryBtnClass} h-10 rounded-xl px-3.5 text-sm`}
         >
           {tGraph("title")}
         </Link>
@@ -437,7 +440,7 @@ function Editor({ note }: { note: NoteDetail }) {
               <button type="button" className={btnCls} onClick={() => doExport("pdf")}>
                 {t("editor.export")}: {t("editor.exportPdf")}
               </button>
-              <button type="button" className={btnCls} onClick={() => doExport("md")}>
+              <button type="button" className={btnCls} onClick={() => doExport("html")}>
                 {t("editor.export")}: {t("editor.exportText")}
               </button>
             </div>

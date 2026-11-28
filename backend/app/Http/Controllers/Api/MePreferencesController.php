@@ -76,11 +76,16 @@ class MePreferencesController extends Controller
         $validated = $request->validate([
             'date_calendar' => ['sometimes', Rule::in([UserPreference::CALENDAR_GREGORIAN, UserPreference::CALENDAR_HIJRI])],
             'numerals' => ['sometimes', Rule::in([UserPreference::NUMERALS_WESTERN, UserPreference::NUMERALS_EASTERN])],
+            'locale' => ['sometimes', Rule::in([UserPreference::LOCALE_AR, UserPreference::LOCALE_EN])],
         ]);
 
         $prefs = UserPreference::firstOrCreate(
             ['user_id' => $user->id],
-            ['date_calendar' => UserPreference::CALENDAR_GREGORIAN, 'numerals' => UserPreference::NUMERALS_WESTERN],
+            [
+                'date_calendar' => UserPreference::CALENDAR_GREGORIAN,
+                'numerals' => UserPreference::NUMERALS_WESTERN,
+                'locale' => UserPreference::LOCALE_AR,
+            ],
         );
         $prefs->update($validated);
 

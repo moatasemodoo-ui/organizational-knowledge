@@ -249,6 +249,11 @@ class DocumentLifecycleTest extends TestCase
         $this->assertStringContainsString('بانتظار المراجعة', $banner['summary']);
         $this->assertSame('reviewers', $banner['actor']);
 
+        $enBanner = $this->getJson("/api/documents/{$documentId}", ['X-Locale' => 'en'])
+            ->assertOk()
+            ->json('data.status_banner');
+        $this->assertStringContainsString('Waiting for review', $enBanner['summary']);
+
         // Claimed: the banner names who holds it.
         $this->asUser($this->reviewer);
         $this->postJson("/api/documents/{$documentId}/claim")->assertOk();
@@ -261,6 +266,9 @@ class DocumentLifecycleTest extends TestCase
         $this->asUser($this->author);
         $banner = $this->getJson("/api/documents/{$documentId}")->json('data.status_banner');
         $this->assertStringContainsString('معتمد', $banner['summary']);
+        $enApproved = $this->getJson("/api/documents/{$documentId}", ['X-Locale' => 'en'])
+            ->json('data.status_banner');
+        $this->assertStringContainsString('Approved', $enApproved['summary']);
     }
 
     public function test_documents_list_filters_and_visibility(): void

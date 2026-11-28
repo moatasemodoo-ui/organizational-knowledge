@@ -162,6 +162,32 @@ class NoteTest extends TestCase
         $this->assertStringContainsString('وثيقة سرية', $response->getContent());
     }
 
+    public function test_export_html_returns_standalone_html_and_hides_unauthorized_links(): void
+    {
+        $secretId = $this->createNote($this->km, [
+            'title' => 'وثيقة سرية جدا',
+            'department_id' => $this->root->id,
+            'confidentiality_level' => User::CLEARANCE_CONFIDENTIAL,
+        ])->json('data.id');
+
+        $linkedDoc = ['type' => 'doc', 'content' => [
+            ['type' => 'paragraph', 'content' => [
+                ['type' => 'text', 'text' => 'نص تجريبي '],
+                ['type' => 'noteLink', 'attrs' => ['noteId' => $secretId, 'title' => 'وثيقة سرية جدا']],
+            ]],
+        ]];
+        $linkerId = $this->createNote($this->contributor, ['title' => 'ملاحظة HTML', 'content' => $linkedDoc])->json('data.id');
+
+        $this->asUser($this->contributor);
+        $response = $this->get("/api/notes/{$linkerId}/export?format=html");
+        $response->assertOk()->assertHeader('Content-Type', 'text/html; charset=UTF-8');
+        $body = $response->getContent();
+        $this->assertStringContainsString('<!DOCTYPE html>', $body);
+        $this->assertStringContainsString('<h1>ملاحظة HTML</h1>', $body);
+        $this->assertStringContainsString('غير متاح', $body);
+        $this->assertStringNotContainsString('وثيقة سرية جدا', $body);
+    }
+
     public function test_draft_upsert_is_a_single_row_and_never_a_version(): void
     {
         $id = $this->createNote($this->contributor)->json('data.id');

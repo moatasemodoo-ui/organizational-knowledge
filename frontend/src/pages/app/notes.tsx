@@ -164,24 +164,74 @@ export default function NotesPage() {
     <div>
       <PageBreadcrumb pageTitle={t("notes.title")} />
 
-      {/* Toolbar (prototype KnowledgeVault action row) */}
-      <div className="mb-6 flex flex-wrap items-center gap-2">
-        <span className="flex-1" />
-        <button type="button" onClick={() => setShowTrash((v) => !v)} className={secondaryBtnClass}>
-          <TrashBinIcon className="size-4" />
-          {showTrash ? t("notes.backToNotes") : t("notes.trash")}
-        </button>
-        {canWrite && !showTrash && (
-          <>
-            <button type="button" onClick={() => setShowTemplates((v) => !v)} className={secondaryBtnClass}>
-              {t("notes.fromTemplate")}
-            </button>
-            <Link to="/notes/new" className={primaryBtnClass}>
-              <PlusIcon className="size-4" />
-              {t("notes.newNote")}
-            </Link>
-          </>
-        )}
+      {/* Combined filter + action row */}
+      <div className="-mt-2 mb-5 flex flex-wrap items-center gap-2">
+        <input
+          value={search}
+          onChange={(e) => setSearch(e.target.value)}
+          placeholder={t("notes.searchPlaceholder")}
+          className={`${filterInputClass} min-w-40 flex-1`}
+        />
+        <select
+          value={departmentId ?? ""}
+          onChange={(e) => setDepartmentId(e.target.value ? Number(e.target.value) : undefined)}
+          className={filterInputClass}
+        >
+          <option value="">{t("notes.allDepartments")}</option>
+          {flattenDepartments(departments.data ?? []).map((d) => (
+            <option key={d.id} value={d.id}>{d.label}</option>
+          ))}
+        </select>
+        <select
+          value={projectId ?? ""}
+          onChange={(e) => setProjectId(e.target.value ? Number(e.target.value) : undefined)}
+          className={filterInputClass}
+        >
+          <option value="">{t("notes.allProjects")}</option>
+          {(projects.data ?? []).map((p) => (
+            <option key={p.id} value={p.id}>{p.name}</option>
+          ))}
+        </select>
+        <label
+          className={`flex h-11 cursor-pointer items-center gap-2 rounded-xl border px-3 text-sm font-medium shadow-theme-xs transition ${
+            mine
+              ? "border-brand-300 bg-brand-50 text-brand-600 dark:border-brand-800 dark:bg-brand-950/40 dark:text-brand-300"
+              : "border-gray-200 bg-white text-gray-600 hover:bg-gray-50 dark:border-gray-800 dark:bg-gray-900 dark:text-gray-300"
+          }`}
+        >
+          <input
+            type="checkbox"
+            checked={mine}
+            onChange={(e) => setMine(e.target.checked)}
+            className={checkboxClass}
+          />
+          {t("notes.mineOnly")}
+        </label>
+        <div className="ms-auto flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            onClick={() => setShowTrash((v) => !v)}
+            className={`${secondaryBtnClass} h-11 rounded-xl px-3.5 text-sm`}
+          >
+            <TrashBinIcon className="size-4" />
+            {showTrash ? t("notes.backToNotes") : t("notes.trash")}
+          </button>
+          {canWrite && !showTrash && (
+            <>
+              <button
+                type="button"
+                onClick={() => setShowTemplates((v) => !v)}
+                className={`${secondaryBtnClass} h-11 rounded-xl px-3.5 text-sm`}
+              >
+                {t("notes.fromTemplate")}
+              </button>
+              <Link to="/notes/new" className={`${primaryBtnClass} h-11 rounded-xl px-4 text-sm font-semibold`}>
+                <PlusIcon className="size-4" />
+                {t("notes.newNote")}
+              </Link>
+            </>
+          )}
+        </div>
       </div>
 
       {showTemplates && !activeTemplate && (
@@ -289,51 +339,6 @@ export default function NotesPage() {
           </ComponentCard>
         </div>
       )}
-
-      {/* Filter bar (prototype: rounded-xl h-10 fields) */}
-      <div className="mb-6 flex flex-wrap gap-2">
-        <input
-          value={search}
-          onChange={(e) => setSearch(e.target.value)}
-          placeholder={t("notes.searchPlaceholder")}
-          className={`${filterInputClass} min-w-52 flex-1`}
-        />
-        <select
-          value={departmentId ?? ""}
-          onChange={(e) => setDepartmentId(e.target.value ? Number(e.target.value) : undefined)}
-          className={filterInputClass}
-        >
-          <option value="">{t("notes.allDepartments")}</option>
-          {flattenDepartments(departments.data ?? []).map((d) => (
-            <option key={d.id} value={d.id}>{d.label}</option>
-          ))}
-        </select>
-        <select
-          value={projectId ?? ""}
-          onChange={(e) => setProjectId(e.target.value ? Number(e.target.value) : undefined)}
-          className={filterInputClass}
-        >
-          <option value="">{t("notes.allProjects")}</option>
-          {(projects.data ?? []).map((p) => (
-            <option key={p.id} value={p.id}>{p.name}</option>
-          ))}
-        </select>
-        <label
-          className={`flex h-10 cursor-pointer items-center gap-2 rounded-xl border px-3 text-xs font-semibold shadow-xs transition ${
-            mine
-              ? "border-brand-300 bg-brand-50 text-brand-600 dark:border-brand-800 dark:bg-brand-950/40 dark:text-brand-300"
-              : "border-gray-200 bg-white text-gray-600 hover:bg-gray-50 dark:border-gray-800 dark:bg-gray-900 dark:text-gray-300"
-          }`}
-        >
-          <input
-            type="checkbox"
-            checked={mine}
-            onChange={(e) => setMine(e.target.checked)}
-            className={checkboxClass}
-          />
-          {t("notes.mineOnly")}
-        </label>
-      </div>
 
       {notes.isLoading && <p className="py-12 text-center text-xs text-gray-400">…</p>}
       {notes.data && notes.data.length === 0 && <p className={emptyStateClass}>{t("notes.empty")}</p>}
