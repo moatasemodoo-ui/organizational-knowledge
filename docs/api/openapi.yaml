@@ -44,6 +44,20 @@ tags:
   - name: Graph
     description: Module 8 — Knowledge graph built on demand (authorized nodes only, max 100)
 paths:
+  /health:
+    get:
+      summary: Health check (public uptime probe used by Docker and nginx)
+      operationId: healthCheck
+      responses:
+        '200':
+          description: Service is running
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [status]
+                properties:
+                  status: { type: string, enum: [ok] }
   /auth/login:
     post:
       tags: [Auth]
@@ -70,18 +84,17 @@ paths:
                 properties:
                   token: { type: string, description: Sanctum personal access token }
                   user: { $ref: '#/components/schemas/User' }
-        '401': { $ref: '#/components/responses/Unauthorized' }
+        '401':
+          description: Invalid credentials or temporarily locked account (5 failed attempts lock for 15 minutes). Both return the identical generic 401 invalid_credentials response ("Incorrect username or password.") with no locked_until or account_locked code exposed.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
         '403':
           description: Account disabled or archived — contact the administrator
           content:
             application/json:
               schema: { $ref: '#/components/schemas/Error' }
         '422': { $ref: '#/components/responses/ValidationError' }
-        '423':
-          description: Account temporarily locked — 5 failed login attempts (15 minutes). The response carries locked_until.
-          content:
-            application/json:
-              schema: { $ref: '#/components/schemas/Error' }
   /auth/logout:
     post:
       tags: [Auth]
@@ -167,6 +180,178 @@ paths:
         '401': { $ref: '#/components/responses/Unauthorized' }
         '403': { $ref: '#/components/responses/Forbidden' }
         '422': { $ref: '#/components/responses/ValidationError' }
+  /auth/accounts/{account}:
+    put:
+      tags: [Auth]
+      summary: Update an account's base role, additive capabilities, and optional clearance (System Administrator only). Admins cannot remove their own System Administrator role; viewer accounts drop additive capabilities automatically.
+      operationId: authUpdateAccount
+      security: [ { bearerAuth: [] } ]
+      parameters:
+        - name: account
+          in: path
+          required: true
+          schema: { type: integer }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                role:
+                  type: string
+                  enum: [system_administrator, knowledge_manager, contributor, viewer]
+                capabilities:
+                  type: array
+                  items:
+                    type: string
+                    enum: [manage_projects, review_approve]
+                clearance:
+                  type: string
+                  enum: [public, internal, confidential]
+      responses:
+        '200':
+          description: Account access updated
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data: { $ref: '#/components/schemas/User' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '422':
+          description: cannot_demote_self or validation error
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+    patch:
+      tags: [Auth]
+      summary: Partially update an account's base role, capabilities, or clearance (System Administrator only)
+      operationId: authPatchAccount
+      security: [ { bearerAuth: [] } ]
+      parameters:
+        - name: account
+          in: path
+          required: true
+          schema: { type: integer }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                role:
+                  type: string
+                  enum: [system_administrator, knowledge_manager, contributor, viewer]
+                capabilities:
+                  type: array
+                  items:
+                    type: string
+                    enum: [manage_projects, review_approve]
+                clearance:
+                  type: string
+                  enum: [public, internal, confidential]
+      responses:
+        '200':
+          description: Account access updated
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data: { $ref: '#/components/schemas/User' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '422':
+          description: cannot_demote_self or validation error
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+  /auth/accounts/{account}/sessions:
+    get:
+      tags: [Auth]
+      summary: List active Sanctum sessions (tokens) for a user account (System Administrator only)
+      operationId: authListAccountSessions
+      security: [ { bearerAuth: [] } ]
+      parameters:
+        - name: account
+          in: path
+          required: true
+          schema: { type: integer }
+      responses:
+        '200':
+          description: Active sessions
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    type: array
+                    items:
+                      type: object
+                      required: [id, name, device, ip_address, last_used_at, created_at, is_current]
+                      properties:
+                        id: { type: integer }
+                        name: { type: string }
+                        device: { type: string }
+                        ip_address: { type: string }
+                        last_used_at: { type: string, format: date-time, nullable: true }
+                        created_at: { type: string, format: date-time, nullable: true }
+                        is_current: { type: boolean }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+    delete:
+      tags: [Auth]
+      summary: Revoke all active sessions for a user account (System Administrator only)
+      operationId: authRevokeAllAccountSessions
+      security: [ { bearerAuth: [] } ]
+      parameters:
+        - name: account
+          in: path
+          required: true
+          schema: { type: integer }
+      responses:
+        '200':
+          description: All sessions revoked
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [revoked_count]
+                properties:
+                  revoked_count: { type: integer }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+  /auth/accounts/{account}/sessions/{tokenId}:
+    delete:
+      tags: [Auth]
+      summary: Revoke one active session token for a user account (System Administrator only)
+      operationId: authRevokeAccountSession
+      security: [ { bearerAuth: [] } ]
+      parameters:
+        - name: account
+          in: path
+          required: true
+          schema: { type: integer }
+        - name: tokenId
+          in: path
+          required: true
+          schema: { type: integer }
+      responses:
+        '204': { description: Session revoked }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
   /auth/accounts/{id}/temporary-password:
     post:
       tags: [Auth]
@@ -357,6 +542,94 @@ paths:
         '403': { $ref: '#/components/responses/Forbidden' }
         '404': { $ref: '#/components/responses/NotFound' }
         '422': { $ref: '#/components/responses/ValidationError' }
+  /auth/clearance-requests:
+    get:
+      tags: [Auth]
+      summary: List handover clearance-upgrade requests, pending first then newest (System Administrator only)
+      operationId: authListClearanceRequests
+      security: [ { bearerAuth: [] } ]
+      responses:
+        '200':
+          description: Clearance upgrade requests
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    type: array
+                    items: { type: object }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+  /auth/clearance-requests/{clearanceRequest}/approve:
+    post:
+      tags: [Auth]
+      summary: Approve a pending handover clearance-upgrade request (System Administrator only) — upgrades successor clearance to the requested level
+      operationId: authApproveClearanceRequest
+      security: [ { bearerAuth: [] } ]
+      parameters:
+        - name: clearanceRequest
+          in: path
+          required: true
+          schema: { type: integer }
+      responses:
+        '200':
+          description: Approved
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    type: object
+                    required: [id, status]
+                    properties:
+                      id: { type: integer }
+                      status: { type: string, enum: [approved] }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '422':
+          description: already_decided
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+  /auth/clearance-requests/{clearanceRequest}/reject:
+    post:
+      tags: [Auth]
+      summary: Reject a pending handover clearance-upgrade request (System Administrator only)
+      operationId: authRejectClearanceRequest
+      security: [ { bearerAuth: [] } ]
+      parameters:
+        - name: clearanceRequest
+          in: path
+          required: true
+          schema: { type: integer }
+      responses:
+        '200':
+          description: Rejected
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    type: object
+                    required: [id, status]
+                    properties:
+                      id: { type: integer }
+                      status: { type: string, enum: [rejected] }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '422':
+          description: already_decided
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
   /departments:
     get:
       tags: [Departments]
@@ -378,7 +651,7 @@ paths:
         '401': { $ref: '#/components/responses/Unauthorized' }
     post:
       tags: [Departments]
-      summary: Create a department (System Administrator or Knowledge Manager)
+      summary: Create a department with a mandatory reason (System Administrator only)
       operationId: createDepartment
       security: [ { bearerAuth: [] } ]
       requestBody:
@@ -387,10 +660,14 @@ paths:
           application/json:
             schema:
               type: object
-              required: [name]
+              required: [name, reason]
               properties:
-                name: { type: string }
+                name: { type: string, maxLength: 255 }
+                description: { type: string, maxLength: 2000, nullable: true }
+                name_ar: { type: string, maxLength: 255, nullable: true }
+                name_en: { type: string, maxLength: 255, nullable: true }
                 parent_id: { type: integer, nullable: true, description: Parent department, or null for a root department }
+                reason: { type: string, minLength: 1, maxLength: 500, description: Mandatory non-whitespace reason (1-500 characters) }
       responses:
         '201':
           description: Department created
@@ -403,11 +680,192 @@ paths:
                   data: { $ref: '#/components/schemas/Department' }
         '401': { $ref: '#/components/responses/Unauthorized' }
         '403': { $ref: '#/components/responses/Forbidden' }
+        '422':
+          description: Validation failed — e.g. missing/whitespace reason (1-500 non-whitespace characters), invalid name, inactive parent, or duplicate sibling name
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+  /departments/{department}:
+    put:
+      tags: [Departments]
+      summary: Rename or update metadata of an active department with a mandatory reason (System Administrator only)
+      operationId: updateDepartment
+      security: [ { bearerAuth: [] } ]
+      parameters:
+        - name: department
+          in: path
+          required: true
+          schema: { type: integer }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [name, reason]
+              properties:
+                name: { type: string, maxLength: 255 }
+                description: { type: string, maxLength: 2000, nullable: true }
+                name_ar: { type: string, maxLength: 255, nullable: true }
+                name_en: { type: string, maxLength: 255, nullable: true }
+                reason: { type: string, minLength: 1, maxLength: 500, description: Mandatory non-whitespace reason (1-500 characters) }
+      responses:
+        '200':
+          description: Department updated
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data: { $ref: '#/components/schemas/Department' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '422':
+          description: Validation failed — e.g. missing/whitespace reason (1-500 non-whitespace characters), archived department, or duplicate sibling name
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+  /departments/{department}/move-preview:
+    get:
+      tags: [Departments]
+      summary: Preview moving an active department to a new parent — lists users gaining or losing inherited access (System Administrator only)
+      operationId: previewMoveDepartment
+      security: [ { bearerAuth: [] } ]
+      parameters:
+        - name: department
+          in: path
+          required: true
+          schema: { type: integer }
+        - name: parent_id
+          in: query
+          required: false
+          schema: { type: integer, nullable: true }
+      responses:
+        '200':
+          description: Move impact preview (moved_subtree_departments, losing_access_users, gaining_access_users)
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data: { type: object }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '422': { $ref: '#/components/responses/ValidationError' }
+  /departments/{department}/move:
+    post:
+      tags: [Departments]
+      summary: Move an active department to a new active parent or root with a mandatory reason (System Administrator only)
+      operationId: moveDepartment
+      security: [ { bearerAuth: [] } ]
+      parameters:
+        - name: department
+          in: path
+          required: true
+          schema: { type: integer }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [reason]
+              properties:
+                parent_id: { type: integer, nullable: true }
+                reason: { type: string, maxLength: 500 }
+      responses:
+        '200':
+          description: Department moved
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data: { $ref: '#/components/schemas/Department' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '422': { $ref: '#/components/responses/ValidationError' }
+  /departments/{department}/archive-check:
+    get:
+      tags: [Departments]
+      summary: Inspect archive blockers for a department — active children, active users, active projects, and in-review documents (System Administrator only)
+      operationId: checkArchiveDepartment
+      security: [ { bearerAuth: [] } ]
+      parameters:
+        - name: department
+          in: path
+          required: true
+          schema: { type: integer }
+      responses:
+        '200':
+          description: Archive blockers summary and candidate destination departments
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data: { type: object }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+  /departments/{department}/resolve-blockers:
+    post:
+      tags: [Departments]
+      summary: Resolve department archive blockers atomically in-screen with a mandatory reason (System Administrator only)
+      operationId: resolveDepartmentBlockers
+      security: [ { bearerAuth: [] } ]
+      parameters:
+        - name: department
+          in: path
+          required: true
+          schema: { type: integer }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [action, reason]
+              properties:
+                action:
+                  type: string
+                  enum: [reassign_users, move_projects, archive_projects, return_documents_to_draft]
+                target_department_id: { type: integer, nullable: true }
+                user_ids:
+                  type: array
+                  items: { type: integer }
+                project_ids:
+                  type: array
+                  items: { type: integer }
+                document_ids:
+                  type: array
+                  items: { type: integer }
+                reason: { type: string, maxLength: 500 }
+      responses:
+        '200':
+          description: Updated archive blockers status
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data: { type: object }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
         '422': { $ref: '#/components/responses/ValidationError' }
   /departments/{id}/archive:
     post:
       tags: [Departments]
-      summary: Archive a department (System Administrator or Knowledge Manager). Blocked while it still has active sub-departments — the 422 response names them (blockers) so the screen can guide the fix.
+      summary: Archive a department with a mandatory reason (System Administrator only). Blocked while it still has active sub-departments, active users, active projects, or in-review documents — the 422 response names them (blockers) so the screen can guide the fix.
       operationId: archiveDepartment
       security: [ { bearerAuth: [] } ]
       parameters:
@@ -415,6 +873,15 @@ paths:
           in: path
           required: true
           schema: { type: integer }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [reason]
+              properties:
+                reason: { type: string, minLength: 1, maxLength: 500, description: Mandatory non-whitespace reason (1-500 characters) }
       responses:
         '200':
           description: Department archived (read-only for people who had access)
@@ -429,7 +896,7 @@ paths:
         '403': { $ref: '#/components/responses/Forbidden' }
         '404': { $ref: '#/components/responses/NotFound' }
         '422':
-          description: Blocked — e.g. has_active_sub_departments, with the blocking sub-department names in `blockers`
+          description: Validation failed (e.g. missing/whitespace reason) or blocked — e.g. already_archived, has_active_sub_departments, users_without_active_department, has_active_work, with the blocking names in `blockers`
           content:
             application/json:
               schema:
@@ -508,6 +975,60 @@ paths:
       responses:
         "201": { description: Created }
         "403": { description: Not allowed }
+  /projects/owners:
+    get:
+      summary: List active candidate project owners, optionally filtered to users with access to department_id (requires manage_projects)
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - { name: department_id, in: query, schema: { type: integer } }
+      responses:
+        "200": { description: OK }
+        "403": { description: Not allowed }
+  /projects/{project}:
+    get:
+      summary: Show one project with authorized linked notes, files, and documents (404 if missing or outside scope/clearance)
+      security: [{ bearerAuth: [] }]
+      parameters: [{ name: project, in: path, required: true, schema: { type: integer } }]
+      responses:
+        "200": { description: OK }
+        "404": { description: Not available (generic) }
+    put:
+      summary: Update a project (name, description, department_id, owner_id, confidentiality_level; requires manage_projects; archived projects are read-only)
+      security: [{ bearerAuth: [] }]
+      parameters: [{ name: project, in: path, required: true, schema: { type: integer } }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                name: { type: string, maxLength: 255 }
+                description: { type: string, maxLength: 2000, nullable: true }
+                department_id: { type: integer }
+                owner_id: { type: integer }
+                confidentiality_level: { type: string, enum: [public, internal, confidential] }
+      responses:
+        "200": { description: Updated }
+        "403": { description: Not allowed on destination department/clearance }
+        "404": { description: Not available (generic) }
+        "422": { description: project_archived / department_conflict / invalid_owner }
+    patch:
+      summary: Partially update a project (requires manage_projects)
+      security: [{ bearerAuth: [] }]
+      parameters: [{ name: project, in: path, required: true, schema: { type: integer } }]
+      responses:
+        "200": { description: Updated }
+        "403": { description: Not allowed }
+        "404": { description: Not available (generic) }
+        "422": { description: project_archived / department_conflict / invalid_owner }
+    delete:
+      summary: Delete a project (requires manage_projects)
+      security: [{ bearerAuth: [] }]
+      parameters: [{ name: project, in: path, required: true, schema: { type: integer } }]
+      responses:
+        "204": { description: Deleted }
+        "404": { description: Not available (generic) }
   /projects/{project}/archive:
     post:
       summary: Archive a project
@@ -557,6 +1078,43 @@ paths:
       parameters: [{ name: note, in: path, required: true, schema: { type: integer } }]
       responses:
         "200": { description: Trashed }
+  /notes/{note}/rename:
+    post:
+      summary: Atomically rename a note and record its previous title as an active alias (preserves identity and links)
+      security: [{ bearerAuth: [] }]
+      parameters: [{ name: note, in: path, required: true, schema: { type: integer } }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [title]
+              properties:
+                title: { type: string, maxLength: 255 }
+      responses:
+        "200": { description: Renamed }
+        "404": { description: Not available (generic) }
+        "409": { description: title_taken (returns suggested_title) or title_unavailable }
+        "422": { description: invalid_title or title_unchanged }
+  /notes/{note}/backlinks:
+    get:
+      summary: List authorized active notes that link to this note (unauthorized sources excluded cleanly)
+      security: [{ bearerAuth: [] }]
+      parameters: [{ name: note, in: path, required: true, schema: { type: integer } }]
+      responses:
+        "200": { description: OK }
+        "404": { description: Not available (generic) }
+  /notes/{note}/aliases/{alias}:
+    delete:
+      summary: Retire one previous-title alias of a note
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - { name: note, in: path, required: true, schema: { type: integer } }
+        - { name: alias, in: path, required: true, schema: { type: integer } }
+      responses:
+        "200": { description: Alias retired }
+        "404": { description: Not available (generic) }
   /notes/{note}/restore:
     post:
       summary: Restore a trashed note
@@ -608,11 +1166,23 @@ paths:
         "201": { description: Restored as a new version }
   /notes/{note}/export:
     get:
-      summary: Export one note (?format=md|pdf); links to notes the reader may not open render as generic unavailable text
+      summary: Export one note (?format=html|md|pdf, default html); unauthorized linked notes and embedded file images render as generic unavailable text
       security: [{ bearerAuth: [] }]
-      parameters: [{ name: note, in: path, required: true, schema: { type: integer } }]
+      parameters:
+        - { name: note, in: path, required: true, schema: { type: integer } }
+        - { name: format, in: query, required: false, schema: { type: string, enum: [html, md, pdf], default: html } }
       responses:
-        "200": { description: File download }
+        "200":
+          description: Exported note file (text/html; charset=UTF-8 for html, text/markdown; charset=UTF-8 for md, application/pdf for pdf)
+          content:
+            text/html:
+              schema: { type: string }
+            text/markdown:
+              schema: { type: string }
+            application/pdf:
+              schema: { type: string, format: binary }
+        "404": { description: Not available (generic) }
+        "500": { description: pdf_unavailable (when format=pdf and Arabic font is missing) }
   /files:
     get:
       summary: List files the user may read (filters folder_path, department_id, project_id, category, state, search; trash shows only own files)
@@ -881,6 +1451,14 @@ paths:
       responses:
         "200": { description: OK }
         "403": { description: Managers only }
+  /handovers/temporary-custody:
+    get:
+      tags: [Handover]
+      summary: List items currently held in the signed-in manager's temporary custody (Knowledge Manager / System Administrator)
+      security: [{ bearerAuth: [] }]
+      responses:
+        "200": { description: OK }
+        "403": { description: Managers only }
   /handovers/{user}/items:
     get:
       tags: [Handover]
@@ -925,6 +1503,57 @@ paths:
       responses:
         "200": { description: Per-item results (transferred / blocked) }
         "403": { description: Managers only }
+  /handovers/clearance-requests:
+    post:
+      tags: [Handover]
+      summary: Request a confidentiality clearance upgrade for a handover successor on a blocked item (Knowledge Manager / System Administrator)
+      security: [{ bearerAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [from_user_id, successor_id, item_type, item_id]
+              properties:
+                from_user_id: { type: integer }
+                successor_id: { type: integer }
+                item_type: { type: string, enum: [note, file, document, project] }
+                item_id: { type: integer }
+                reason: { type: string, maxLength: 500, nullable: true }
+      responses:
+        "201": { description: Clearance upgrade request created (or existing pending request returned) }
+        "403": { description: Managers only }
+        "404": { description: Departing user, successor, or item not found }
+        "422": { description: Successor already holds sufficient clearance or validation error }
+  /handovers/keep-temporarily:
+    post:
+      tags: [Handover]
+      summary: Keep selected blocked items in temporary custody of the signed-in Knowledge Manager / System Administrator (subject to per-item authorization)
+      security: [{ bearerAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [from_user_id, items]
+              properties:
+                from_user_id: { type: integer }
+                items:
+                  type: array
+                  minItems: 1
+                  items:
+                    type: object
+                    required: [item_type, item_id]
+                    properties:
+                      item_type: { type: string, enum: [note, file, document, project] }
+                      item_id: { type: integer }
+      responses:
+        "200": { description: Per-item results (transferred / blocked) }
+        "403": { description: Managers only }
+        "404": { description: Departing user not found }
+        "422": { description: Validation error }
 
   /home:
     get:
@@ -985,7 +1614,7 @@ paths:
         "403": { description: Administrators only }
     put:
       tags: [Platform]
-      summary: Update ONE section ({section, values}) with per-key validation; wired live — upload limit, trash days, password minimum, login lockout, reset thresholds, max sessions all read these values
+      summary: Update ONE section ({section, values, reason}) — validates the mandatory reason (1-500 non-whitespace chars) and every proposed value before applying atomically with no partial writes; wired live to upload limit, trash days, password minimum, login lockout, reset thresholds, max sessions
       security: [{ bearerAuth: [] }]
       requestBody:
         required: true
@@ -993,14 +1622,15 @@ paths:
           application/json:
             schema:
               type: object
-              required: [section, values]
+              required: [section, values, reason]
               properties:
                 section: { type: string, enum: [organization, content, security] }
                 values: { type: object, additionalProperties: true }
+                reason: { type: string, minLength: 1, maxLength: 500, description: Mandatory non-whitespace reason (1-500 characters) }
       responses:
         "200": { description: The saved section }
         "403": { description: Administrators only }
-        "422": { description: Invalid key or value }
+        "422": { description: reason_required (missing/whitespace/>500 chars) / invalid_section / validation (unknown key or invalid value — complete request rejected, prior values preserved) }
   /settings/logo:
     post:
       tags: [Platform]
@@ -1028,7 +1658,7 @@ paths:
   /settings/backups/{name}/restore:
     post:
       tags: [Platform]
-      summary: "Restore a backup — body {confirm: true} is REQUIRED; a pre-restore backup of the current state is taken first; database restored in foreign-key dependency order"
+      summary: "Restore a backup — BOTH {confirm: true} and {reason} (1-500 non-whitespace chars) are REQUIRED; a pre-restore backup of the current state is taken first; database restored in foreign-key dependency order"
       security: [{ bearerAuth: [] }]
       parameters: [{ name: name, in: path, required: true, schema: { type: string } }]
       requestBody:
@@ -1037,12 +1667,14 @@ paths:
           application/json:
             schema:
               type: object
+              required: [confirm, reason]
               properties:
-                confirm: { type: boolean }
+                confirm: { type: boolean, description: Must be boolean true to confirm restore }
+                reason: { type: string, minLength: 1, maxLength: 500, description: Mandatory non-whitespace reason (1-500 characters) }
       responses:
         "200": { description: Restored }
         "403": { description: Administrators only }
-        "422": { description: confirmation_required / restore_failed }
+        "422": { description: confirmation_required / reason_required / restore_failed }
   /settings/backups/{name}:
     delete:
       tags: [Platform]
@@ -1078,6 +1710,17 @@ paths:
       tags: [Platform]
       summary: Update my display preferences (partial updates allowed)
       security: [{ bearerAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                date_calendar: { type: string, enum: [gregorian, hijri], default: gregorian }
+                numerals: { type: string, enum: [western, eastern], default: western }
+                locale: { type: string, enum: [ar, en], default: ar, description: Interface language preference }
+                home_tour_completed: { type: boolean, default: false, description: First-use Home tour completion flag }
       responses:
         "200": { description: The saved preferences }
         "422": { description: Invalid value }
