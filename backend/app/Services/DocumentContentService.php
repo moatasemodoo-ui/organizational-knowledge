@@ -45,27 +45,43 @@ class DocumentContentService
         return array_values(array_unique($ids));
     }
 
+    /** IDs of stored files embedded as images (`fileImage` nodes) inside this document. */
+    public function extractFileImageIds(array $doc): array
+    {
+        $ids = [];
+        $this->walk($doc, function (array $node) use (&$ids) {
+            if (($node['type'] ?? null) === 'fileImage' && isset($node['attrs']['fileId'])) {
+                $id = (int) $node['attrs']['fileId'];
+                if ($id > 0) {
+                    $ids[] = $id;
+                }
+            }
+        });
+
+        return array_values(array_unique($ids));
+    }
+
     /**
      * Markdown export. $linkResolver(int $noteId, string $title): ?string
      * returns the visible label for an authorized link, or null when the
      * reader may not see it (renders as the generic "not available").
      */
-    public function toMarkdown(array $doc, callable $linkResolver): string
+    public function toMarkdown(array $doc, callable $linkResolver, ?callable $fileImageResolver = null): string
     {
         $blocks = [];
         foreach ($doc['content'] ?? [] as $node) {
-            $blocks[] = $this->blockMarkdown($node, $linkResolver);
+            $blocks[] = $this->blockMarkdown($node, $linkResolver, 0, $fileImageResolver);
         }
 
         return trim(implode("\n\n", array_filter($blocks, fn ($b) => $b !== '')))."\n";
     }
 
     /** Simple HTML export (used for PDF). Same link rule as Markdown. */
-    public function toHtml(array $doc, callable $linkResolver): string
+    public function toHtml(array $doc, callable $linkResolver, ?callable $fileImageResolver = null): string
     {
         $blocks = [];
         foreach ($doc['content'] ?? [] as $node) {
-            $blocks[] = $this->blockHtml($node, $linkResolver);
+            $blocks[] = $this->blockHtml($node, $linkResolver, $fileImageResolver);
         }
 
         return implode("\n", array_filter($blocks, fn ($b) => $b !== ''));
@@ -160,7 +176,7 @@ class DocumentContentService
         return $out;
     }
 
-    private function blockMarkdown(array $node, callable $linkResolver, int $depth = 0): string
+    private function blockMarkdown(array $node, callable $linkResolver, int $depth = 0, ?callable $fileImageResolver = null): string
     {
         $type = $node['type'] ?? '';
         $inline = fn () => $this->inlineChildrenMarkdown($node, $linkResolver);
@@ -178,7 +194,7 @@ class DocumentContentService
                 $i = 1;
                 foreach ($node['content'] ?? [] as $item) {
                     $marker = $type === 'bulletList' ? '-' : ($i++).'.';
-                    $lines[] = str_repeat('  ', $depth).$marker.' '.$this->listItemMarkdown($item, $linkResolver, $depth);
+                    $lines[] = str_repeat('  ', $depth).$marker.' '.$this->listItemMarkdown($item, $linkResolver, $depth, $fileImageResolver);
                 }
 
                 return implode("\n", $lines);
@@ -192,6 +208,15 @@ class DocumentContentService
                 return $this->tableMarkdown($node, $linkResolver);
             case 'image':
                 return '!['.($node['attrs']['alt'] ?? '').']('.($node['attrs']['src'] ?? '').')';
+            case 'fileImage':
+                $fileId = (int) ($node['attrs']['fileId'] ?? 0);
+                $alt = (string) ($node['attrs']['alt'] ?? '');
+                $resolved = $fileImageResolver !== null ? $fileImageResolver($fileId, $alt) : null;
+                if ($resolved === null) {
+                    return self::UNAVAILABLE;
+                }
+
+                return '!['.($resolved['alt'] ?? '').'](file:'.$fileId.')';
             default:
                 return $inline();
         }
@@ -207,12 +232,12 @@ class DocumentContentService
         return $out;
     }
 
-    private function listItemMarkdown(array $item, callable $linkResolver, int $depth): string
+    private function listItemMarkdown(array $item, callable $linkResolver, int $depth, ?callable $fileImageResolver = null): string
     {
         $parts = [];
         foreach ($item['content'] ?? [] as $child) {
             if (in_array($child['type'] ?? '', ['bulletList', 'orderedList'], true)) {
-                $parts[] = "\n".$this->blockMarkdown($child, $linkResolver, $depth + 1);
+                $parts[] = "\n".$this->blockMarkdown($child, $linkResolver, $depth + 1, $fileImageResolver);
             } else {
                 $parts[] = $this->inlineChildrenMarkdown($child, $linkResolver);
             }
@@ -284,7 +309,7 @@ class DocumentContentService
         return $out;
     }
 
-    private function blockHtml(array $node, callable $linkResolver): string
+    private function blockHtml(array $node, callable $linkResolver, ?callable $fileImageResolver = null): string
     {
         $type = $node['type'] ?? '';
         switch ($type) {
@@ -323,6 +348,15 @@ class DocumentContentService
                 return "<table>{$rows}</table>";
             case 'image':
                 return '<img src="'.htmlspecialchars((string) ($node['attrs']['src'] ?? ''), ENT_QUOTES, 'UTF-8').'" alt="'.htmlspecialchars((string) ($node['attrs']['alt'] ?? ''), ENT_QUOTES, 'UTF-8').'">';
+            case 'fileImage':
+                $fileId = (int) ($node['attrs']['fileId'] ?? 0);
+                $alt = (string) ($node['attrs']['alt'] ?? '');
+                $resolved = $fileImageResolver !== null ? $fileImageResolver($fileId, $alt) : null;
+                if ($resolved === null) {
+                    return '<p><span class="unavailable">'.self::UNAVAILABLE.'</span></p>';
+                }
+
+                return '<img src="'.htmlspecialchars((string) ($resolved['src'] ?? ''), ENT_QUOTES, 'UTF-8').'" alt="'.htmlspecialchars((string) ($resolved['alt'] ?? ''), ENT_QUOTES, 'UTF-8').'" style="max-width:100%;height:auto;">';
             default:
                 return $this->inlineChildrenHtml($node, $linkResolver);
         }

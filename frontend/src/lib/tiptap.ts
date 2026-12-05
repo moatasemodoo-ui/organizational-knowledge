@@ -1,4 +1,6 @@
+import { FileImageNodeView } from "@/components/notes/file-image-node";
 import { Extension, Node, mergeAttributes } from "@tiptap/core";
+import { ReactNodeViewRenderer } from "@tiptap/react";
 import StarterKit from "@tiptap/starter-kit";
 import { Table } from "@tiptap/extension-table/table";
 import { TableRow } from "@tiptap/extension-table/row";
@@ -104,6 +106,47 @@ export const NoteLink = Node.create({
   },
 });
 
+/**
+ * An embedded image bound to a stored File ID rather than copied bytes
+ * or raw web addresses, so authorization and security state are enforced
+ * on every read (KV-10).
+ */
+export const FileImage = Node.create({
+  name: "fileImage",
+  group: "block",
+  atom: true,
+  draggable: true,
+  selectable: true,
+
+  addAttributes() {
+    return {
+      fileId: { default: null },
+      alt: { default: "" },
+      accessible: { default: true },
+    };
+  },
+
+  parseHTML() {
+    return [{ tag: "div[data-file-image]" }, { tag: "span[data-file-image]" }];
+  },
+
+  renderHTML({ node, HTMLAttributes }) {
+    const accessible = node.attrs.accessible !== false;
+    return [
+      "div",
+      mergeAttributes(HTMLAttributes, {
+        "data-file-image": "",
+        "data-file-id": node.attrs.fileId != null ? String(node.attrs.fileId) : undefined,
+        "data-accessible": accessible ? "true" : "false",
+      }),
+    ];
+  },
+
+  addNodeView() {
+    return ReactNodeViewRenderer(FileImageNodeView);
+  },
+});
+
 /** The editor extension set. Undo history keeps the last 100 steps. */
 export function editorExtensions() {
   return [
@@ -113,6 +156,7 @@ export function editorExtensions() {
     }),
     Link.configure({ openOnClick: false }),
     Image.configure({ inline: false }),
+    FileImage,
     Table.configure({ resizable: false }),
     TableRow,
     TableCell,

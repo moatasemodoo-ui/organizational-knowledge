@@ -6,6 +6,7 @@ use App\Models\Note;
 use App\Models\NoteAlias;
 use App\Models\NoteLink;
 use App\Models\NoteVersion;
+use App\Models\StoredFile;
 use App\Models\Tag;
 use App\Models\User;
 use Illuminate\Support\Facades\DB;
@@ -227,32 +228,56 @@ class NoteService
             ->all();
     }
 
-    /** Refresh authorized noteLink titles on read; flag inaccessible targets cleanly without leaking titles. */
+    /** Refresh authorized noteLink and fileImage nodes on read; flag inaccessible targets cleanly without leaking metadata. */
     public function resolveNoteLinksForReader(User $user, array $doc): array
     {
         $targetIds = $this->content->extractLinkTargetIds($doc);
-        if ($targetIds === []) {
+        $fileIds = $this->content->extractFileImageIds($doc);
+        if ($targetIds === [] && $fileIds === []) {
             return $doc;
         }
 
-        $targets = Note::whereIn('id', $targetIds)->whereNull('trashed_at')->get()->keyBy('id');
-        $resolved = [];
-        foreach ($targetIds as $tid) {
-            $t = $targets->get($tid);
-            if ($t !== null && $this->authz()->can($user, 'notes.read', $t)) {
-                $resolved[$tid] = ['accessible' => true, 'title' => $t->title];
-            } else {
-                $resolved[$tid] = ['accessible' => false, 'title' => null];
+        $resolvedNotes = [];
+        if ($targetIds !== []) {
+            $targets = Note::whereIn('id', $targetIds)->whereNull('trashed_at')->get()->keyBy('id');
+            foreach ($targetIds as $tid) {
+                $t = $targets->get($tid);
+                if ($t !== null && $this->authz()->can($user, 'notes.read', $t)) {
+                    $resolvedNotes[$tid] = ['accessible' => true, 'title' => $t->title];
+                } else {
+                    $resolvedNotes[$tid] = ['accessible' => false, 'title' => null];
+                }
             }
         }
 
-        $walk = function (array $node) use (&$walk, $resolved): array {
+        $resolvedFiles = [];
+        if ($fileIds !== []) {
+            $files = StoredFile::whereIn('id', $fileIds)->get()->keyBy('id');
+            foreach ($fileIds as $fid) {
+                $f = $files->get($fid);
+                $allowed = $f !== null
+                    && in_array($f->state, [StoredFile::STATE_AVAILABLE, StoredFile::STATE_ARCHIVED], true)
+                    && $f->preview_class === StoredFile::PREVIEW_CLASS_PREVIEW
+                    && str_starts_with((string) $f->mime_type, 'image/')
+                    && $this->authz()->can($user, 'files.read', $f);
+                $resolvedFiles[$fid] = $allowed;
+            }
+        }
+
+        $walk = function (array $node) use (&$walk, $resolvedNotes, $resolvedFiles): array {
             if (($node['type'] ?? null) === 'noteLink' && isset($node['attrs']['noteId'])) {
                 $tid = (int) $node['attrs']['noteId'];
-                $info = $resolved[$tid] ?? ['accessible' => false, 'title' => null];
+                $info = $resolvedNotes[$tid] ?? ['accessible' => false, 'title' => null];
                 $node['attrs']['accessible'] = $info['accessible'];
                 if ($info['accessible'] && $info['title'] !== null) {
                     $node['attrs']['title'] = $info['title'];
+                }
+            } elseif (($node['type'] ?? null) === 'fileImage' && isset($node['attrs']['fileId'])) {
+                $fid = (int) $node['attrs']['fileId'];
+                $allowed = $resolvedFiles[$fid] ?? false;
+                $node['attrs']['accessible'] = $allowed;
+                if (! $allowed) {
+                    $node['attrs']['alt'] = '';
                 }
             }
             if (isset($node['content']) && is_array($node['content'])) {

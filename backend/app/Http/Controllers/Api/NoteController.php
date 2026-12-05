@@ -13,6 +13,7 @@ use App\Http\Resources\NoteVersionResource;
 use App\Models\Note;
 use App\Models\NoteAlias;
 use App\Models\NoteVersion;
+use App\Models\StoredFile;
 use App\Models\Template;
 use App\Services\AuditService;
 use App\Services\AuthorizationService;
@@ -22,6 +23,7 @@ use App\Services\PdfExportService;
 use App\Services\TemplateService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Storage;
 
 /**
  * Notes (Module 2). Every action re-checks AuthorizationService::can()
@@ -287,7 +289,7 @@ class NoteController extends Controller
         $draft = $note->drafts()->where('user_id', $user->id)->first();
 
         return response()->json(['data' => $draft ? [
-            'content' => $draft->content,
+            'content' => $this->notes->resolveNoteLinksForReader($user, $draft->content ?? []),
             'updated_at' => $draft->updated_at?->toISOString(),
         ] : null]);
     }
@@ -331,7 +333,12 @@ class NoteController extends Controller
             return $this->notFound();
         }
 
-        $versions = $note->versions()->with('creator')->orderByDesc('version_number')->get();
+        $versions = $note->versions()->with('creator')->orderByDesc('version_number')->get()
+            ->each(function (NoteVersion $v) use ($user) {
+                if (is_array($v->content)) {
+                    $v->content = $this->notes->resolveNoteLinksForReader($user, $v->content);
+                }
+            });
 
         return response()->json(['data' => NoteVersionResource::collection($versions)]);
     }
@@ -347,6 +354,12 @@ class NoteController extends Controller
         $to = $note->versions()->find($request->integer('to'));
         if ($from === null || $to === null) {
             return $this->notFound();
+        }
+
+        foreach ([$from, $to] as $ver) {
+            if (is_array($ver->content)) {
+                $ver->content = $this->notes->resolveNoteLinksForReader($user, $ver->content);
+            }
         }
 
         return response()->json(['data' => [
@@ -428,7 +441,7 @@ class NoteController extends Controller
             return response()->json(['code' => 'not_found', 'message' => 'Not available.'], 404);
         }
 
-        // A link is shown only when the exporter may read the target note;
+        // A link or embedded file image is shown only when the exporter may read it;
         // otherwise it renders as the generic "not available".
         $resolver = function (int $targetId, string $title) use ($user): ?string {
             $target = Note::find($targetId);
@@ -439,6 +452,26 @@ class NoteController extends Controller
             return $this->authz->can($user, 'notes.read', $target) ? $target->title : null;
         };
 
+        $fileImageResolver = function (int $fileId, string $alt) use ($user): ?array {
+            $file = StoredFile::find($fileId);
+            if ($file === null
+                || ! in_array($file->state, [StoredFile::STATE_AVAILABLE, StoredFile::STATE_ARCHIVED], true)
+                || $file->preview_class !== StoredFile::PREVIEW_CLASS_PREVIEW
+                || ! str_starts_with((string) $file->mime_type, 'image/')
+                || ! $this->authz->can($user, 'files.read', $file)) {
+                return null;
+            }
+            $bytes = Storage::disk($file->disk)->get($file->storagePath());
+            if ($bytes === null || $bytes === '') {
+                return null;
+            }
+
+            return [
+                'alt' => $alt !== '' ? $alt : $file->original_name,
+                'src' => 'data:'.$file->mime_type.';base64,'.base64_encode($bytes),
+            ];
+        };
+
         $format = $request->string('format', 'html')->toString();
 
         if ($format === 'pdf') {
@@ -447,7 +480,7 @@ class NoteController extends Controller
             // problem: the service logs it and we refuse with a clear
             // error instead of printing disconnected letters.
             try {
-                $bytes = $this->pdf->render($note->title, $this->content->toHtml($note->content, $resolver));
+                $bytes = $this->pdf->render($note->title, $this->content->toHtml($note->content, $resolver, $fileImageResolver));
             } catch (\RuntimeException) {
                 return response()->json([
                     'code' => 'pdf_unavailable',
@@ -462,7 +495,7 @@ class NoteController extends Controller
         }
 
         if ($format === 'md') {
-            $markdown = "# {$note->title}\n\n".$this->content->toMarkdown($note->content, $resolver);
+            $markdown = "# {$note->title}\n\n".$this->content->toMarkdown($note->content, $resolver, $fileImageResolver);
 
             return response($markdown, 200, [
                 'Content-Type' => 'text/markdown; charset=UTF-8',
@@ -470,7 +503,7 @@ class NoteController extends Controller
             ]);
         }
 
-        $bodyHtml = $this->content->toHtml($note->content, $resolver);
+        $bodyHtml = $this->content->toHtml($note->content, $resolver, $fileImageResolver);
         $safeTitle = e($note->title);
         $standaloneHtml = <<<HTML
 <!DOCTYPE html>

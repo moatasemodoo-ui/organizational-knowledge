@@ -417,6 +417,11 @@ export async function fetchFiles(params: {
   return data.data;
 }
 
+export async function fetchFile(id: number): Promise<StoredFile> {
+  const { data } = await api.get<{ data: StoredFile }>(`/files/${id}`);
+  return data.data;
+}
+
 export async function uploadFile(
   file: File,
   meta: {

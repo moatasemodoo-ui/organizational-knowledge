@@ -276,4 +276,24 @@ class FileTest extends TestCase
             'department_id' => $this->other->id,
         ])->assertForbidden();
     }
+
+    public function test_empty_sanitized_filename_is_rejected_and_image_stores_under_uuid(): void
+    {
+        $this->upload($this->contributor, '...', 'pngbytes')
+            ->assertUnprocessable()
+            ->assertJsonPath('code', 'invalid_file_name');
+
+        $response = $this->upload($this->contributor, 'photo.png', "\x89PNG\r\n\x1a\nclean", [
+            'category' => 'image',
+        ]);
+        $response->assertCreated()
+            ->assertJsonPath('data.state', 'available')
+            ->assertJsonPath('data.preview_class', 'preview')
+            ->assertJsonPath('data.original_name', 'photo.png');
+
+        $file = StoredFile::first();
+        $this->assertNotSame('photo.png', $file->stored_name);
+        $this->assertMatchesRegularExpression('/^[0-9a-f-]{36}\.png$/', $file->stored_name);
+        Storage::disk('local')->assertExists($file->storagePath());
+    }
 }

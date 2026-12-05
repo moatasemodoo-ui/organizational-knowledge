@@ -6,9 +6,11 @@ use App\Models\Department;
 use App\Models\Note;
 use App\Models\NoteDraft;
 use App\Models\Project;
+use App\Models\StoredFile;
 use App\Models\User;
 use Database\Seeders\TemplateSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Storage;
 use Tests\Support\ActsAsUsers;
 use Tests\TestCase;
 
@@ -512,5 +514,63 @@ class NoteTest extends TestCase
         $this->deleteJson("/api/notes/{$authorizedSrcId}")->assertOk();
         $this->getJson("/api/notes/{$targetId}")->assertOk()->assertJsonPath('data.backlinks_count', 0);
         unset($secretSrcId, $otherDeptSrcId);
+    }
+
+    public function test_embedded_file_image_respects_file_clearance_state_and_export(): void
+    {
+        Storage::fake('local');
+        Storage::disk('local')->put('files/uuid-img-1.png', "\x89PNG\r\n\x1a\nimgdata");
+
+        $file = StoredFile::create([
+            'original_name' => 'internal-chart.png',
+            'stored_name' => 'uuid-img-1.png',
+            'disk' => 'local',
+            'folder_path' => '',
+            'department_id' => $this->child->id,
+            'owner_id' => $this->contributor->id,
+            'confidentiality_level' => User::CLEARANCE_INTERNAL,
+            'category' => 'image',
+            'size' => 15,
+            'mime_type' => 'image/png',
+            'extension' => 'png',
+            'state' => StoredFile::STATE_AVAILABLE,
+            'preview_class' => StoredFile::PREVIEW_CLASS_PREVIEW,
+        ]);
+
+        // Public note embedding an internal image file (KV-10 criteria 3, 4, 5, 7)
+        $noteId = $this->createNote($this->contributor, [
+            'title' => 'Public Note With Internal File Image',
+            'confidentiality_level' => User::CLEARANCE_PUBLIC,
+            'content' => ['type' => 'doc', 'content' => [
+                ['type' => 'fileImage', 'attrs' => ['fileId' => $file->id, 'alt' => 'internal-chart.png']],
+            ]],
+        ])->json('data.id');
+
+        // Contributor (internal) sees accessible: true and filename metadata preserved
+        $this->asUser($this->contributor);
+        $this->getJson("/api/notes/{$noteId}")->assertOk()
+            ->assertJsonPath('data.content.content.0.attrs.accessible', true)
+            ->assertJsonPath('data.content.content.0.attrs.alt', 'internal-chart.png');
+
+        $mdContrib = $this->get("/api/notes/{$noteId}/export?format=md")->assertOk()->getContent();
+        $this->assertStringContainsString('internal-chart.png', $mdContrib);
+
+        // Public viewer can read the public note, but the embedded internal image is hidden cleanly
+        $this->asUser($this->viewer);
+        $viewerRes = $this->getJson("/api/notes/{$noteId}")->assertOk()
+            ->assertJsonPath('data.content.content.0.attrs.accessible', false)
+            ->assertJsonPath('data.content.content.0.attrs.alt', '');
+        $this->assertStringNotContainsString('internal-chart.png', json_encode($viewerRes->json('data.content')));
+
+        $mdViewer = $this->get("/api/notes/{$noteId}/export?format=md")->assertOk()->getContent();
+        $this->assertStringContainsString('غير متاح', $mdViewer);
+        $this->assertStringNotContainsString('internal-chart.png', $mdViewer);
+
+        // Trashing the file hides it even from its contributor author
+        $file->update(['state' => StoredFile::STATE_TRASHED, 'trashed_at' => now()]);
+        $this->asUser($this->contributor);
+        $this->getJson("/api/notes/{$noteId}")->assertOk()
+            ->assertJsonPath('data.content.content.0.attrs.accessible', false)
+            ->assertJsonPath('data.content.content.0.attrs.alt', '');
     }
 }

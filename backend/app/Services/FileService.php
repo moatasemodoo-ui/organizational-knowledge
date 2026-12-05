@@ -53,13 +53,27 @@ class FileService
         return implode('/', $parts);
     }
 
+    public function sanitizeOriginalName(string $raw): string
+    {
+        $base = basename(str_replace('\\', '/', $raw));
+        $clean = preg_replace('/[\x00-\x1F\x7F<>:"\/\\\\|?*]+/u', '', $base) ?? '';
+
+        return trim($clean);
+    }
+
     /**
-     * @throws UploadRejectedException blocked type / infected
+     * @throws UploadRejectedException blocked type / infected / invalid name
      * @throws NameConflictException   same name in the folder, no decision given
      */
     public function upload(User $user, UploadedFile $upload, array $data): StoredFile
     {
-        $originalName = $data['original_name'] ?? $upload->getClientOriginalName();
+        $originalName = $this->sanitizeOriginalName((string) ($data['original_name'] ?? $upload->getClientOriginalName()));
+        if ($originalName === '' || trim($originalName, '.') === '') {
+            throw new UploadRejectedException(
+                'اسم الملف غير صالح.',
+                'invalid_file_name',
+            );
+        }
         $extension = $this->extensionOf($originalName);
         $folderPath = $this->normalizeFolderPath($data['folder_path'] ?? '');
 

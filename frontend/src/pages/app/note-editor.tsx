@@ -548,10 +548,24 @@ function Editor({ note }: { note: NoteDetail }) {
       )}
       {dialog === "image" && (
         <ImageDialog
+          departmentId={note.department_id}
+          confidentialityLevel={note.confidentiality_level}
           onClose={() => setDialog(null)}
-          onInsert={(url) => {
+          onInsertUrl={(url) => {
             editor.chain().focus().setImage({ src: url }).run();
             setDialog(null);
+          }}
+          onInsertFile={(uploaded) => {
+            editor
+              .chain()
+              .focus()
+              .insertContent({
+                type: "fileImage",
+                attrs: { fileId: uploaded.id, alt: uploaded.original_name, accessible: true },
+              })
+              .run();
+            setDialog(null);
+            setTimeout(() => void syncNow(), 0);
           }}
         />
       )}
