@@ -187,12 +187,65 @@ class DocumentService
     /**
      * Plain-language status banner (DL-07): what state the document is
      * in, what happens next, and who must act — computed server-side so
-     * every client shows the same words.
+     * every client shows the same words in either Arabic or English.
      *
      * @return array{state: string, summary: string, next_step: string, actor: string, actor_name: ?string}
      */
-    public function statusBanner(Document $document): array
+    public function statusBanner(Document $document, string $locale = 'ar'): array
     {
+        if ($locale === 'en') {
+            $title = '"'.$document->title.'"';
+
+            return match ($document->status) {
+                Document::STATUS_DRAFT => $document->rejection_reason !== null
+                    ? [
+                        'state' => $document->status,
+                        'summary' => 'Returned for revision. Reason: '.$document->rejection_reason,
+                        'next_step' => 'Update the content and submit it for review again.',
+                        'actor' => 'author',
+                        'actor_name' => null,
+                    ]
+                    : [
+                        'state' => $document->status,
+                        'summary' => 'Draft — this document has not been submitted for review yet.',
+                        'next_step' => 'Submit it for review when it is ready.',
+                        'actor' => 'author',
+                        'actor_name' => null,
+                    ],
+                Document::STATUS_IN_REVIEW => $document->isClaimed()
+                    ? [
+                        'state' => $document->status,
+                        'summary' => 'In review — currently claimed by '.($document->claimer?->full_name ?? 'a reviewer').'.',
+                        'next_step' => 'Wait for the reviewer decision: approval or return with a written reason.',
+                        'actor' => 'reviewer',
+                        'actor_name' => $document->claimer?->full_name,
+                    ]
+                    : [
+                        'state' => $document->status,
+                        'summary' => 'Waiting for review — the first eligible reviewer to claim it will decide.',
+                        'next_step' => 'An eligible reviewer in this department will claim and review it.',
+                        'actor' => 'reviewers',
+                        'actor_name' => null,
+                    ],
+                Document::STATUS_APPROVED => [
+                    'state' => $document->status,
+                    'summary' => 'Approved — this is the current official version of '.$title.'.',
+                    'next_step' => $document->successor()->where('status', Document::STATUS_DRAFT)->exists()
+                        ? 'A newer draft version is in progress; this version remains official until the new one is approved.'
+                        : 'To make changes, create a new version; approved documents cannot be edited directly.',
+                    'actor' => 'none',
+                    'actor_name' => null,
+                ],
+                default => [ // archived
+                    'state' => $document->status,
+                    'summary' => 'Archived — previous version kept for reference only; no longer official.',
+                    'next_step' => 'No action required.',
+                    'actor' => 'none',
+                    'actor_name' => null,
+                ],
+            };
+        }
+
         $title = '«'.$document->title.'»';
 
         return match ($document->status) {

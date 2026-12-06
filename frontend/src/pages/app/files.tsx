@@ -5,7 +5,8 @@ import {
   useFiles,
   useProjects,
 } from "@/hooks/use-content";
-import { useTranslations } from "@/i18n";
+import { useLocale, useTranslations } from "@/i18n";
+import { localizeSystemName } from "@/lib/localize-system-text";
 import {
   contentError,
   downloadFile,
@@ -22,9 +23,13 @@ import {
 } from "@/services/content";
 import { useQueryClient } from "@tanstack/react-query";
 import { useMemo, useRef, useState } from "react";
+import { useSearchParams } from "react-router";
 import {
   emptyStateClass,
   filterInputClass,
+  modalBackdropClass,
+  modalPanelClass,
+  pillClass,
   secondaryBtnClass,
   tableScrollClass,
   tableWrapClass,
@@ -70,23 +75,45 @@ function formatSize(bytes: number): string {
   return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
 }
 
-const inputCls =
-  "h-11 rounded-lg border border-gray-300 bg-transparent px-4 py-2.5 text-sm shadow-theme-xs placeholder:text-gray-400 focus:border-brand-300 focus:outline-hidden focus:ring-3 focus:ring-brand-500/10 dark:border-gray-700 dark:bg-gray-900 dark:text-white";
 const btnCls =
-  "inline-flex items-center gap-1.5 rounded-lg border border-gray-200 bg-white px-3 py-1.5 text-xs font-semibold text-gray-600 shadow-xs transition hover:bg-gray-50 disabled:opacity-50 dark:border-gray-800 dark:bg-gray-900 dark:text-gray-300 dark:hover:bg-gray-800";
+  "inline-flex h-9 items-center justify-center gap-1.5 rounded-lg border border-gray-200 bg-white px-3 text-xs font-semibold text-gray-600 shadow-xs transition hover:bg-gray-50 disabled:opacity-50 dark:border-gray-800 dark:bg-gray-900 dark:text-gray-300 dark:hover:bg-gray-800";
+const uploadSecondaryBtnCls =
+  "inline-flex h-11 items-center justify-center gap-1.5 rounded-xl border border-gray-200 bg-white px-4 text-sm font-semibold text-gray-600 shadow-theme-xs transition hover:bg-gray-50 disabled:opacity-50 dark:border-gray-800 dark:bg-gray-900 dark:text-gray-300 dark:hover:bg-gray-800";
 
 export default function FilesPage() {
   const t = useTranslations("content");
+  const locale = useLocale();
   const { user } = useAuth();
   const queryClient = useQueryClient();
+  const [searchParams] = useSearchParams();
 
-  const [showTrash, setShowTrash] = useState(false);
+  const [showTrash, setShowTrash] = useState(() => searchParams.get("state") === "trashed");
   const [folder, setFolder] = useState<string | null>(null); // null = all folders
-  const [search, setSearch] = useState("");
+  const [search, setSearch] = useState(() => searchParams.get("search") ?? "");
+  const [filterDeptId, setFilterDeptId] = useState<number | undefined>(() => {
+    const v = searchParams.get("department_id");
+    return v ? Number(v) : undefined;
+  });
+  const [filterProjectId, setFilterProjectId] = useState<number | undefined>(() => {
+    const v = searchParams.get("project_id");
+    return v ? Number(v) : undefined;
+  });
+  const [filterState, setFilterState] = useState<string>(() => {
+    const v = searchParams.get("state");
+    return v && v !== "trashed" ? v : "";
+  });
 
   const departments = useDepartments();
   const projects = useProjects();
-  const filesQuery = useFiles(showTrash ? { state: "trashed" } : {});
+  const filesQuery = useFiles(
+    showTrash
+      ? { state: "trashed", department_id: filterDeptId, project_id: filterProjectId }
+      : {
+          state: filterState || undefined,
+          department_id: filterDeptId,
+          project_id: filterProjectId,
+        },
+  );
   const allFiles = useMemo(() => filesQuery.data ?? [], [filesQuery.data]);
 
   // Folder tree derived from the files themselves (folders are paths).
@@ -242,144 +269,159 @@ export default function FilesPage() {
   const conflictItem = queue.find((q) => q.status === "conflict");
 
   return (
-    <div className="mx-auto max-w-6xl p-4 md:p-6">
+    <div>
       <PageBreadcrumb pageTitle={t("files.title")} />
-      <div className="mb-6 flex flex-wrap items-center gap-2">
-        <span className="flex-1" />
-        <button type="button" className={secondaryBtnClass} onClick={() => setShowTrash((v) => !v)}>
-          {showTrash ? t("files.backToFiles") : t("files.trashView")}
-        </button>
-      </div>
 
-      {showTrash && (
-        <p className="mb-4 rounded-xl bg-gray-100 p-4 text-sm text-gray-600 dark:bg-gray-800 dark:text-gray-300">
-          {t("files.trashHint")}
-        </p>
-      )}
-      {notice && (
-        <p className="mb-4 rounded-xl bg-success-50 p-4 text-sm font-medium text-success-700 dark:bg-success-950/30 dark:text-success-400">
-          {notice}
-        </p>
-      )}
-
-      {!showTrash && (
-        <div
-          onDragOver={(e) => {
-            e.preventDefault();
-            setDragOver(true);
-          }}
-          onDragLeave={() => setDragOver(false)}
-          onDrop={(e) => {
-            e.preventDefault();
-            setDragOver(false);
-            if (e.dataTransfer.files.length) enqueue(e.dataTransfer.files, upFolder, false);
-          }}
-          className={`mb-6 rounded-2xl border-2 border-dashed bg-white p-5 transition sm:p-6 dark:bg-white/[0.03] ${
-            dragOver
-              ? "border-brand-400 bg-brand-50/60 dark:border-brand-500 dark:bg-brand-950/20"
-              : "border-gray-300 dark:border-gray-700"
-          }`}
-        >
-          <p className="mb-4 flex items-center gap-2 text-sm font-medium text-gray-700 dark:text-gray-200"><UploadIcon className="size-5 text-brand-500" />{t("files.dropHint")}</p>
-          <div className="flex flex-wrap items-end gap-2">
-            <label className="block">
-              <span className="mb-1.5 block text-xs font-medium text-gray-500 dark:text-gray-400">{t("editor.department")}</span>
-              <select value={effectiveDept} onChange={(e) => setUpDept(Number(e.target.value))} className={inputCls}>
-                {flattenDepartments(departments.data ?? []).map((d) => (
-                  <option key={d.id} value={d.id}>{d.label}</option>
-                ))}
-              </select>
-            </label>
-            <label className="block">
-              <span className="mb-1.5 block text-xs font-medium text-gray-500 dark:text-gray-400">{t("editor.project")}</span>
-              <select
-                value={upProject ?? ""}
-                onChange={(e) => setUpProject(e.target.value ? Number(e.target.value) : null)}
-                className={inputCls}
-              >
-                <option value="">{t("editor.noProject")}</option>
-                {(projects.data ?? []).map((p) => (
-                  <option key={p.id} value={p.id}>{p.name}</option>
-                ))}
-              </select>
-            </label>
-            <label className="block">
-              <span className="mb-1.5 block text-xs font-medium text-gray-500 dark:text-gray-400">{t("files.category")}</span>
-              <select value={upCategory} onChange={(e) => setUpCategory(e.target.value as FileCategory)} className={inputCls}>
-                {CATEGORIES.map((c) => (
-                  <option key={c} value={c}>{t(`files.categories.${c}`)}</option>
-                ))}
-              </select>
-            </label>
-            <label className="block">
-              <span className="mb-1.5 block text-xs font-medium text-gray-500 dark:text-gray-400">{t("editor.confidentiality")}</span>
-              <select value={upLevel} onChange={(e) => setUpLevel(e.target.value as Confidentiality)} className={inputCls}>
-                <option value="public">🟢 {t("editor.levels.public")}</option>
-                <option value="internal">🟡 {t("editor.levels.internal")}</option>
-                <option value="confidential">🔴 {t("editor.levels.confidential")}</option>
-              </select>
-            </label>
-            <label className="block">
-              <span className="mb-1.5 block text-xs font-medium text-gray-500 dark:text-gray-400">{t("files.folder")}</span>
-              <input value={upFolder} onChange={(e) => setUpFolder(e.target.value)} placeholder="projects/2026" className={inputCls} dir="ltr" />
-            </label>
+      <div className="-mt-3">
+        {showTrash && (
+          <div className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-xl bg-gray-100 p-3 text-sm text-gray-600 dark:bg-gray-800 dark:text-gray-300">
+            <p>{t("files.trashHint")}</p>
             <button
               type="button"
-              onClick={() => fileInputRef.current?.click()}
-              className="inline-flex h-11 items-center gap-1.5 rounded-xl bg-brand-500 px-4 text-xs font-bold text-white shadow-xs transition hover:bg-brand-600"
+              className={`${secondaryBtnClass} h-11 rounded-xl px-4 text-sm`}
+              onClick={() => setShowTrash(false)}
             >
-              {t("files.upload")}
+              {t("files.backToFiles")}
             </button>
-            <button type="button" onClick={() => folderInputRef.current?.click()} className={btnCls}>
-              {t("files.uploadFolder")}
-            </button>
-            <input
-              ref={fileInputRef}
-              type="file"
-              multiple
-              hidden
-              onChange={(e) => {
-                if (e.target.files) enqueue(e.target.files, upFolder, false);
-                e.target.value = "";
-              }}
-            />
-            <input
-              ref={(el) => {
-                folderInputRef.current = el;
-                el?.setAttribute("webkitdirectory", "");
-              }}
-              type="file"
-              multiple
-              hidden
-              onChange={(e) => {
-                if (e.target.files) enqueue(e.target.files, upFolder, true);
-                e.target.value = "";
-              }}
-            />
           </div>
+        )}
+        {notice && (
+          <p className="mb-4 rounded-xl bg-success-50 p-4 text-sm font-medium text-success-700 dark:bg-success-950/30 dark:text-success-400">
+            {notice}
+          </p>
+        )}
 
-          {queue.length > 0 && (
-            <ul className="mt-4 grid gap-2">
-              {queue.map((item) => (
-                <li key={item.key} className="rounded-xl border border-gray-100 bg-gray-50 p-3.5 text-sm dark:border-gray-800 dark:bg-gray-800/50">
-                  <div className="flex items-center justify-between gap-2">
-                    <span className="font-medium text-gray-800 dark:text-white">{item.file.name}</span>
-                    <span className="text-xs text-gray-500">
-                      {item.status === "done" && "✓"}
-                      {item.status === "error" && item.message}
-                      {item.status === "cancelled" && "—"}
-                      {(item.status === "uploading" || item.status === "waiting") && `${item.progress}%`}
-                    </span>
-                  </div>
-                  <div className="mt-2 h-2 overflow-hidden rounded-full bg-gray-200 dark:bg-gray-700">
-                    <div className="h-full rounded-full bg-brand-500 transition-all" style={{ width: `${item.progress}%` }} />
-                  </div>
-                </li>
-              ))}
-            </ul>
-          )}
-        </div>
-      )}
+        {!showTrash && (
+          <div
+            onDragOver={(e) => {
+              e.preventDefault();
+              setDragOver(true);
+            }}
+            onDragLeave={() => setDragOver(false)}
+            onDrop={(e) => {
+              e.preventDefault();
+              setDragOver(false);
+              if (e.dataTransfer.files.length) enqueue(e.dataTransfer.files, upFolder, false);
+            }}
+            className={`mb-4 rounded-2xl border-2 border-dashed bg-white px-4 py-3 transition dark:bg-white/[0.03] ${
+              dragOver
+                ? "border-brand-400 bg-brand-50/60 dark:border-brand-500 dark:bg-brand-950/20"
+                : "border-gray-300 dark:border-gray-700"
+            }`}
+          >
+            <p className="mb-2.5 flex items-center gap-2 text-sm font-medium text-gray-700 dark:text-gray-200"><UploadIcon className="size-5 text-brand-500" />{t("files.dropHint")}</p>
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-5">
+              <label className="block">
+                <span className="mb-1.5 block text-xs font-medium text-gray-500 dark:text-gray-400">{t("editor.department")}</span>
+                <select value={effectiveDept} onChange={(e) => setUpDept(Number(e.target.value))} className={`${filterInputClass} w-full`}>
+                  {flattenDepartments(departments.data ?? []).map((d) => (
+                    <option key={d.id} value={d.id}>{d.label}</option>
+                  ))}
+                </select>
+              </label>
+              <label className="block">
+                <span className="mb-1.5 block text-xs font-medium text-gray-500 dark:text-gray-400">{t("editor.project")}</span>
+                <select
+                  value={upProject ?? ""}
+                  onChange={(e) => setUpProject(e.target.value ? Number(e.target.value) : null)}
+                  className={`${filterInputClass} w-full`}
+                >
+                  <option value="">{t("editor.noProject")}</option>
+                  {(projects.data ?? []).map((p) => (
+                    <option key={p.id} value={p.id}>{p.name}</option>
+                  ))}
+                </select>
+              </label>
+              <label className="block">
+                <span className="mb-1.5 block text-xs font-medium text-gray-500 dark:text-gray-400">{t("files.category")}</span>
+                <select value={upCategory} onChange={(e) => setUpCategory(e.target.value as FileCategory)} className={`${filterInputClass} w-full`}>
+                  {CATEGORIES.map((c) => (
+                    <option key={c} value={c}>{t(`files.categories.${c}`)}</option>
+                  ))}
+                </select>
+              </label>
+              <label className="block">
+                <span className="mb-1.5 block text-xs font-medium text-gray-500 dark:text-gray-400">{t("editor.confidentiality")}</span>
+                <select value={upLevel} onChange={(e) => setUpLevel(e.target.value as Confidentiality)} className={`${filterInputClass} w-full`}>
+                  <option value="public">🟢 {t("editor.levels.public")}</option>
+                  <option value="internal">🟡 {t("editor.levels.internal")}</option>
+                  <option value="confidential">🔴 {t("editor.levels.confidential")}</option>
+                </select>
+              </label>
+              <label className="block">
+                <span className="mb-1.5 block text-xs font-medium text-gray-500 dark:text-gray-400">{t("files.folder")}</span>
+                <input value={upFolder} onChange={(e) => setUpFolder(e.target.value)} placeholder="projects/2026" className={`${filterInputClass} w-full`} dir="ltr" />
+              </label>
+            </div>
+            <div className="mt-3 flex flex-wrap items-center gap-3">
+              <button
+                type="button"
+                onClick={() => fileInputRef.current?.click()}
+                className="inline-flex h-11 items-center justify-center gap-1.5 rounded-xl bg-brand-500 px-4 text-sm font-semibold text-white shadow-xs transition hover:bg-brand-600"
+              >
+                {t("files.upload")}
+              </button>
+              <button type="button" onClick={() => folderInputRef.current?.click()} className={uploadSecondaryBtnCls}>
+                {t("files.uploadFolder")}
+              </button>
+              <div className="ms-auto flex items-center gap-4">
+                <span className="h-7 w-px bg-gray-300 dark:bg-gray-700" aria-hidden="true" />
+                <button
+                  type="button"
+                  className={`${secondaryBtnClass} h-11 rounded-xl px-4 text-sm font-semibold`}
+                  onClick={() => setShowTrash(true)}
+                >
+                  {t("files.trashView")}
+                </button>
+              </div>
+              <input
+                ref={fileInputRef}
+                type="file"
+                multiple
+                hidden
+                onChange={(e) => {
+                  if (e.target.files) enqueue(e.target.files, upFolder, false);
+                  e.target.value = "";
+                }}
+              />
+              <input
+                ref={(el) => {
+                  folderInputRef.current = el;
+                  el?.setAttribute("webkitdirectory", "");
+                }}
+                type="file"
+                multiple
+                hidden
+                onChange={(e) => {
+                  if (e.target.files) enqueue(e.target.files, upFolder, true);
+                  e.target.value = "";
+                }}
+              />
+            </div>
+
+            {queue.length > 0 && (
+              <ul className="mt-4 grid gap-2">
+                {queue.map((item) => (
+                  <li key={item.key} className="rounded-xl border border-gray-100 bg-gray-50 p-3.5 text-sm dark:border-gray-800 dark:bg-gray-800/50">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="font-medium text-gray-800 dark:text-white">{item.file.name}</span>
+                      <span className="text-xs text-gray-500">
+                        {item.status === "done" && "✓"}
+                        {item.status === "error" && item.message}
+                        {item.status === "cancelled" && "—"}
+                        {(item.status === "uploading" || item.status === "waiting") && `${item.progress}%`}
+                      </span>
+                    </div>
+                    <div className="mt-2 h-2 overflow-hidden rounded-full bg-gray-200 dark:bg-gray-700">
+                      <div className="h-full rounded-full bg-brand-500 transition-all" style={{ width: `${item.progress}%` }} />
+                    </div>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </div>
+        )}
+      </div>
 
       <p className="mb-4 text-xs text-gray-500 dark:text-gray-400">{t("files.foldersViewOnly")}</p>
 
@@ -424,12 +466,46 @@ export default function FilesPage() {
         </aside>
 
         <div>
-          <input
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            placeholder={t("notes.searchPlaceholder")}
-            className={`${filterInputClass} mb-4 w-full`}
-          />
+          <div className="mb-4 flex flex-wrap items-center gap-2">
+            <input
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              placeholder={t("notes.searchPlaceholder")}
+              className={`${filterInputClass} min-w-40 flex-1`}
+            />
+            <select
+              value={filterDeptId ?? ""}
+              onChange={(e) => setFilterDeptId(e.target.value ? Number(e.target.value) : undefined)}
+              className={filterInputClass}
+            >
+              <option value="">{t("notes.allDepartments")}</option>
+              {flattenDepartments(departments.data ?? []).map((d) => (
+                <option key={d.id} value={d.id}>{d.label}</option>
+              ))}
+            </select>
+            <select
+              value={filterProjectId ?? ""}
+              onChange={(e) => setFilterProjectId(e.target.value ? Number(e.target.value) : undefined)}
+              className={filterInputClass}
+            >
+              <option value="">{t("notes.allProjects")}</option>
+              {(projects.data ?? []).map((p) => (
+                <option key={p.id} value={p.id}>{p.name}</option>
+              ))}
+            </select>
+            {!showTrash && (
+              <select
+                value={filterState}
+                onChange={(e) => setFilterState(e.target.value)}
+                className={filterInputClass}
+              >
+                <option value="">{t("files.allFolders")}</option>
+                <option value="available">{t("files.states.available")}</option>
+                <option value="archived">{t("files.states.archived")}</option>
+                <option value="checking">{t("files.states.checking")}</option>
+              </select>
+            )}
+          </div>
           {visible.length === 0 && (
             <p className={emptyStateClass}>{t("files.empty")}</p>
           )}
@@ -438,15 +514,15 @@ export default function FilesPage() {
               <table className="w-full">
                 <tbody className={tbodyClass}>
                   {visible.map((file) => (
-                    <tr key={file.id} className="transition hover:bg-gray-50/60 dark:hover:bg-white/[0.02]">
-                      <td className={tdClass}>
-                        <p className="truncate text-sm font-semibold text-gray-800 dark:text-white">
+                    <tr key={file.id} className="h-14 transition hover:bg-gray-50/60 dark:hover:bg-white/[0.02]">
+                      <td className={`${tdClass} max-w-[300px]`}>
+                        <p title={file.original_name} className="truncate text-sm font-semibold text-gray-800 dark:text-white">
                           {file.original_name}
                         </p>
-                        <div className="mt-1 flex flex-wrap items-center gap-2 text-xs text-gray-500 dark:text-gray-400">
+                        <div className="mt-1 flex items-center gap-2 truncate text-xs text-gray-500 dark:text-gray-400">
                           <span>{t(`files.categories.${file.category}`)}</span>
                           <span>· {formatSize(file.size)}</span>
-                          <span>· {file.owner_name}</span>
+                          <span>· {localizeSystemName(file.owner_name, locale)}</span>
                           {file.folder_path && <span dir="ltr">· {file.folder_path}</span>}
                           <span>· {t(`files.previewClasses.${file.preview_class}`)}</span>
                         </div>
@@ -456,18 +532,16 @@ export default function FilesPage() {
                           </p>
                         )}
                       </td>
-                      <td className={tdClass}>
+                      <td className={`${tdClass} whitespace-nowrap`}>
                         <LevelBadge level={file.confidentiality_level} />
                       </td>
-                      <td className={tdClass}>
-                        <span
-                          className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-theme-xs font-medium ${STATE_STYLES[file.state]}`}
-                        >
+                      <td className={`${tdClass} whitespace-nowrap`}>
+                        <span className={`${pillClass} ${STATE_STYLES[file.state]}`}>
                           {t(`files.states.${file.state}`)}
                         </span>
                       </td>
                       <td className={tdClass}>
-                        <div className="flex flex-wrap gap-1.5">
+                        <div className="flex flex-wrap items-center justify-end gap-2">
                           {showTrash ? (
                             <>
                               <button type="button" className={btnCls} onClick={() => restoreFile(file.id).then(invalidate)}>
@@ -514,8 +588,8 @@ export default function FilesPage() {
       </div>
 
       {conflictItem && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 backdrop-blur-xs">
-          <div className="w-full max-w-md rounded-2xl border border-gray-200 bg-white p-6 shadow-theme-xl dark:border-gray-800 dark:bg-gray-900">
+        <div className={modalBackdropClass}>
+          <div className={modalPanelClass}>
             <h3 className="mb-1 text-base font-semibold text-gray-800 dark:text-white">{t("files.conflictTitle")}</h3>
             <p className="mb-1 text-sm font-medium text-gray-700 dark:text-gray-200">{conflictItem.file.name}</p>
             <p className="mb-4 text-sm text-gray-500">{t("files.conflictBody")}</p>
@@ -536,7 +610,7 @@ export default function FilesPage() {
 
       {preview && (
         <div className="fixed inset-0 z-50">
-          <div className="absolute inset-0 bg-black/50 backdrop-blur-xs" onClick={() => setPreview(null)} />
+          <div className="absolute inset-0 bg-gray-400/50 backdrop-blur-[32px]" onClick={() => setPreview(null)} />
           <div className="absolute inset-y-0 end-0 flex w-full max-w-xl flex-col overflow-auto bg-white p-6 shadow-theme-xl dark:bg-gray-900">
             <div className="mb-4 flex items-center justify-between gap-3">
               <p className="min-w-0 truncate text-base font-semibold text-gray-800 dark:text-white">{preview.name}</p>

@@ -6,22 +6,29 @@ import {
   createNoteFromTemplate,
   createProject,
   createTemplate,
+  deleteProject,
   exportNote,
   fetchAllTemplates,
   fetchFiles,
   fetchNote,
+  fetchNoteBacklinks,
   fetchNotes,
+  fetchProject,
+  fetchProjectOwners,
   fetchProjects,
   fetchTemplateSuggestions,
   fetchTemplates,
   fetchVersions,
+  renameNote,
   restoreNote,
   restoreVersion,
+  retireNoteAlias,
   retireTemplate,
   saveVersion,
   suggestTemplate,
   trashNote,
   updateNote,
+  updateProject,
   updateTemplate,
 } from "@/services/content";
 import { listDepartments, type DepartmentNode } from "@/services/auth";
@@ -47,8 +54,24 @@ export function useTemplates(all = false) {
   });
 }
 
-export function useProjects() {
-  return useQuery({ queryKey: ["projects"], queryFn: fetchProjects });
+export function useProjects(params?: Parameters<typeof fetchProjects>[0]) {
+  return useQuery({ queryKey: ["projects", params ?? {}], queryFn: () => fetchProjects(params) });
+}
+
+export function useProject(id: number | null) {
+  return useQuery({
+    queryKey: ["project", id],
+    queryFn: () => fetchProject(id as number),
+    enabled: id !== null,
+  });
+}
+
+export function useProjectOwners(departmentId?: number, enabled = true) {
+  return useQuery({
+    queryKey: ["project-owners", departmentId ?? null],
+    queryFn: () => fetchProjectOwners(departmentId),
+    enabled,
+  });
 }
 
 export function useNotes(params: Parameters<typeof fetchNotes>[0]) {
@@ -110,6 +133,41 @@ export function useUpdateNote(id: number) {
   });
 }
 
+export function useRenameNote(id: number) {
+  const qc = useQueryClient();
+  const invalidate = useInvalidate();
+  return useMutation({
+    mutationFn: (title: string) => renameNote(id, title),
+    onSuccess: (updated) => {
+      qc.setQueryData(["note", id], updated);
+      invalidate("notes");
+      invalidate("note");
+      invalidate("note-backlinks");
+    },
+  });
+}
+
+export function useRetireNoteAlias(noteId: number) {
+  const qc = useQueryClient();
+  const invalidate = useInvalidate();
+  return useMutation({
+    mutationFn: (aliasId: number) => retireNoteAlias(noteId, aliasId),
+    onSuccess: (updated) => {
+      qc.setQueryData(["note", noteId], updated);
+      invalidate("notes");
+      invalidate("note");
+    },
+  });
+}
+
+export function useNoteBacklinks(noteId: number | null) {
+  return useQuery({
+    queryKey: ["note-backlinks", noteId],
+    queryFn: () => fetchNoteBacklinks(noteId as number),
+    enabled: noteId !== null,
+  });
+}
+
 export function useSaveVersion(id: number) {
   const invalidate = useInvalidate();
   return useMutation({
@@ -151,7 +209,7 @@ export function useRestoreNote() {
 
 export function useExportNote() {
   return useMutation({
-    mutationFn: ({ id, format }: { id: number; format: "md" | "pdf" }) => exportNote(id, format),
+    mutationFn: ({ id, format }: { id: number; format: "html" | "md" | "pdf" }) => exportNote(id, format),
   });
 }
 
@@ -191,7 +249,37 @@ export function useCreateProject() {
   return useMutation({ mutationFn: createProject, onSuccess: () => invalidate("projects") });
 }
 
+export function useUpdateProject() {
+  const invalidate = useInvalidate();
+  return useMutation({
+    mutationFn: ({ id, payload }: { id: number; payload: Parameters<typeof updateProject>[1] }) =>
+      updateProject(id, payload),
+    onSuccess: () => {
+      invalidate("projects");
+      invalidate("project");
+    },
+  });
+}
+
 export function useArchiveProject() {
   const invalidate = useInvalidate();
-  return useMutation({ mutationFn: archiveProject, onSuccess: () => invalidate("projects") });
+  return useMutation({
+    mutationFn: (arg: number | { id: number; reason?: string }) =>
+      typeof arg === "number" ? archiveProject(arg) : archiveProject(arg.id, arg.reason),
+    onSuccess: () => {
+      invalidate("projects");
+      invalidate("project");
+    },
+  });
+}
+
+export function useDeleteProject() {
+  const invalidate = useInvalidate();
+  return useMutation({
+    mutationFn: deleteProject,
+    onSuccess: () => {
+      invalidate("projects");
+      invalidate("project");
+    },
+  });
 }

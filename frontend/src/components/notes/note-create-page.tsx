@@ -60,7 +60,7 @@ export function NoteCreatePage() {
   };
 
   return (
-    <div className="mx-auto max-w-3xl p-4 md:p-6">
+    <div className="mx-auto max-w-3xl">
       <Link to="/notes" className="mb-4 inline-block text-xs font-semibold text-brand-500 hover:text-brand-600">
         ← {t("notes.backToNotes")}
       </Link>

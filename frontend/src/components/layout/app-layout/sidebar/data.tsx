@@ -54,6 +54,11 @@ export const navItems: NavItem[] = [
     path: "/documents",
   },
   {
+    icon: <LayerIcon className="size-5" />,
+    key: "projects",
+    path: "/projects",
+  },
+  {
     icon: <CheckCircleIcon className="size-5" />,
     key: "review",
     path: "/review",
@@ -85,6 +90,7 @@ export const navItems: NavItem[] = [
     icon: <BoltIcon className="size-5" />,
     key: "settings",
     path: "/settings",
+    roles: ["system_administrator"],
   },
   {
     icon: <UsersIcon className="size-5" />,
@@ -96,7 +102,7 @@ export const navItems: NavItem[] = [
     icon: <LayerIcon className="size-5" />,
     key: "departments",
     path: "/admin/departments",
-    roles: ["system_administrator", "knowledge_manager"],
+    roles: ["system_administrator"],
   },
   {
     icon: <LayerIcon className="size-5" />,

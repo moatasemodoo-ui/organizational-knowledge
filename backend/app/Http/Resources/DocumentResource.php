@@ -4,6 +4,7 @@ namespace App\Http\Resources;
 
 use App\Models\Document;
 use App\Services\DocumentService;
+use App\Services\NoteService;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
@@ -32,7 +33,15 @@ class DocumentResource extends JsonResource
             'version_number' => $this->version_number,
             'supersedes_id' => $this->supersedes_id,
             'successor_id' => $this->when(isset($this->successor_id_value), fn () => $this->successor_id_value),
-            'content' => $this->when($detail, fn () => $this->content),
+            'content' => $this->when($detail, function () use ($request) {
+                $content = $this->content;
+                $user = $request->user();
+                if ($user !== null && is_array($content)) {
+                    return app(NoteService::class)->resolveNoteLinksForReader($user, $content);
+                }
+
+                return $content;
+            }),
             'plain_text' => $this->when($detail, fn () => $this->plain_text),
             'claimed_by' => $this->claimed_by,
             'claimed_by_name' => $this->whenLoaded('claimer', fn () => $this->claimer?->full_name),
@@ -43,7 +52,15 @@ class DocumentResource extends JsonResource
             'decided_at' => $this->decided_at?->toISOString(),
             'rejection_reason' => $this->rejection_reason,
             'days_waiting' => $this->resource->daysWaiting(),
-            'status_banner' => $this->when($detail, fn () => app(DocumentService::class)->statusBanner($this->resource)),
+            'status_banner' => $this->when($detail, function () use ($request) {
+                $rawLocale = $request->header('X-Locale')
+                    ?? $request->query('locale')
+                    ?? $request->user()?->preferences?->locale
+                    ?? 'ar';
+                $locale = str_starts_with(strtolower((string) $rawLocale), 'en') ? 'en' : 'ar';
+
+                return app(DocumentService::class)->statusBanner($this->resource, $locale);
+            }),
             'lineage' => $this->when($detail, fn () => collect($this->resource->lineage())->map(fn (Document $d) => [
                 'id' => $d->id,
                 'version_number' => $d->version_number,

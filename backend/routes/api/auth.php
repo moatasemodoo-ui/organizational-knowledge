@@ -29,6 +29,11 @@ Route::middleware('auth:sanctum')->group(function () {
     // Admin-only account management.
     Route::get('/auth/accounts', [AccountController::class, 'index']);
     Route::post('/auth/accounts', [AccountController::class, 'store']);
+    Route::put('/auth/accounts/{account}', [AccountController::class, 'update']);
+    Route::patch('/auth/accounts/{account}', [AccountController::class, 'update']);
+    Route::get('/auth/accounts/{account}/sessions', [AccountController::class, 'sessions']);
+    Route::delete('/auth/accounts/{account}/sessions', [AccountController::class, 'revokeAllSessions']);
+    Route::delete('/auth/accounts/{account}/sessions/{tokenId}', [AccountController::class, 'revokeSession']);
     Route::post('/auth/accounts/{account}/temporary-password', [AccountController::class, 'issueTempPassword']);
     Route::post('/auth/accounts/{account}/block', [AccountController::class, 'block']);
     Route::post('/auth/accounts/{account}/unblock', [AccountController::class, 'unblock']);
@@ -38,8 +43,18 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::post('/auth/reset-requests/{resetRequest}/approve', [ResetRequestController::class, 'approve']);
     Route::post('/auth/reset-requests/{resetRequest}/reject', [ResetRequestController::class, 'reject']);
 
-    // Departments: tree for everyone, create/archive for Admin / KM.
+    // Admin-only handover clearance-upgrade requests (KH-03.4).
+    Route::get('/auth/clearance-requests', [AccountController::class, 'clearanceRequests']);
+    Route::post('/auth/clearance-requests/{clearanceRequest}/approve', [AccountController::class, 'approveClearanceRequest']);
+    Route::post('/auth/clearance-requests/{clearanceRequest}/reject', [AccountController::class, 'rejectClearanceRequest']);
+
+    // Departments: tree for everyone, create/rename/move/archive for System Administrator only (SC-02.2).
     Route::get('/departments', [DepartmentController::class, 'index']);
     Route::post('/departments', [DepartmentController::class, 'store']);
+    Route::put('/departments/{department}', [DepartmentController::class, 'update']);
+    Route::get('/departments/{department}/move-preview', [DepartmentController::class, 'movePreview']);
+    Route::post('/departments/{department}/move', [DepartmentController::class, 'move']);
+    Route::get('/departments/{department}/archive-check', [DepartmentController::class, 'archiveCheck']);
+    Route::post('/departments/{department}/resolve-blockers', [DepartmentController::class, 'resolveBlockers']);
     Route::post('/departments/{department}/archive', [DepartmentController::class, 'archive']);
 });

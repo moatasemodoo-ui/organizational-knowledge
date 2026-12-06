@@ -1,7 +1,7 @@
+import LanguageSwitcher from "@/components/shared/header/language-switcher";
 import NotificationDropdown from "@/components/shared/header/notification-dropdown";
 import ThemeToggleButton from "@/components/shared/header/theme-toggler";
 import UserDropdown from "@/components/shared/header/user-dropdown";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Field } from "@/components/ui/field";
 import {
@@ -53,7 +53,7 @@ export default function AppHeader() {
           <Button
             variant="outline"
             size="icon"
-            className="size-10 text-gray-500 lg:size-11 dark:text-gray-400"
+            className="size-10 rounded-lg border-gray-200 text-gray-500 shadow-none lg:size-11 dark:border-gray-800 dark:bg-transparent dark:text-gray-400"
             onClick={toggleSidebar}
             aria-label={t("toggleSidebar")}
           >
@@ -84,7 +84,7 @@ export default function AppHeader() {
               }}
             >
               <Field className="xl:w-[380px]">
-                <InputGroup className="h-10 rounded-xl border-gray-200 bg-gray-50/50 dark:border-gray-800 dark:bg-gray-800/40">
+                <InputGroup className="h-10 rounded-xl border-gray-200 bg-gray-50/50 shadow-none focus-within:border-brand-400 focus-within:bg-white dark:border-gray-800 dark:bg-gray-800/40">
                   <InputGroupAddon align="inline-start">
                     <SearchIcon className="size-4 text-gray-400" />
                   </InputGroupAddon>
@@ -97,15 +97,14 @@ export default function AppHeader() {
                     className="text-sm text-gray-800 placeholder:text-gray-400 dark:text-white/90 dark:placeholder:text-gray-500"
                   />
                   <InputGroupAddon align="inline-end">
-                    <Badge
-                      variant="light"
-                      color="gray"
-                      size="sm"
-                      className="cursor-pointer gap-0.5 rounded-md border border-gray-200 bg-gray-100 px-1.5 py-0.5 font-mono text-[10px] text-gray-500 shadow-none dark:border-gray-700 dark:bg-gray-800 dark:text-gray-400"
+                    <button
+                      type="button"
+                      onClick={() => inputRef.current?.focus()}
+                      className="inline-flex items-center gap-0.5 rounded-md border border-gray-200 bg-gray-100 px-1.5 py-0.5 font-mono text-[10px] text-gray-500 transition hover:bg-gray-200 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-400"
                     >
                       <span>⌘</span>
                       <span>K</span>
-                    </Badge>
+                    </button>
                   </InputGroupAddon>
                 </InputGroup>
               </Field>
@@ -114,8 +113,10 @@ export default function AppHeader() {
         </div>
 
         {/* Right side content */}
-        <div className="flex w-full items-center justify-between gap-4 px-5 py-4 xl:w-auto xl:justify-end xl:px-0 xl:py-0">
-          <div className="flex items-center gap-2 2xsm:gap-3">
+        <div className="flex w-full items-center justify-between gap-3 px-3 pb-3 xl:w-auto xl:justify-end xl:px-0 xl:pb-0">
+          <div className="flex items-center gap-3">
+            <LanguageSwitcher />
+
             <ThemeToggleButton />
 
             <NotificationDropdown />

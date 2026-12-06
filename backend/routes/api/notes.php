@@ -28,6 +28,9 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::post('/notes/from-template', [NoteController::class, 'fromTemplate']);
     Route::get('/notes/{note}', [NoteController::class, 'show']);
     Route::put('/notes/{note}', [NoteController::class, 'update']);
+    Route::post('/notes/{note}/rename', [NoteController::class, 'rename']);
+    Route::get('/notes/{note}/backlinks', [NoteController::class, 'backlinks']);
+    Route::delete('/notes/{note}/aliases/{alias}', [NoteController::class, 'retireAlias']);
     Route::delete('/notes/{note}', [NoteController::class, 'destroy']);
     Route::post('/notes/{note}/restore', [NoteController::class, 'restore']);
     Route::get('/notes/{note}/draft', [NoteController::class, 'showDraft']);

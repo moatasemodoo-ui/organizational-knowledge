@@ -1,4 +1,7 @@
-import { ComponentCard } from "@/components/shared/component-card";
+import { EditorHelpDialog } from "@/components/notes/editor-help-dialog";
+import { AliasesPanel, BacklinksPanel, RenameNoteDialog } from "@/components/notes/note-panels";
+import { ComponentCard, secondaryBtnClass } from "@/components/shared/component-card";
+import { ArrowLeftIcon } from "@/icons";
 import { EditorToolbar } from "@/components/notes/editor-toolbar";
 import {
   ImageDialog,
@@ -23,7 +26,7 @@ import {
   useSaveVersion,
   useUpdateNote,
 } from "@/hooks/use-content";
-import { useTranslations } from "@/i18n";
+import { useLocale, useTranslations } from "@/i18n";
 import {
   analyzeDocument,
   applySuggestion,
@@ -40,7 +43,7 @@ import {
 import { EditorContent, useEditor } from "@tiptap/react";
 import { useQueryClient } from "@tanstack/react-query";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { Link, useParams } from "react-router";
+import { Link, useNavigate, useParams } from "react-router";
 import { LevelBadge } from "./notes";
 
 export { NoteCreatePage } from "@/components/notes/note-create-page";
@@ -84,16 +87,18 @@ export default function NoteEditorPage() {
   const { id } = useParams();
   const noteId = Number(id);
   const note = useNote(Number.isNaN(noteId) ? null : noteId);
+  const t = useTranslations("content");
 
   if (note.isLoading) return <p className="p-6 text-gray-500">…</p>;
   if (note.isError || !note.data) {
     return (
       <div className="mx-auto max-w-2xl p-6">
         <p className="rounded-2xl border border-dashed border-gray-300 p-8 text-center text-sm text-gray-500 dark:border-gray-700 dark:text-gray-400">
-          هذه الملاحظة غير متاحة.
+          {t("notes.notFound")}
         </p>
-        <Link to="/notes" className="mt-4 inline-block text-xs font-semibold text-brand-500 hover:text-brand-600">
-          ← عودة إلى الملاحظات
+        <Link to="/notes" className={`${secondaryBtnClass} mt-4`}>
+          <ArrowLeftIcon className="h-4 w-4 rtl:rotate-180" />
+          <span>{t("notes.backToNotes")}</span>
         </Link>
       </div>
     );
@@ -104,6 +109,7 @@ export default function NoteEditorPage() {
 function Editor({ note }: { note: NoteDetail }) {
   const t = useTranslations("content");
   const tGraph = useTranslations("graph");
+  const navigate = useNavigate();
   const { user } = useAuth();
   const canEdit = user !== null && user.role !== "viewer";
   const queryClient = useQueryClient();
@@ -115,13 +121,13 @@ function Editor({ note }: { note: NoteDetail }) {
   const exportMutation = useExportNote();
   const versionsQuery = useNoteVersions(note.id, false);
 
-  const [title, setTitle] = useState(note.title);
   const [docJson, setDocJson] = useState<TipTapDoc>(note.draft?.content ?? note.content);
   const [status, setStatus] = useState<SaveStatus>("synced");
   const [changeNote, setChangeNote] = useState("");
   const [showHistory, setShowHistory] = useState(false);
   const [comparePair, setComparePair] = useState<ComparePair | null>(null);
   const [dialog, setDialog] = useState<EditorDialogKind | null>(null);
+  const [showRename, setShowRename] = useState(false);
   const [metaError, setMetaError] = useState<string | null>(null);
   const [suggested, setSuggested] = useState<string | null>(null);
 
@@ -131,7 +137,6 @@ function Editor({ note }: { note: NoteDetail }) {
   const pauseTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const docTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const editorRef = useRef<ReturnType<typeof useEditor>>(null);
-  const titleInputRef = useRef<HTMLInputElement>(null);
   const lastServerJsonRef = useRef(
     JSON.stringify(note.draft?.content ?? note.content),
   );
@@ -246,14 +251,6 @@ function Editor({ note }: { note: NoteDetail }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [editor, serverJsonString]);
 
-  // Title follows the server copy whenever the field is not being
-  // edited (e.g. after a restore or a suggested-title save).
-  useEffect(() => {
-    if (document.activeElement !== titleInputRef.current) {
-      setTitle(note.title);
-    }
-  }, [note.title]);
-
   // While typing continuously, still sync at least every 30 seconds.
   useEffect(() => {
     const interval = setInterval(() => {
@@ -269,9 +266,10 @@ function Editor({ note }: { note: NoteDetail }) {
     };
   }, [syncNow]);
 
+  const locale = useLocale();
   const suggestions: Suggestion[] = useMemo(
-    () => analyzeDocument(docJson),
-    [docJson],
+    () => analyzeDocument(docJson, locale === "en" ? "en" : "ar"),
+    [docJson, locale],
   );
 
   if (!editor) return null;
@@ -288,7 +286,7 @@ function Editor({ note }: { note: NoteDetail }) {
     });
   };
 
-  const doExport = (format: "md" | "pdf") => {
+  const doExport = (format: "html" | "md" | "pdf") => {
     exportMutation.mutate(
       { id: note.id, format },
       {
@@ -300,7 +298,7 @@ function Editor({ note }: { note: NoteDetail }) {
           // names (/, :, *, …) — strip them before downloading.
           const safeTitle =
             note.title.replace(/[\\/:*?"<>|]/g, "").trim() || "note";
-          a.download = `${safeTitle}.${format === "md" ? "md" : "pdf"}`;
+          a.download = `${safeTitle}.${format}`;
           a.click();
           URL.revokeObjectURL(url);
         },
@@ -318,35 +316,48 @@ function Editor({ note }: { note: NoteDetail }) {
         ? "bg-blue-light-50 text-blue-light-500 dark:bg-blue-light-500/15 dark:text-blue-light-500"
         : "bg-success-50 text-success-600 dark:bg-success-500/15 dark:text-success-500";
 
-  const aliases = note.aliases ?? [];
-
   return (
-    <div className="mx-auto max-w-6xl p-4 md:p-6">
+    <div>
       <div className="mb-4 flex items-center justify-between gap-3">
-        <Link to="/notes" className="text-xs font-semibold text-brand-500 hover:text-brand-600">
-          ← {t("notes.backToNotes")}
+        <Link to="/notes" className={`${secondaryBtnClass} h-10 rounded-xl px-3.5 text-sm`}>
+          <ArrowLeftIcon className="size-4 rtl:rotate-180" />
+          <span>{t("notes.backToNotes")}</span>
         </Link>
-        <Link
-          to={`/graph?type=note&id=${note.id}`}
-          className="text-xs font-semibold text-brand-500 hover:text-brand-600"
-        >
-          {tGraph("title")}
-        </Link>
+        <div className="flex items-center gap-2">
+          {!canEdit && (
+            <button
+              type="button"
+              onClick={() => setDialog("help")}
+              className={`${secondaryBtnClass} h-10 rounded-xl px-3.5 text-sm`}
+            >
+              {t("editor.toolbar.help")}
+            </button>
+          )}
+          <Link
+            to={`/graph?type=note&id=${note.id}`}
+            className={`${secondaryBtnClass} h-10 rounded-xl px-3.5 text-sm`}
+          >
+            {tGraph("title")}
+          </Link>
+        </div>
       </div>
 
       {/* Editor surface (prototype NoteDetail composition): one white
           card holding title, meta strip, toolbar and the page itself. */}
       <div className="overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-xs dark:border-gray-800 dark:bg-gray-900">
         <div className="flex flex-wrap items-center gap-3 px-4 pt-5 sm:px-6">
-          <input
-            ref={titleInputRef}
-            value={title}
-            disabled={!canEdit}
-            onChange={(e) => setTitle(e.target.value)}
-            onBlur={() => title !== note.title && applyMeta({ title })}
-            placeholder={t("editor.titlePlaceholder")}
-            className="min-w-64 flex-1 bg-transparent text-xl font-bold text-gray-800 placeholder:text-gray-400 focus:outline-none dark:text-white"
-          />
+          <h1 className="min-w-64 flex-1 text-xl font-bold text-gray-800 dark:text-white">
+            {note.title}
+          </h1>
+          {canEdit && (
+            <button
+              type="button"
+              onClick={() => setShowRename(true)}
+              className={`${secondaryBtnClass} h-11 rounded-xl px-4 text-xs font-semibold`}
+            >
+              {t("editor.rename.button")}
+            </button>
+          )}
           <LevelBadge level={note.confidentiality_level} />
           <span
             className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-theme-xs font-medium ${statusPill}`}
@@ -362,29 +373,17 @@ function Editor({ note }: { note: NoteDetail }) {
         )}
         {metaError && (
           <div className="mx-4 mt-3 rounded-xl bg-error-50 p-4 text-sm font-medium text-error-700 sm:mx-6 dark:bg-error-950/30 dark:text-error-400">
-          <p>{metaError}</p>
-          {suggested && (
-            <button
-              type="button"
-              className="mt-1 font-medium underline"
-              // Keep focus in the title field on mousedown so its
-              // blur-save does not fire with the old title first and
-              // race this click.
-              onMouseDown={(e) => e.preventDefault()}
-              onClick={() => {
-                setTitle(suggested);
-                applyMeta({ title: suggested });
-              }}
-            >
-              {t("notes.useSuggested")}: {suggested}
-            </button>
-          )}
-        </div>
-        )}
-        {aliases.length > 0 && (
-          <p className="mt-3 px-4 text-xs text-gray-500 sm:px-6 dark:text-gray-400">
-            {t("editor.aliases")}: {aliases.join("، ")}
-          </p>
+            <p>{metaError}</p>
+            {suggested && (
+              <button
+                type="button"
+                className="mt-1 font-medium underline"
+                onClick={() => applyMeta({ title: suggested })}
+              >
+                {t("notes.useSuggested")}: {suggested}
+              </button>
+            )}
+          </div>
         )}
 
         <div className="mt-4">
@@ -392,7 +391,19 @@ function Editor({ note }: { note: NoteDetail }) {
         </div>
 
         {canEdit && <EditorToolbar editor={editor} onDialog={setDialog} />}
-        <EditorContent editor={editor} />
+        <div
+          onClick={(e) => {
+            const chip = (e.target as HTMLElement | null)?.closest<HTMLElement>("[data-note-link]");
+            if (!chip) return;
+            const targetId = chip.getAttribute("data-note-id");
+            const accessible = chip.getAttribute("data-accessible") !== "false";
+            if (targetId && accessible) {
+              navigate(`/notes/${targetId}`);
+            }
+          }}
+        >
+          <EditorContent editor={editor} />
+        </div>
       </div>
 
       <div className="mt-6 grid gap-4 md:gap-6 lg:grid-cols-12">
@@ -437,7 +448,7 @@ function Editor({ note }: { note: NoteDetail }) {
               <button type="button" className={btnCls} onClick={() => doExport("pdf")}>
                 {t("editor.export")}: {t("editor.exportPdf")}
               </button>
-              <button type="button" className={btnCls} onClick={() => doExport("md")}>
+              <button type="button" className={btnCls} onClick={() => doExport("html")}>
                 {t("editor.export")}: {t("editor.exportText")}
               </button>
             </div>
@@ -449,12 +460,21 @@ function Editor({ note }: { note: NoteDetail }) {
             <FormatAssistantPanel
               suggestions={suggestions}
               onApply={(suggestion) => {
-                const next = applySuggestion(docJson, suggestion, { title });
+                const next = applySuggestion(docJson, suggestion, { title: note.title });
                 editor.commands.setContent(next);
               }}
             />
           </div>
         )}
+      </div>
+
+      <div className="mt-6 grid gap-4 md:gap-6 lg:grid-cols-12">
+        <div className="lg:col-span-7">
+          <BacklinksPanel note={note} />
+        </div>
+        <div className="lg:col-span-5">
+          <AliasesPanel note={note} canEdit={canEdit} />
+        </div>
       </div>
 
       {showHistory && (
@@ -528,13 +548,29 @@ function Editor({ note }: { note: NoteDetail }) {
       )}
       {dialog === "image" && (
         <ImageDialog
+          departmentId={note.department_id}
+          confidentialityLevel={note.confidentiality_level}
           onClose={() => setDialog(null)}
-          onInsert={(url) => {
+          onInsertUrl={(url) => {
             editor.chain().focus().setImage({ src: url }).run();
             setDialog(null);
           }}
+          onInsertFile={(uploaded) => {
+            editor
+              .chain()
+              .focus()
+              .insertContent({
+                type: "fileImage",
+                attrs: { fileId: uploaded.id, alt: uploaded.original_name, accessible: true },
+              })
+              .run();
+            setDialog(null);
+            setTimeout(() => void syncNow(), 0);
+          }}
         />
       )}
+      {dialog === "help" && <EditorHelpDialog onClose={() => setDialog(null)} />}
+      {showRename && <RenameNoteDialog note={note} onClose={() => setShowRename(false)} />}
     </div>
   );
 }

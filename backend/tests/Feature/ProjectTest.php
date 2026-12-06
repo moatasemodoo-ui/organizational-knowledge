@@ -65,4 +65,66 @@ class ProjectTest extends TestCase
         $this->postJson('/api/projects', ['name' => 'مشروع المعرفة', 'department_id' => $this->dept->id])
             ->assertCreated();
     }
+
+    public function test_project_crud_and_department_conflict_guard(): void
+    {
+        $subDept = Department::factory()->create(['name' => 'قسم فرعي', 'parent_id' => $this->dept->id]);
+        $outsideDept = Department::factory()->create(['name' => 'قسم خارجي']);
+        $km = $this->user(User::ROLE_KNOWLEDGE_MANAGER);
+        $this->asUser($km);
+
+        $created = $this->postJson('/api/projects', [
+            'name' => 'مشروع متكامل',
+            'description' => 'وصف المشروع',
+            'department_id' => $this->dept->id,
+            'confidentiality_level' => User::CLEARANCE_INTERNAL,
+        ])->assertCreated()->json('data');
+
+        $id = $created['id'];
+        $this->assertSame('وصف المشروع', $created['description']);
+        $this->assertSame('active', $created['status']);
+
+        // View detail includes linked notes authorized for caller.
+        $note = \App\Models\Note::factory()->create([
+            'department_id' => $this->dept->id,
+            'owner_id' => $km->id,
+            'project_id' => $id,
+            'title' => 'ملاحظة ضمن المشروع',
+        ]);
+
+        $this->getJson("/api/projects/{$id}")
+            ->assertOk()
+            ->assertJsonPath('data.notes.0.id', $note->id);
+
+        // Moving to an out-of-scope department is forbidden (DOA-01).
+        $this->putJson("/api/projects/{$id}", [
+            'name' => 'مشروع محدث',
+            'department_id' => $outsideDept->id,
+        ])->assertForbidden();
+
+        // Moving to an authorized department while an associated note stays in old dept is blocked (PR-01.10).
+        $this->putJson("/api/projects/{$id}", [
+            'name' => 'مشروع محدث',
+            'department_id' => $subDept->id,
+        ])->assertUnprocessable()->assertJsonPath('code', 'department_conflict');
+
+        // Updating name/description succeeds and records audit.
+        $this->putJson("/api/projects/{$id}", [
+            'name' => 'مشروع محدث',
+            'description' => 'وصف معدل',
+        ])->assertOk()->assertJsonPath('data.name', 'مشروع محدث');
+
+        // Archive with reason makes project read-only (PR-01.15-16).
+        $this->postJson("/api/projects/{$id}/archive", ['reason' => 'انتهاء المرحلة'])
+            ->assertOk()
+            ->assertJsonPath('data.status', 'archived');
+        $this->putJson("/api/projects/{$id}", ['name' => 'تعديل بعد الأرشفة'])
+            ->assertUnprocessable()
+            ->assertJsonPath('code', 'project_archived');
+
+        // Delete removes project and clears link via nullOnDelete.
+        $this->deleteJson("/api/projects/{$id}")->assertNoContent();
+        $this->assertNull($note->fresh()->project_id);
+        $this->assertDatabaseHas('audit_logs', ['action' => 'project.deleted', 'item_id' => $id]);
+    }
 }

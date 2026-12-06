@@ -22,6 +22,13 @@ class NoteResource extends JsonResource
             'plain_text' => $this->when($this->showContent(), fn () => $this->plain_text),
             'tags' => $this->whenLoaded('tags', fn () => $this->tags->pluck('name')->all()),
             'aliases' => $this->whenLoaded('aliases', fn () => $this->aliases->pluck('title')->all()),
+            'alias_items' => $this->whenLoaded('aliases', fn () => $this->aliases->map(fn ($a) => [
+                'id' => $a->id,
+                'title' => $a->title,
+                'created_at' => $a->created_at?->toISOString(),
+            ])->values()->all()),
+            'backlinks' => $this->when(isset($this->backlinks_payload), fn () => $this->backlinks_payload),
+            'backlinks_count' => $this->when(isset($this->backlinks_payload), fn () => count($this->backlinks_payload)),
             'versions_count' => $this->when(isset($this->versions_count), fn () => (int) $this->versions_count),
             'draft' => $this->when(isset($this->draft_payload), fn () => $this->draft_payload),
             'trashed_at' => $this->trashed_at?->toISOString(),

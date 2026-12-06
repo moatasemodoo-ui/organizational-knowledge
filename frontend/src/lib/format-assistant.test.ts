@@ -153,4 +153,11 @@ describe("format assistant rules", () => {
     apply(d, "missing-main-heading");
     expect(d.content).toHaveLength(1);
   });
+
+  it("localizes rule messages in English when locale is en", () => {
+    const d = doc([p("Hello  world")]);
+    const enSuggestions = analyzeDocument(d, "en");
+    expect(enSuggestions[0].message).toMatch(/Start the note with a main heading/);
+    expect(enSuggestions[1].message).toMatch(/repeated spaces/);
+  });
 });

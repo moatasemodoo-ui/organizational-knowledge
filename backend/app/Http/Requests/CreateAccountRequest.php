@@ -17,7 +17,7 @@ class CreateAccountRequest extends FormRequest
             'role' => ['required', 'string', Rule::in(User::ROLES)],
             'capabilities' => ['sometimes', 'array'],
             'capabilities.*' => ['string', Rule::in(User::CAPABILITIES)],
-            'department_id' => ['required', 'integer', Rule::exists('departments', 'id')],
+            'department_id' => ['required', 'integer', Rule::exists('departments', 'id')->whereNull('archived_at')],
             'clearance' => ['required', 'string', Rule::in(array_keys(User::CLEARANCE_RANK))],
         ];
     }

@@ -20,7 +20,7 @@ export default function AppLayout({
     <SidebarProvider>
       <AppSidebar />
 
-      <SidebarInset className="bg-gray-50/50 dark:bg-gray-950">
+      <SidebarInset className="min-w-0 bg-gray-50/50 dark:bg-gray-950">
         <AppHeader />
 
         <div className={getRouteSpecificStyles()}>{children ?? <Outlet />}</div>

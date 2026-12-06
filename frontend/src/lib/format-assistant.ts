@@ -63,6 +63,71 @@ export const RULES = [
 
 export type RuleKey = (typeof RULES)[number];
 
+export type AssistantLocale = "ar" | "en";
+
+const RULE_MESSAGES: Record<RuleKey, Record<AssistantLocale, string>> = {
+  "missing-main-heading": {
+    ar: "ابدأ الملاحظة بعنوان رئيسي حتى تظهر مرتبة من أول نظرة.",
+    en: "Start the note with a main heading so it looks organized at a glance.",
+  },
+  "empty-heading": {
+    ar: "يوجد عنوان فارغ لا يحتوي على نص.",
+    en: "There is an empty heading with no text.",
+  },
+  "heading-level-skip": {
+    ar: "ترتيب العناوين يقفز مستوى كاملًا؛ الأفضل أن تتدرج العناوين دون قفز.",
+    en: "Heading levels skip a step; it is cleaner to step down in order.",
+  },
+  "multiple-main-headings": {
+    ar: "يوجد أكثر من عنوان رئيسي؛ اجعل للملاحظة عنوانًا رئيسيًا واحدًا.",
+    en: "There is more than one main heading; keep a single main heading for the note.",
+  },
+  "heading-too-long": {
+    ar: "هذا العنوان طويل جدًا؛ الأفضل تحويله إلى فقرة عادية.",
+    en: "This heading is very long; consider turning it into a normal paragraph.",
+  },
+  "long-paragraph": {
+    ar: "هذه الفقرة طويلة جدًا؛ تقسيمها إلى فقرتين يجعلها أسهل في القراءة.",
+    en: "This paragraph is very long; splitting it into two makes it easier to read.",
+  },
+  "consecutive-empty-paragraphs": {
+    ar: "توجد فقرات فارغة متتالية تضيف فراغًا زائدًا.",
+    en: "There are consecutive empty paragraphs adding extra blank space.",
+  },
+  "trailing-empty-paragraph": {
+    ar: "تنتهي الملاحظة بفقرة فارغة لا حاجة لها.",
+    en: "The note ends with an unnecessary empty paragraph.",
+  },
+  "multiple-spaces": {
+    ar: "توجد مسافات مكررة داخل النص.",
+    en: "There are repeated spaces inside the text.",
+  },
+  "space-before-punctuation": {
+    ar: "توجد مسافة قبل علامة ترقيم؛ علامات الترقيم تلتصق بما قبلها.",
+    en: "There is a space before a punctuation mark; punctuation attaches to the preceding word.",
+  },
+  "missing-space-after-punctuation": {
+    ar: "تنقص مسافة بعد علامة ترقيم بين كلمتين.",
+    en: "A space is missing after punctuation between two words.",
+  },
+  "empty-list-item": {
+    ar: "توجد نقطة فارغة داخل القائمة.",
+    en: "There is an empty item inside the list.",
+  },
+  "table-without-header-row": {
+    ar: "الصف الأول في الجدول ليس صف عناوين؛ تمييزه يجعل الجدول أوضح.",
+    en: "The first row of the table is not a header row; marking it clarifies the table.",
+  },
+  "bare-url-not-linked": {
+    ar: "يوجد عنوان موقع مكتوب كنص عادي؛ تحويله إلى رابط يجعله قابلًا للضغط.",
+    en: "A web address is written as plain text; converting it to a link makes it clickable.",
+  },
+  "empty-code-block": {
+    ar: "يوجد مربع نص فارغ لا يحتوي على أي محتوى.",
+    en: "There is an empty code block with no content.",
+  },
+};
+
 const LONG_PARAGRAPH_CHARS = 600;
 const LONG_HEADING_CHARS = 80;
 
@@ -96,9 +161,10 @@ function blockHasPattern(block: TipTapNode, pattern: RegExp): boolean {
   return found;
 }
 
-export function analyzeDocument(doc: TipTapDoc): Suggestion[] {
+export function analyzeDocument(doc: TipTapDoc, locale: AssistantLocale = "ar"): Suggestion[] {
   const suggestions: Suggestion[] = [];
   const blocks = doc.content ?? [];
+  const msg = (rule: RuleKey) => RULE_MESSAGES[rule][locale];
 
   // 1. The document should start with a main heading (the title).
   if (blocks.length > 0) {
@@ -106,7 +172,7 @@ export function analyzeDocument(doc: TipTapDoc): Suggestion[] {
     if (!(first.type === "heading" && first.attrs?.level === 1)) {
       suggestions.push({
         rule: "missing-main-heading",
-        message: "ابدأ الملاحظة بعنوان رئيسي حتى تظهر مرتبة من أول نظرة.",
+        message: msg("missing-main-heading"),
         path: [],
       });
     }
@@ -124,7 +190,7 @@ export function analyzeDocument(doc: TipTapDoc): Suggestion[] {
       if (text === "") {
         suggestions.push({
           rule: "empty-heading",
-          message: "يوجد عنوان فارغ لا يحتوي على نص.",
+          message: msg("empty-heading"),
           path: [index],
         });
       }
@@ -132,7 +198,7 @@ export function analyzeDocument(doc: TipTapDoc): Suggestion[] {
       if (previousHeadingLevel > 0 && level > previousHeadingLevel + 1) {
         suggestions.push({
           rule: "heading-level-skip",
-          message: "ترتيب العناوين يقفز مستوى كاملًا؛ الأفضل أن تتدرج العناوين دون قفز.",
+          message: msg("heading-level-skip"),
           path: [index],
         });
       }
@@ -141,7 +207,7 @@ export function analyzeDocument(doc: TipTapDoc): Suggestion[] {
         if (seenMainHeading) {
           suggestions.push({
             rule: "multiple-main-headings",
-            message: "يوجد أكثر من عنوان رئيسي؛ اجعل للملاحظة عنوانًا رئيسيًا واحدًا.",
+            message: msg("multiple-main-headings"),
             path: [index],
           });
         }
@@ -151,7 +217,7 @@ export function analyzeDocument(doc: TipTapDoc): Suggestion[] {
       if (text.length > LONG_HEADING_CHARS) {
         suggestions.push({
           rule: "heading-too-long",
-          message: "هذا العنوان طويل جدًا؛ الأفضل تحويله إلى فقرة عادية.",
+          message: msg("heading-too-long"),
           path: [index],
         });
       }
@@ -162,7 +228,7 @@ export function analyzeDocument(doc: TipTapDoc): Suggestion[] {
     if (block.type === "paragraph" && nodeText(block).trim().length > LONG_PARAGRAPH_CHARS) {
       suggestions.push({
         rule: "long-paragraph",
-        message: "هذه الفقرة طويلة جدًا؛ تقسيمها إلى فقرتين يجعلها أسهل في القراءة.",
+        message: msg("long-paragraph"),
         path: [index],
       });
     }
@@ -177,7 +243,7 @@ export function analyzeDocument(doc: TipTapDoc): Suggestion[] {
     ) {
       suggestions.push({
         rule: "consecutive-empty-paragraphs",
-        message: "توجد فقرات فارغة متتالية تضيف فراغًا زائدًا.",
+        message: msg("consecutive-empty-paragraphs"),
         path: [index],
       });
     }
@@ -186,7 +252,7 @@ export function analyzeDocument(doc: TipTapDoc): Suggestion[] {
     if (index === blocks.length - 1 && block.type === "paragraph" && isEmptyBlock(block) && blocks.length > 1) {
       suggestions.push({
         rule: "trailing-empty-paragraph",
-        message: "تنتهي الملاحظة بفقرة فارغة لا حاجة لها.",
+        message: msg("trailing-empty-paragraph"),
         path: [index],
       });
     }
@@ -195,7 +261,7 @@ export function analyzeDocument(doc: TipTapDoc): Suggestion[] {
     if (blockHasPattern(block, / {2,}/)) {
       suggestions.push({
         rule: "multiple-spaces",
-        message: "توجد مسافات مكررة داخل النص.",
+        message: msg("multiple-spaces"),
         path: [index],
       });
     }
@@ -204,7 +270,7 @@ export function analyzeDocument(doc: TipTapDoc): Suggestion[] {
     if (blockHasPattern(block, /\s+[،؛؟!.,:;]/)) {
       suggestions.push({
         rule: "space-before-punctuation",
-        message: "توجد مسافة قبل علامة ترقيم؛ علامات الترقيم تلتصق بما قبلها.",
+        message: msg("space-before-punctuation"),
         path: [index],
       });
     }
@@ -213,7 +279,7 @@ export function analyzeDocument(doc: TipTapDoc): Suggestion[] {
     if (blockHasPattern(block, /[\p{L}][.؟!،](?=\p{L})/u)) {
       suggestions.push({
         rule: "missing-space-after-punctuation",
-        message: "تنقص مسافة بعد علامة ترقيم بين كلمتين.",
+        message: msg("missing-space-after-punctuation"),
         path: [index],
       });
     }
@@ -224,7 +290,7 @@ export function analyzeDocument(doc: TipTapDoc): Suggestion[] {
         if (isEmptyBlock(item)) {
           suggestions.push({
             rule: "empty-list-item",
-            message: "توجد نقطة فارغة داخل القائمة.",
+            message: msg("empty-list-item"),
             path: [index, itemIndex],
           });
         }
@@ -238,7 +304,7 @@ export function analyzeDocument(doc: TipTapDoc): Suggestion[] {
       if (cells.length > 0 && cells.every((cell) => cell.type === "tableCell")) {
         suggestions.push({
           rule: "table-without-header-row",
-          message: "الصف الأول في الجدول ليس صف عناوين؛ تمييزه يجعل الجدول أوضح.",
+          message: msg("table-without-header-row"),
           path: [index],
         });
       }
@@ -253,7 +319,7 @@ export function analyzeDocument(doc: TipTapDoc): Suggestion[] {
     if (bareUrl) {
       suggestions.push({
         rule: "bare-url-not-linked",
-        message: "يوجد عنوان موقع مكتوب كنص عادي؛ تحويله إلى رابط يجعله قابلًا للضغط.",
+        message: msg("bare-url-not-linked"),
         path: [index],
       });
     }
@@ -262,7 +328,7 @@ export function analyzeDocument(doc: TipTapDoc): Suggestion[] {
     if (block.type === "codeBlock" && isEmptyBlock(block)) {
       suggestions.push({
         rule: "empty-code-block",
-        message: "يوجد مربع نص فارغ لا يحتوي على أي محتوى.",
+        message: msg("empty-code-block"),
         path: [index],
       });
     }

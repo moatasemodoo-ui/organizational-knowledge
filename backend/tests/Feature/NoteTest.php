@@ -6,9 +6,11 @@ use App\Models\Department;
 use App\Models\Note;
 use App\Models\NoteDraft;
 use App\Models\Project;
+use App\Models\StoredFile;
 use App\Models\User;
 use Database\Seeders\TemplateSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Storage;
 use Tests\Support\ActsAsUsers;
 use Tests\TestCase;
 
@@ -160,6 +162,32 @@ class NoteTest extends TestCase
         $this->asUser($this->km);
         $response = $this->get("/api/notes/{$linkerId}/export?format=md");
         $this->assertStringContainsString('وثيقة سرية', $response->getContent());
+    }
+
+    public function test_export_html_returns_standalone_html_and_hides_unauthorized_links(): void
+    {
+        $secretId = $this->createNote($this->km, [
+            'title' => 'وثيقة سرية جدا',
+            'department_id' => $this->root->id,
+            'confidentiality_level' => User::CLEARANCE_CONFIDENTIAL,
+        ])->json('data.id');
+
+        $linkedDoc = ['type' => 'doc', 'content' => [
+            ['type' => 'paragraph', 'content' => [
+                ['type' => 'text', 'text' => 'نص تجريبي '],
+                ['type' => 'noteLink', 'attrs' => ['noteId' => $secretId, 'title' => 'وثيقة سرية جدا']],
+            ]],
+        ]];
+        $linkerId = $this->createNote($this->contributor, ['title' => 'ملاحظة HTML', 'content' => $linkedDoc])->json('data.id');
+
+        $this->asUser($this->contributor);
+        $response = $this->get("/api/notes/{$linkerId}/export?format=html");
+        $response->assertOk()->assertHeader('Content-Type', 'text/html; charset=UTF-8');
+        $body = $response->getContent();
+        $this->assertStringContainsString('<!DOCTYPE html>', $body);
+        $this->assertStringContainsString('<h1>ملاحظة HTML</h1>', $body);
+        $this->assertStringContainsString('غير متاح', $body);
+        $this->assertStringNotContainsString('وثيقة سرية جدا', $body);
     }
 
     public function test_draft_upsert_is_a_single_row_and_never_a_version(): void
@@ -332,5 +360,217 @@ class NoteTest extends TestCase
         $this->getJson("/api/notes/{$id}/export?format=pdf")
             ->assertStatus(500)
             ->assertJsonPath('code', 'pdf_unavailable');
+    }
+
+    public function test_formal_rename_creates_alias_atomically_and_preserves_identity_and_links(): void
+    {
+        $targetId = $this->createNote($this->contributor, ['title' => 'Original Title'])->json('data.id');
+        $linkedDoc = ['type' => 'doc', 'content' => [
+            ['type' => 'paragraph', 'content' => [
+                ['type' => 'noteLink', 'attrs' => ['noteId' => $targetId, 'title' => 'Original Title']],
+            ]],
+        ]];
+        $linkerId = $this->createNote($this->contributor, ['title' => 'Linker Note', 'content' => $linkedDoc])->json('data.id');
+
+        $this->asUser($this->contributor);
+        // Reject blank / whitespace title
+        $this->postJson("/api/notes/{$targetId}/rename", ['title' => '   '])->assertUnprocessable();
+
+        $res = $this->postJson("/api/notes/{$targetId}/rename", ['title' => 'Updated Title'])->assertOk();
+        $res->assertJsonPath('data.id', $targetId)
+            ->assertJsonPath('data.title', 'Updated Title')
+            ->assertJsonPath('data.owner_id', $this->contributor->id)
+            ->assertJsonPath('data.department_id', $this->child->id)
+            ->assertJsonPath('data.aliases.0', 'Original Title');
+
+        // Old title finds this note in search list via alias
+        $this->getJson('/api/notes?search=Original%20Title')->assertOk()->assertJsonPath('data.0.id', $targetId);
+
+        // Link remains bound to target id & updated title renders on read
+        $this->assertDatabaseHas('note_links', ['note_id' => $linkerId, 'target_note_id' => $targetId]);
+        $this->assertDatabaseHas('audit_logs', ['action' => 'note.renamed', 'item_type' => 'note', 'item_id' => $targetId]);
+    }
+
+    public function test_rename_atomically_rolls_back_if_alias_creation_fails(): void
+    {
+        $id = $this->createNote($this->contributor, ['title' => 'Atomic Original'])->json('data.id');
+
+        \App\Models\NoteAlias::creating(function () {
+            throw new \RuntimeException('Simulated alias failure');
+        });
+
+        try {
+            $this->asUser($this->contributor);
+            $this->postJson("/api/notes/{$id}/rename", ['title' => 'Atomic New'])->assertStatus(500);
+        } finally {
+            \App\Models\NoteAlias::flushEventListeners();
+        }
+
+        $note = Note::find($id);
+        $this->assertSame('Atomic Original', $note->title);
+        $this->assertCount(0, $note->aliases);
+    }
+
+    public function test_inaccessible_title_conflict_returns_generic_unavailable_without_disclosure(): void
+    {
+        $this->createNote($this->km, [
+            'title' => 'Classified Roadmap',
+            'department_id' => $this->child->id,
+            'confidentiality_level' => User::CLEARANCE_CONFIDENTIAL,
+        ])->assertCreated();
+
+        $mineId = $this->createNote($this->contributor, ['title' => 'My Public Note'])->json('data.id');
+
+        $this->asUser($this->contributor);
+        $res = $this->postJson("/api/notes/{$mineId}/rename", ['title' => 'classified roadmap']);
+        $res->assertStatus(409)
+            ->assertJsonPath('code', 'title_unavailable')
+            ->assertJsonMissingPath('suggested_title');
+    }
+
+    public function test_retire_alias_preserves_note_identity_and_bound_links(): void
+    {
+        $targetId = $this->createNote($this->contributor, ['title' => 'First Name'])->json('data.id');
+        $linkedDoc = ['type' => 'doc', 'content' => [
+            ['type' => 'paragraph', 'content' => [
+                ['type' => 'noteLink', 'attrs' => ['noteId' => $targetId, 'title' => 'First Name']],
+            ]],
+        ]];
+        $linkerId = $this->createNote($this->contributor, ['title' => 'Inbound Note', 'content' => $linkedDoc])->json('data.id');
+
+        $this->asUser($this->contributor);
+        $renamed = $this->postJson("/api/notes/{$targetId}/rename", ['title' => 'Second Name'])->assertOk();
+        $aliasId = $renamed->json('data.alias_items.0.id');
+        $this->assertNotNull($aliasId);
+
+        // Viewer cannot retire alias
+        $this->asUser($this->viewer);
+        $this->deleteJson("/api/notes/{$targetId}/aliases/{$aliasId}")->assertNotFound();
+
+        $this->asUser($this->contributor);
+        $retired = $this->deleteJson("/api/notes/{$targetId}/aliases/{$aliasId}")->assertOk();
+        $retired->assertJsonPath('data.id', $targetId)
+            ->assertJsonPath('data.title', 'Second Name')
+            ->assertJsonCount(0, 'data.aliases');
+
+        $this->assertDatabaseHas('note_links', ['note_id' => $linkerId, 'target_note_id' => $targetId]);
+        $this->assertDatabaseHas('audit_logs', ['action' => 'note.alias_retired', 'item_type' => 'note', 'item_id' => $targetId]);
+
+        // Once retired, 'First Name' can be used cleanly by a new active note
+        $this->createNote($this->contributor, ['title' => 'First Name'])->assertCreated();
+    }
+
+    public function test_backlinks_show_only_currently_authorized_notes_and_counts(): void
+    {
+        $targetId = $this->createNote($this->contributor, ['title' => 'Target Note', 'confidentiality_level' => User::CLEARANCE_PUBLIC])->json('data.id');
+
+        $authorizedSrcId = $this->createNote($this->contributor, [
+            'title' => 'Allowed Linker',
+            'content' => ['type' => 'doc', 'content' => [['type' => 'paragraph', 'content' => [
+                ['type' => 'text', 'text' => 'Visible preview body '],
+                ['type' => 'noteLink', 'attrs' => ['noteId' => $targetId, 'title' => 'Target Note']],
+            ]]]],
+        ])->json('data.id');
+
+        $secretSrcId = $this->createNote($this->km, [
+            'title' => 'Secret Executive Linker',
+            'department_id' => $this->child->id,
+            'confidentiality_level' => User::CLEARANCE_CONFIDENTIAL,
+            'content' => ['type' => 'doc', 'content' => [['type' => 'paragraph', 'content' => [
+                ['type' => 'noteLink', 'attrs' => ['noteId' => $targetId, 'title' => 'Target Note']],
+            ]]]],
+        ])->json('data.id');
+
+        $otherDeptSrcId = $this->createNote($this->outsider, [
+            'title' => 'Other Dept Linker',
+            'department_id' => $this->other->id,
+            'content' => ['type' => 'doc', 'content' => [['type' => 'paragraph', 'content' => [
+                ['type' => 'noteLink', 'attrs' => ['noteId' => $targetId, 'title' => 'Target Note']],
+            ]]]],
+        ])->json('data.id');
+
+        // Contributor (Internal, child dept) sees ONLY Allowed Linker (count = 1), never secret or other-dept
+        $this->asUser($this->contributor);
+        $res = $this->getJson("/api/notes/{$targetId}")->assertOk();
+        $res->assertJsonPath('data.backlinks_count', 1)
+            ->assertJsonPath('data.backlinks.0.id', $authorizedSrcId)
+            ->assertJsonPath('data.backlinks.0.title', 'Allowed Linker');
+        $raw = json_encode($res->json('data.backlinks'));
+        $this->assertStringNotContainsString('Secret Executive Linker', $raw);
+        $this->assertStringNotContainsString('Other Dept Linker', $raw);
+
+        // KM (Confidential, root dept covering child) sees Allowed + Secret (count = 2), still not Other Dept
+        $this->asUser($this->km);
+        $this->getJson("/api/notes/{$targetId}/backlinks")->assertOk()->assertJsonCount(2, 'data');
+
+        // Viewer (Public, child dept) sees 0 authorized backlinks because all 3 linkers are >= Internal
+        $this->asUser($this->viewer);
+        $this->getJson("/api/notes/{$targetId}")->assertOk()
+            ->assertJsonPath('data.backlinks_count', 0)
+            ->assertJsonCount(0, 'data.backlinks');
+
+        // Also ensure trashed authorized source drops out cleanly
+        $this->asUser($this->contributor);
+        $this->deleteJson("/api/notes/{$authorizedSrcId}")->assertOk();
+        $this->getJson("/api/notes/{$targetId}")->assertOk()->assertJsonPath('data.backlinks_count', 0);
+        unset($secretSrcId, $otherDeptSrcId);
+    }
+
+    public function test_embedded_file_image_respects_file_clearance_state_and_export(): void
+    {
+        Storage::fake('local');
+        Storage::disk('local')->put('files/uuid-img-1.png', "\x89PNG\r\n\x1a\nimgdata");
+
+        $file = StoredFile::create([
+            'original_name' => 'internal-chart.png',
+            'stored_name' => 'uuid-img-1.png',
+            'disk' => 'local',
+            'folder_path' => '',
+            'department_id' => $this->child->id,
+            'owner_id' => $this->contributor->id,
+            'confidentiality_level' => User::CLEARANCE_INTERNAL,
+            'category' => 'image',
+            'size' => 15,
+            'mime_type' => 'image/png',
+            'extension' => 'png',
+            'state' => StoredFile::STATE_AVAILABLE,
+            'preview_class' => StoredFile::PREVIEW_CLASS_PREVIEW,
+        ]);
+
+        // Public note embedding an internal image file (KV-10 criteria 3, 4, 5, 7)
+        $noteId = $this->createNote($this->contributor, [
+            'title' => 'Public Note With Internal File Image',
+            'confidentiality_level' => User::CLEARANCE_PUBLIC,
+            'content' => ['type' => 'doc', 'content' => [
+                ['type' => 'fileImage', 'attrs' => ['fileId' => $file->id, 'alt' => 'internal-chart.png']],
+            ]],
+        ])->json('data.id');
+
+        // Contributor (internal) sees accessible: true and filename metadata preserved
+        $this->asUser($this->contributor);
+        $this->getJson("/api/notes/{$noteId}")->assertOk()
+            ->assertJsonPath('data.content.content.0.attrs.accessible', true)
+            ->assertJsonPath('data.content.content.0.attrs.alt', 'internal-chart.png');
+
+        $mdContrib = $this->get("/api/notes/{$noteId}/export?format=md")->assertOk()->getContent();
+        $this->assertStringContainsString('internal-chart.png', $mdContrib);
+
+        // Public viewer can read the public note, but the embedded internal image is hidden cleanly
+        $this->asUser($this->viewer);
+        $viewerRes = $this->getJson("/api/notes/{$noteId}")->assertOk()
+            ->assertJsonPath('data.content.content.0.attrs.accessible', false)
+            ->assertJsonPath('data.content.content.0.attrs.alt', '');
+        $this->assertStringNotContainsString('internal-chart.png', json_encode($viewerRes->json('data.content')));
+
+        $mdViewer = $this->get("/api/notes/{$noteId}/export?format=md")->assertOk()->getContent();
+        $this->assertStringContainsString('غير متاح', $mdViewer);
+        $this->assertStringNotContainsString('internal-chart.png', $mdViewer);
+
+        // Trashing the file hides it even from its contributor author
+        $file->update(['state' => StoredFile::STATE_TRASHED, 'trashed_at' => now()]);
+        $this->asUser($this->contributor);
+        $this->getJson("/api/notes/{$noteId}")->assertOk()
+            ->assertJsonPath('data.content.content.0.attrs.accessible', false)
+            ->assertJsonPath('data.content.content.0.attrs.alt', '');
     }
 }

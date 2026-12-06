@@ -18,6 +18,15 @@
 
 ## Log
 
+### 2026-12-05 — Device image upload, OpenAPI documentation sync, and PR #8 verification (branch: fix/missing-requirements)
+
+- **Done:**
+  - 2026-12-05 — Updated `fix/missing-requirements` from `main` (merge `ebefbeb`: added `.devcontainer` Codespaces setup and `docs/requirements/simplified-requirements.docx`, 4 files, 0 conflicts). Added device image upload in the note editor (commit `643cc42`: file picker, MinIO UUID storage, ClamAV scan, identity-bound `fileImage` rendering). Documented the new API endpoints in `docs/api/openapi.yaml`. Re-ran the test suites (`npm run build`: `957` modules transformed; Vitest `npm test -- --run`: `21/21` passed across `2` test files; PHPUnit `php artisan test`: `188` tests, `1060` assertions, `12` skipped, `0` failures). Branch is ready for review for PR #8.
+- **Module / Requirements:** Modules 1–12 — `UA-03.9`, `UA-04`, `PR-01`, `KV-02`, `KV-10`, `FM-01`, `FM-02`, `FM-04`, `KH-03.4`, `KH-03.5`, `SC-01`, `SC-02`, `SC-04`, `SC-05`
+- **Files:** `docs/api/openapi.yaml`, `PROGRESS.md`
+- **PR / Commit:** PR #8 (`fix/missing-requirements`, HEAD `ebefbeb`, commit `643cc42`)
+- **Tests:** `npm run build` (`957` modules transformed) ✓; Vitest `21 / 21` passed ✓; PHPUnit `188` tests, `1060` assertions, `12` skipped, `0` failures ✓; OpenAPI YAML parsed and matched `115 / 115` Laravel API operations.
+
 ### 2026-11-22 — Front-end re-skin: production UI now matches the approved Term-1 prototype (branch: reskin-prototype-look)
 
 - **Why:** the Term-2 implementation had stripped TailAdmin to a minimal shell with plain pages, so the shipped UI did not look like the TailAdmin v2.3.0 prototype the supervisors approved in Term 1. Per Ahmed's direction, the re-skin takes **only the look and layout** from that prototype (extracted and studied file by file) and applies it to the production front-end; all logic, API wiring, routes, i18n content, and the simplified-requirements behaviour (3 confidentiality levels, TipTap editor, lifecycle) are unchanged.

@@ -14,12 +14,33 @@ export type Confidentiality = "public" | "internal" | "confidential";
 export interface Project {
   id: number;
   name: string;
+  description?: string | null;
   department_id: number;
   department_name?: string;
   owner_id: number;
   owner_name?: string;
+  confidentiality_level?: Confidentiality;
+  status?: "active" | "archived";
+  notes_count?: number;
+  files_count?: number;
+  documents_count?: number;
   archived_at: string | null;
   created_at: string;
+}
+
+export interface ProjectDetail extends Project {
+  notes: { id: number; title: string; confidentiality_level: Confidentiality; updated_at: string }[];
+  files: { id: number; original_name: string; state: FileState; confidentiality_level: Confidentiality }[];
+  documents: { id: number; title: string; status: string; confidentiality_level: Confidentiality }[];
+}
+
+export interface ProjectOwnerOption {
+  id: number;
+  username: string;
+  full_name: string;
+  department_id: number | null;
+  department_name?: string | null;
+  clearance: Confidentiality;
 }
 
 export interface TemplateField {
@@ -68,10 +89,28 @@ export interface NoteSummary {
   updated_at: string;
 }
 
+export interface AliasItem {
+  id: number;
+  title: string;
+  created_at: string | null;
+}
+
+export interface BacklinkItem {
+  id: number;
+  title: string;
+  department_id: number;
+  department_name: string;
+  preview: string;
+  updated_at: string | null;
+}
+
 export interface NoteDetail extends NoteSummary {
   content: TipTapDoc;
   plain_text: string;
   aliases: string[];
+  alias_items?: AliasItem[];
+  backlinks?: BacklinkItem[];
+  backlinks_count?: number;
   /** The signed-in user's own unsaved draft, when one exists. */
   draft: { content: TipTapDoc; plain_text: string; updated_at: string } | null;
 }
@@ -161,6 +200,7 @@ export async function fetchNotes(params: {
   search?: string;
   department_id?: number;
   project_id?: number;
+  tag?: string;
   mine?: boolean;
   trashed?: boolean;
 }): Promise<NoteSummary[]> {
@@ -211,6 +251,21 @@ export async function updateNote(
   return data.data;
 }
 
+export async function renameNote(id: number, title: string): Promise<NoteDetail> {
+  const { data } = await api.post<{ data: NoteDetail }>(`/notes/${id}/rename`, { title });
+  return data.data;
+}
+
+export async function retireNoteAlias(noteId: number, aliasId: number): Promise<NoteDetail> {
+  const { data } = await api.delete<{ data: NoteDetail }>(`/notes/${noteId}/aliases/${aliasId}`);
+  return data.data;
+}
+
+export async function fetchNoteBacklinks(noteId: number): Promise<BacklinkItem[]> {
+  const { data } = await api.get<{ data: BacklinkItem[] }>(`/notes/${noteId}/backlinks`);
+  return data.data;
+}
+
 export async function fetchDraft(id: number): Promise<NoteDraft | null> {
   const { data } = await api.get<{ data: NoteDraft | null }>(`/notes/${id}/draft`);
   return data.data;
@@ -257,7 +312,7 @@ export async function restoreNote(id: number): Promise<void> {
   await api.post(`/notes/${id}/restore`);
 }
 
-export async function exportNote(id: number, format: "md" | "pdf"): Promise<Blob> {
+export async function exportNote(id: number, format: "html" | "md" | "pdf"): Promise<Blob> {
   const { data } = await api.get(`/notes/${id}/export`, {
     params: { format },
     responseType: "blob",
@@ -267,18 +322,59 @@ export async function exportNote(id: number, format: "md" | "pdf"): Promise<Blob
 
 // ---------------------------------------------------------------- projects
 
-export async function fetchProjects(): Promise<Project[]> {
-  const { data } = await api.get<{ data: Project[] }>("/projects");
+export async function fetchProjects(params?: {
+  status?: "active" | "archived" | "all";
+  archived?: boolean | "all";
+  department_id?: number;
+  search?: string;
+}): Promise<Project[]> {
+  const { data } = await api.get<{ data: Project[] }>("/projects", { params });
   return data.data;
 }
 
-export async function createProject(payload: { name: string; department_id: number }): Promise<Project> {
+export async function fetchProject(id: number): Promise<ProjectDetail> {
+  const { data } = await api.get<{ data: ProjectDetail }>(`/projects/${id}`);
+  return data.data;
+}
+
+export async function fetchProjectOwners(departmentId?: number): Promise<ProjectOwnerOption[]> {
+  const { data } = await api.get<{ data: ProjectOwnerOption[] }>("/projects/owners", {
+    params: departmentId ? { department_id: departmentId } : undefined,
+  });
+  return data.data;
+}
+
+export async function createProject(payload: {
+  name: string;
+  description?: string | null;
+  department_id: number;
+  owner_id?: number;
+  confidentiality_level?: Confidentiality;
+}): Promise<Project> {
   const { data } = await api.post<{ data: Project }>("/projects", payload);
   return data.data;
 }
 
-export async function archiveProject(id: number): Promise<void> {
-  await api.post(`/projects/${id}/archive`);
+export async function updateProject(
+  id: number,
+  payload: {
+    name?: string;
+    description?: string | null;
+    department_id?: number;
+    owner_id?: number;
+    confidentiality_level?: Confidentiality;
+  },
+): Promise<Project> {
+  const { data } = await api.put<{ data: Project }>(`/projects/${id}`, payload);
+  return data.data;
+}
+
+export async function archiveProject(id: number, reason?: string): Promise<void> {
+  await api.post(`/projects/${id}/archive`, reason ? { reason } : undefined);
+}
+
+export async function deleteProject(id: number): Promise<void> {
+  await api.delete(`/projects/${id}`);
 }
 
 // ------------------------------------------------------------------- files
@@ -318,6 +414,11 @@ export async function fetchFiles(params: {
   search?: string;
 }): Promise<StoredFile[]> {
   const { data } = await api.get<{ data: StoredFile[] }>("/files", { params });
+  return data.data;
+}
+
+export async function fetchFile(id: number): Promise<StoredFile> {
+  const { data } = await api.get<{ data: StoredFile }>(`/files/${id}`);
   return data.data;
 }
 

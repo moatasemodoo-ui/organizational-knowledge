@@ -1,3 +1,4 @@
+import { secondaryBtnClass } from "@/components/shared/component-card";
 import { useAuth } from "@/contexts/auth-context";
 import {
   useApproveDocument,
@@ -10,7 +11,9 @@ import {
   useSubmitDocument,
   useUpdateDocument,
 } from "@/hooks/use-workflow";
-import { useTranslations } from "@/i18n";
+import { ArrowLeftIcon } from "@/icons";
+import { useLocale, useTranslations } from "@/i18n";
+import { localizeSystemName } from "@/lib/localize-system-text";
 import { editorExtensions } from "@/lib/tiptap";
 import type { TipTapDoc } from "@/lib/format-assistant";
 import { workflowError, type DocumentDetail } from "@/services/workflow";
@@ -60,8 +63,9 @@ export default function DocumentDetailPage() {
         <p className="rounded-2xl border border-dashed border-gray-300 p-8 text-center text-sm text-gray-500 dark:border-gray-700 dark:text-gray-400">
           {t("detail.notAvailable")}
         </p>
-        <Link to="/documents" className="mt-4 inline-block text-xs font-semibold text-brand-500 hover:text-brand-600">
-          ← {t("detail.backToList")}
+        <Link to="/documents" className={`${secondaryBtnClass} mt-4 h-10 rounded-xl px-3.5 text-sm`}>
+          <ArrowLeftIcon className="size-4 rtl:rotate-180" />
+          <span>{t("detail.backToList")}</span>
         </Link>
       </div>
     );
@@ -72,6 +76,7 @@ export default function DocumentDetailPage() {
 function Detail({ doc }: { doc: DocumentDetail }) {
   const t = useTranslations("workflow");
   const tGraph = useTranslations("graph");
+  const locale = useLocale();
   const { user } = useAuth();
   const navigate = useNavigate();
 
@@ -118,10 +123,11 @@ function Detail({ doc }: { doc: DocumentDetail }) {
   };
 
   return (
-    <div className="mx-auto max-w-5xl p-4 md:p-6">
+    <div className="mx-auto max-w-5xl">
       <div className="mb-4 flex items-center justify-between gap-3">
-        <Link to="/documents" className="text-xs font-semibold text-brand-500 hover:text-brand-600">
-          ← {t("detail.backToList")}
+        <Link to="/documents" className={`${secondaryBtnClass} h-10 rounded-xl px-3.5 text-sm`}>
+          <ArrowLeftIcon className="size-4 rtl:rotate-180" />
+          <span>{t("detail.backToList")}</span>
         </Link>
         <Link
           to={`/graph?type=document&id=${doc.id}`}
@@ -147,10 +153,10 @@ function Detail({ doc }: { doc: DocumentDetail }) {
             )}
             <div className="mt-2 flex flex-wrap items-center gap-2 text-sm text-gray-500 dark:text-gray-400">
               <span>{t("documents.version")} {doc.version_number}</span>
-              <span>· {t("detail.author")}: {doc.author_name}</span>
+              <span>· {t("detail.author")}: {localizeSystemName(doc.author_name, locale)}</span>
               <span>· {doc.department_name}</span>
               {doc.claimed_by_name && doc.status === "in_review" && (
-                <span>· {t("detail.claimedBy")}: {doc.claimed_by_name}</span>
+                <span>· {t("detail.claimedBy")}: {localizeSystemName(doc.claimed_by_name, locale)}</span>
               )}
             </div>
           </div>

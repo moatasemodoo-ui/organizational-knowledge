@@ -18,7 +18,7 @@ export default function MyTasksPage() {
   const data = tasks.data;
 
   return (
-    <div className="mx-auto max-w-6xl p-4 md:p-6">
+    <div>
       <PageBreadcrumb pageTitle={t("myTasks.title")} />
 
       {tasks.isLoading && <p className="text-center text-xs text-gray-400">…</p>}

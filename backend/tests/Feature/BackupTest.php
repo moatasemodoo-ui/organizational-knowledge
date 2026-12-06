@@ -67,17 +67,27 @@ class BackupTest extends TestCase
             ->assertStatus(422)->assertJsonPath('code', 'confirmation_required');
         $this->assertDatabaseMissing('notes', ['id' => $note->id]);
 
-        // …and with confirmation the note is back.
-        $this->postJson("/api/settings/backups/{$name}/restore", ['confirm' => true])
-            ->assertOk()->assertJsonPath('data.db_method', 'pdo-json');
+        // …and a non-whitespace reason (1-500 chars)…
+        $this->postJson("/api/settings/backups/{$name}/restore", ['confirm' => true, 'reason' => '   '])
+            ->assertStatus(422)->assertJsonPath('code', 'reason_required');
+        $this->assertDatabaseMissing('notes', ['id' => $note->id]);
+
+        // …and with confirmation + reason the note is back.
+        $this->postJson("/api/settings/backups/{$name}/restore", [
+            'confirm' => true,
+            'reason' => 'Recover deleted note from verified snapshot',
+        ])->assertOk()->assertJsonPath('data.db_method', 'pdo-json');
         $this->assertDatabaseHas('notes', ['id' => $note->id, 'title' => 'ملاحظة النسخة الاحتياطية']);
 
         // A pre-restore safety backup was taken too.
         $names = collect($this->getJson('/api/settings/backups')->json('data'))->pluck('name');
         $this->assertTrue($names->contains(fn ($n) => str_starts_with($n, 'pre-restore-')));
 
-        // The restore itself is audited in the restored database.
-        $this->assertTrue(AuditLog::where('action', 'backup.restored')->exists());
+        // The restore itself is audited in the restored database with its reason.
+        $restoreAudit = AuditLog::where('action', 'backup.restored')->latest('id')->first();
+        $this->assertNotNull($restoreAudit);
+        $this->assertSame('Recover deleted note from verified snapshot', $restoreAudit->details['reason'] ?? null);
+        $this->assertSame('success', $restoreAudit->details['outcome'] ?? null);
     }
 
     public function test_manifest_less_backup_does_not_sort_above_newer_backups(): void
@@ -130,10 +140,11 @@ class BackupTest extends TestCase
     {
         $this->asUser($this->admin);
         // ".." inside a name is refused by the service, never resolved.
-        $this->postJson('/api/settings/backups/foo..zip/restore', ['confirm' => true])
+        $this->postJson('/api/settings/backups/foo..zip/restore', ['confirm' => true, 'reason' => 'Traversal check'])
             ->assertStatus(422)->assertJsonPath('code', 'restore_failed');
         // A well-formed but missing backup is refused too.
-        $this->postJson('/api/settings/backups/backup-19990101-000000.zip/restore', ['confirm' => true])
+        $this->postJson('/api/settings/backups/backup-19990101-000000.zip/restore', ['confirm' => true, 'reason' => 'Missing check'])
             ->assertStatus(422)->assertJsonPath('code', 'restore_failed');
+        $this->assertTrue(AuditLog::where('action', 'backup.restore_failed')->exists());
     }
 }

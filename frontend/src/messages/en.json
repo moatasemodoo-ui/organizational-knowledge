@@ -36,6 +36,7 @@
       "departments": "Departments",
       "resetRequests": "Password Reset Requests",
       "templates": "Templates",
+      "projects": "Projects",
       "documents": "Documents",
       "audit": "Audit log",
       "notifications": "Notifications"
@@ -1024,7 +1025,7 @@
     "loadFailed": "Could not load the data, try again.",
     "usernameTaken": "This username already exists, choose another one.",
     "mustChange": "must change password",
-    "issueTempPassword": "Temporary password",
+    "issueTempPassword": "Temp Password",
     "block": "Block",
     "confirmBlock": "Confirm block?",
     "unblock": "Unblock",
@@ -1060,7 +1061,33 @@
     "resetRequestsHint": "Requests from employees who forgot their password. Approve to issue a new temporary password that reaches only the account owner.",
     "approve": "Approve and issue a new password",
     "reject": "Reject",
-    "noPendingRequests": "No requests waiting for review."
+    "noPendingRequests": "No requests waiting for review.",
+    "editAccess": "Edit Role",
+    "editAccessTitle": "Edit role & permissions",
+    "saveAccess": "Save changes",
+    "savingAccess": "Saving…",
+    "accessUpdated": "User role and permissions updated.",
+    "viewerCapNote": "Viewers have read-only access and cannot hold project management or review capabilities.",
+    "sessions": "Sessions",
+    "sessionsTitle": "Active sessions for {name}",
+    "revokeSession": "Revoke",
+    "revokeAllSessions": "Revoke all sessions",
+    "confirmRevokeAll": "Confirm revoke all?",
+    "noActiveSessions": "No active sessions.",
+    "currentSession": "Current",
+    "sessionDevice": "Device / Browser",
+    "sessionIp": "IP address",
+    "sessionLastUsed": "Last activity",
+    "sessionCreated": "Signed in",
+    "clearanceRequestsTitle": "Handover Clearance Upgrade Requests",
+    "clearanceRequestsHint": "Requests submitted from Handover when a colleague needs higher confidentiality clearance to receive an item.",
+    "approveUpgrade": "Approve upgrade",
+    "rejectUpgrade": "Reject",
+    "requestedBy": "Requested by",
+    "requiredClearance": "Required clearance",
+    "currentClearance": "Current clearance",
+    "upgradeApproved": "Clearance upgraded successfully.",
+    "upgradeRejected": "Clearance upgrade request rejected."
   },
   "content": {
     "notes": {
@@ -1074,6 +1101,7 @@
       "empty": "No notes yet. Create the first one from the button above.",
       "trash": "Trash",
       "backToNotes": "Back to notes",
+      "notFound": "This note is unavailable.",
       "hasDraft": "Unsaved draft",
       "restore": "Restore",
       "versions": "Saved versions",
@@ -1111,6 +1139,10 @@
         "italic": "Italic",
         "underline": "Underline",
         "strike": "Strikethrough",
+        "alignRight": "Align right",
+        "alignCenter": "Center",
+        "alignLeft": "Align left",
+        "alignJustify": "Justify",
         "heading1": "Main heading",
         "heading2": "Sub heading",
         "heading3": "Smaller heading",
@@ -1122,7 +1154,60 @@
         "linkWeb": "Link to a website",
         "table": "Table",
         "image": "Image",
-        "clear": "Clear formatting"
+        "clear": "Clear formatting",
+        "help": "Help"
+      },
+      "helpDialog": {
+        "title": "Editor quick guide",
+        "subtitle": "Six essential basics to write and organize any note cleanly.",
+        "close": "Close",
+        "items": [
+          {
+            "title": "1. Write and format text",
+            "body": "Type directly as in any office document and use the toolbar for bold, italic, underline, strikethrough, and text alignment."
+          },
+          {
+            "title": "2. Organize with headings",
+            "body": "Use Main heading, Sub heading, and Smaller heading so your note is easy to scan from top to bottom."
+          },
+          {
+            "title": "3. Build clean lists",
+            "body": "Choose Bullet list for points or Numbered list for ordered steps, instead of typing dashes or numbers by hand."
+          },
+          {
+            "title": "4. Link notes through search",
+            "body": "Click Link to a note and pick from notes you are allowed to open — no special syntax needed, and links stay valid if titles change."
+          },
+          {
+            "title": "5. Insert tables and images",
+            "body": "Use Table or Image from the toolbar to open the insert dialog, set rows and columns, or attach authorized media cleanly."
+          },
+          {
+            "title": "6. Undo, redo, and automatic drafts",
+            "body": "Use Undo or Redo for up to 100 steps. Your typing saves automatically on your device and to the server; press Save as a saved version when ready."
+          }
+        ]
+      },
+      "rename": {
+        "button": "Rename",
+        "dialogTitle": "Rename note",
+        "label": "New note title",
+        "hint": "Renaming keeps this note's permanent identity and links intact, and saves the previous title as an alias.",
+        "save": "Confirm rename",
+        "cancel": "Cancel",
+        "requiredError": "Enter a title between 1 and 255 characters with visible text.",
+        "unchangedError": "Enter a new title that differs from the current title."
+      },
+      "aliasesPanel": {
+        "title": "Manage aliases (previous titles)",
+        "notice": "Old titles stay active as aliases so teammates searching or opening old titles still find this note.",
+        "retire": "Retire alias",
+        "empty": "No previous titles recorded for this note yet."
+      },
+      "backlinks": {
+        "title": "Backlinks ({count})",
+        "empty": "No backlinks found",
+        "openNote": "Open authorized note"
       },
       "linkDialog": {
         "title": "Choose the note to link to",
@@ -1140,15 +1225,52 @@
         "cols": "Columns",
         "insert": "Insert"
       },
+      "imageUnavailable": "Unavailable image reference",
+      "imageLoading": "Loading image…",
       "imageDialog": {
         "title": "Insert an image",
+        "uploadTab": "Upload from device",
+        "urlTab": "Image address on the web",
         "url": "Image address on the web",
+        "dropHint": "Drag and drop an image here, or choose one from your device.",
+        "formatsHint": "Supported images: PNG, JPG, WebP, GIF (up to 100 MB).",
+        "chooseFile": "Choose image",
+        "uploadAndInsert": "Upload and insert",
+        "cancel": "Cancel",
+        "statusUploading": "Uploading…",
+        "statusChecking": "Checking file safety…",
+        "statusReady": "Ready",
+        "invalidType": "Please choose an image file (PNG, JPG, WebP, or GIF).",
+        "emptyFile": "The selected image file is empty.",
+        "tooLarge": "The selected image exceeds the 100 MB size limit.",
+        "rejectedUnsafe": "This file was rejected because it did not pass the security check.",
+        "invalidName": "The file name is not valid.",
+        "notAllowed": "You do not have permission to upload an image to this department.",
+        "stillChecking": "The image is still being checked and is not available yet.",
+        "uploadFailed": "Could not upload the image. Please try again.",
         "insert": "Insert"
       },
       "assistant": {
         "title": "Format assistant",
         "empty": "Formatting looks good — no suggestions.",
-        "apply": "Apply"
+        "apply": "Apply",
+        "rules": {
+          "missing-main-heading": "Start the note with a main heading so it looks organized at a glance.",
+          "empty-heading": "There is an empty heading with no text.",
+          "heading-level-skip": "Heading levels skip a step; it is cleaner to step down in order.",
+          "multiple-main-headings": "There is more than one main heading; keep a single main heading for the note.",
+          "heading-too-long": "This heading is very long; consider turning it into a normal paragraph.",
+          "long-paragraph": "This paragraph is very long; splitting it into two makes it easier to read.",
+          "consecutive-empty-paragraphs": "There are consecutive empty paragraphs adding extra blank space.",
+          "trailing-empty-paragraph": "The note ends with an unnecessary empty paragraph.",
+          "multiple-spaces": "There are repeated spaces inside the text.",
+          "space-before-punctuation": "There is a space before a punctuation mark; punctuation attaches to the preceding word.",
+          "missing-space-after-punctuation": "A space is missing after punctuation between two words.",
+          "empty-list-item": "There is an empty item inside the list.",
+          "table-without-header-row": "The first row of the table is not a header row; marking it clarifies the table.",
+          "bare-url-not-linked": "A web address is written as plain text; converting it to a link makes it clickable.",
+          "empty-code-block": "There is an empty code block with no content."
+        }
       },
       "history": {
         "title": "Saved versions",
@@ -1162,7 +1284,7 @@
       },
       "export": "Export",
       "exportPdf": "PDF file",
-      "exportText": "Text file",
+      "exportText": "HTML file",
       "delete": "Move to trash",
       "aliases": "Previous names"
     },
@@ -1251,10 +1373,42 @@
       "fieldName": "Short key (Latin letters, e.g. attendees)"
     },
     "projects": {
+      "title": "Projects",
       "new": "New project",
       "name": "Project name",
+      "description": "Description (optional)",
+      "department": "Department",
+      "owner": "Responsible owner",
+      "confidentiality": "Confidentiality level",
+      "statusLabel": "Status",
+      "allStatuses": "Active & Archived",
+      "activeOnly": "Active",
+      "archivedOnly": "Archived",
       "create": "Create project",
-      "archive": "Archive project"
+      "edit": "Edit",
+      "save": "Save changes",
+      "view": "View",
+      "delete": "Delete",
+      "confirmDeleteTitle": "Delete project?",
+      "confirmDeleteBody": "Deleting \"{name}\" removes the project record and clears its association from linked notes, files, and documents.",
+      "archive": "Archive project",
+      "archiveTitle": "Archive project",
+      "archiveReasonLabel": "Reason for archiving (required)",
+      "archiveConfirm": "Confirm archive",
+      "archivedBadge": "Archived (read-only)",
+      "activeBadge": "Active",
+      "empty": "No projects match the current filters.",
+      "searchPlaceholder": "Search projects…",
+      "linkedItems": "{notes} notes · {files} files · {documents} docs",
+      "detailNotes": "Linked Notes",
+      "detailFiles": "Linked Files",
+      "detailDocuments": "Linked Official Documents",
+      "noLinked": "No items linked yet.",
+      "cancel": "Cancel",
+      "created": "Project created.",
+      "updated": "Project updated.",
+      "archivedMsg": "Project archived.",
+      "deletedMsg": "Project deleted."
     }
   },
   "workflow": {
@@ -1352,7 +1506,17 @@
       "solutionsTitle": "What next for the blocked items?",
       "solutions": "Pick another recipient for them, ask for the recipient's clearance to be raised first, or keep them temporarily with the Knowledge Manager by choosing them as recipient.",
       "selectBoth": "Pick the departing employee and a recipient to see what will transfer and what will be blocked.",
-      "levelNone": "No confidentiality level"
+      "levelNone": "No confidentiality level",
+      "requestUpgrade": "Request clearance upgrade",
+      "upgradePending": "Clearance upgrade pending admin approval",
+      "upgradeApprovedReady": "Clearance upgrade approved — click Execute handover to transfer",
+      "upgradeRejected": "Clearance upgrade rejected",
+      "upgradeSent": "Clearance upgrade request submitted to administrator. The item remains untransferred until approved.",
+      "keepTemporarily": "Keep with me temporarily",
+      "keptSuccess": "Blocked item(s) kept temporarily under your custody.",
+      "temporaryCustodyTitle": "Items in Your Temporary Custody",
+      "temporaryCustodyHint": "Items you kept temporarily from previous handovers until transferred onward to a qualified successor.",
+      "custodyTransfer": "Select to transfer onward"
     },
     "promote": {
       "button": "Promote to official document",
@@ -1441,6 +1605,29 @@
         "reviewQueue": "Documents waiting for your review",
         "unreadNotifications": "Unread notifications",
         "myRejected": "Rejected documents needing your edit"
+      },
+      "tour": {
+        "badge": "Quick tour",
+        "stepLabel": "Step {step} of 3",
+        "skip": "Skip tour",
+        "back": "Back",
+        "next": "Next",
+        "done": "Got it",
+        "openHelpGuide": "Open 6-item editor help guide",
+        "steps": [
+          {
+            "title": "1. Create and find notes",
+            "body": "Start from Write a note on this page or open Notes in the sidebar to write, filter by department or project, and pick up where you left off."
+          },
+          {
+            "title": "2. Search everything and Overview",
+            "body": "Use Search everything to find notes, files, and managed documents you can access. Managers can also track organizational activity in Overview."
+          },
+          {
+            "title": "3. My tasks and built-in help",
+            "body": "Check My tasks for drafts and reviews waiting on you. Inside any note, open the 6-item Help guide from the toolbar or use the Format assistant — no separate manual needed."
+          }
+        ]
       }
     },
     "notifications": {
@@ -1527,6 +1714,10 @@
       "title": "System settings",
       "save": "Save",
       "saved": "Saved.",
+      "reasonLabel": "Change reason (required)",
+      "reasonPlaceholder": "Explain why you are making this change (1–500 chars)…",
+      "reasonRequired": "A change reason (1–500 characters, not blank) is required.",
+      "charCount": "{count} / 500",
       "sections": {
         "organization": "Organization",
         "departments": "Departments",
@@ -1538,14 +1729,60 @@
         "orgName": "Organization name",
         "defaultLanguage": "Default language",
         "logo": "Organization logo",
-        "uploadLogo": "Upload a new logo"
+        "uploadLogo": "Upload logo",
+        "noFileSelected": "Choose an image file (PNG, JPG, WebP) first."
       },
       "departments": {
         "summary": "Departments: {total} (active: {active}, archived: {archived})",
-        "manage": "Departments are managed on the Departments page.",
-        "goToDepartments": "Go to Departments",
+        "manage": "Manage the organization department tree directly below: create, rename, move, or archive departments.",
+        "goToDepartments": "Open full departments view",
         "templatesNote": "Templates are managed on the Templates page.",
-        "goToTemplates": "Go to Templates"
+        "goToTemplates": "Go to Templates",
+        "searchPlaceholder": "Filter departments by name…",
+        "showArchived": "Show archived",
+        "addDepartment": "New department",
+        "createTitle": "Create department",
+        "name": "Primary name",
+        "nameAr": "Arabic display name (optional)",
+        "nameEn": "English display name (optional)",
+        "description": "Description (optional)",
+        "parent": "Parent department",
+        "rootOption": "Top level (no parent)",
+        "createButton": "Create department",
+        "rename": "Rename",
+        "renameTitle": "Rename department",
+        "move": "Move",
+        "moveTitle": "Move department",
+        "moveDestination": "Destination parent",
+        "movePreviewLoading": "Calculating scope impact…",
+        "moveLosingScope": "Users who will lose Current Department Scope access ({count})",
+        "moveGainingScope": "Users who will gain Current Department Scope access ({count})",
+        "moveNoScopeChange": "Moving this department will not change any active user's Current Department Scope.",
+        "moveConfirm": "Confirm move",
+        "archive": "Archive",
+        "archiveTitle": "Archive department",
+        "archiveChecking": "Checking archive blockers…",
+        "archiveReady": "No blockers found. This department can be archived safely.",
+        "archiveConfirm": "Confirm archive",
+        "cancel": "Cancel",
+        "activeBadge": "Active",
+        "archivedBadge": "Archived",
+        "usersCount": "{count} active users",
+        "projectsCount": "{count} active projects",
+        "docsCount": "{count} in-review docs",
+        "blockersTitle": "Resolve archive blockers before archiving",
+        "blockersHint": "Each blocker below can be resolved directly in this panel without leaving Settings.",
+        "blockerChildren": "Active child departments ({count})",
+        "blockerUsers": "Active users who would have no active department ({count})",
+        "blockerProjects": "Active projects in this department ({count})",
+        "blockerDocs": "In-review managed documents ({count})",
+        "destinationDept": "Destination active department",
+        "reassignUsersBtn": "Reassign users",
+        "moveProjectsBtn": "Move projects",
+        "archiveProjectsBtn": "Archive projects",
+        "returnDocsBtn": "Return to Draft",
+        "archiveChildBtn": "Archive child",
+        "noOtherActiveDept": "No other active department is available yet. Create one first before reassigning users or moving projects."
       },
       "content": {
         "filesMaxMb": "Maximum file size (MB)",
@@ -1557,7 +1794,13 @@
         "loginLockMinutes": "Account lock duration (minutes)",
         "resetTempBlockAttempts": "Reset attempts before temporary block",
         "resetPermanentBlockAttempts": "Reset attempts before permanent block",
-        "maxSessions": "Maximum concurrent sessions"
+        "maxSessions": "Maximum concurrent sessions",
+        "fixedPoliciesTitle": "Fixed security & compliance policies",
+        "fixedNote": "Enforced automatically across all accounts and audit logs (read-only).",
+        "tempPasswordValidityLabel": "Temporary password validity",
+        "tempPasswordValidityValue": "{days} days",
+        "auditRetentionLabel": "Audit record retention",
+        "auditRetentionValue": "{years} years"
       },
       "backup": {
         "create": "Create a backup now",
@@ -1569,6 +1812,9 @@
         "empty": "No backups yet.",
         "restoreConfirmTitle": "Restore this backup?",
         "restoreConfirmBody": "Current data will be replaced by this backup's data. A backup of the current state is saved automatically first.",
+        "restoreReasonLabel": "Restore reason (required)",
+        "createFailed": "Backup creation failed. Existing data is unchanged.",
+        "restoreFailed": "Backup restore failed. Running data was left unchanged.",
         "confirm": "Yes, restore",
         "cancel": "Cancel"
       }

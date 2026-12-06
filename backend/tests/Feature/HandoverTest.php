@@ -306,4 +306,65 @@ class HandoverTest extends TestCase
         $this->assertSame(1, $successorEntry['blocked_count']);
         $this->assertTrue($successorEntry['same_department']);
     }
+
+    public function test_clearance_upgrade_request_and_admin_approval_unblocks_item(): void
+    {
+        $secret = Note::factory()->create([
+            'owner_id' => $this->departing->id,
+            'department_id' => $this->child->id,
+            'confidentiality_level' => User::CLEARANCE_CONFIDENTIAL,
+            'title' => 'ملاحظة سرية للترقية',
+        ]);
+
+        // KM requests a clearance upgrade for internal successor (KH-03.4b).
+        $this->asUser($this->km);
+        $reqId = $this->postJson('/api/handovers/clearance-requests', [
+            'from_user_id' => $this->departing->id,
+            'successor_id' => $this->successor->id,
+            'item_type' => 'note',
+            'item_id' => $secret->id,
+        ])->assertCreated()->json('data.id');
+
+        $this->assertDatabaseHas('audit_logs', ['action' => 'handover.clearance_upgrade_requested', 'item_id' => $secret->id]);
+        // Item stays untransferred before approval.
+        $this->assertSame($this->departing->id, $secret->fresh()->owner_id);
+
+        // Admin approves upgrade; successor clearance rises to confidential and handover now succeeds.
+        $this->asUser($this->admin);
+        $this->postJson("/api/auth/clearance-requests/{$reqId}/approve")->assertOk();
+        $this->assertSame(User::CLEARANCE_CONFIDENTIAL, $this->successor->fresh()->clearance);
+        $this->assertDatabaseHas('audit_logs', ['action' => 'user.clearance_upgraded', 'item_id' => $this->successor->id]);
+
+        $this->asUser($this->km);
+        $res = $this->postJson('/api/handovers', [
+            'from_user_id' => $this->departing->id,
+            'successor_id' => $this->successor->id,
+        ])->assertOk();
+        $this->assertCount(0, $res->json('data.blocked'));
+        $this->assertSame($this->successor->id, $secret->fresh()->owner_id);
+    }
+
+    public function test_keep_blocked_items_temporarily_and_custody_list(): void
+    {
+        $secret = Note::factory()->create([
+            'owner_id' => $this->departing->id,
+            'department_id' => $this->child->id,
+            'confidentiality_level' => User::CLEARANCE_CONFIDENTIAL,
+            'title' => 'ملاحظة للعهدة المؤقتة',
+        ]);
+
+        $this->asUser($this->km);
+        $res = $this->postJson('/api/handovers/keep-temporarily', [
+            'from_user_id' => $this->departing->id,
+            'items' => [['item_type' => 'note', 'item_id' => $secret->id]],
+        ])->assertOk();
+
+        $this->assertCount(1, $res->json('data.transferred'));
+        $this->assertSame($this->km->id, $secret->fresh()->owner_id);
+        $this->assertDatabaseHas('audit_logs', ['action' => 'handover.kept_temporarily', 'item_id' => $secret->id]);
+
+        $this->getJson('/api/handovers/temporary-custody')
+            ->assertOk()
+            ->assertJsonPath('data.0.item_id', $secret->id);
+    }
 }

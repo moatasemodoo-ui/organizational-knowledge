@@ -12,6 +12,7 @@ import { TempPasswordBox } from "./shared";
 /** Admin — Reset requests: pending username + name + phone requests, approve (issues a temp password, shown once) or reject. */
 export default function ResetRequestsPage() {
   const t = useTranslations("admin");
+  const tAuth = useTranslations("auth");
   const requestsQuery = useResetRequestsQuery();
   const approve = useApproveResetRequest();
   const reject = useRejectResetRequest();
@@ -19,7 +20,7 @@ export default function ResetRequestsPage() {
 
   return (
     <div>
-      <PageMeta title={`${t("resetRequestsTitle")} | منصة المعرفة التنظيمية`} description={t("resetRequestsHint")} />
+      <PageMeta title={`${t("resetRequestsTitle")} | ${tAuth("appName")}`} description={t("resetRequestsHint")} />
       <PageBreadcrumb pageTitle={t("resetRequestsTitle")} />
 
       {issued && <TempPasswordBox password={issued.password} username={issued.username} onDismiss={() => setIssued(null)} />}

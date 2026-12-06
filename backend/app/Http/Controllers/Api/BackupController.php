@@ -12,9 +12,8 @@ use RuntimeException;
 
 /**
  * Backups — the 5th settings section (Module 11, SC-05). System
- * Administrator only. Every action is audited. Restore demands an
- * explicit {confirm: true}: it replaces the current data (a
- * pre-restore backup of the current state is taken first).
+ * Administrator only. Every action is audited. Restore demands BOTH
+ * explicit {confirm: true} and a reason (1–500 non-whitespace chars).
  */
 class BackupController extends Controller
 {
@@ -41,11 +40,25 @@ class BackupController extends Controller
             return $this->forbidden();
         }
 
-        $info = $this->backups->create($user);
+        try {
+            $info = $this->backups->create($user);
+        } catch (RuntimeException $e) {
+            $this->audit->record($user, 'backup.create_failed', 'backup', null, [
+                'outcome' => 'failed',
+                'error' => $e->getMessage(),
+            ], $request);
+
+            return response()->json([
+                'code' => 'backup_failed',
+                'message' => $e->getMessage(),
+            ], 422);
+        }
+
         $this->audit->record($user, 'backup.created', 'backup', null, [
             'name' => $info['name'],
             'size' => $info['size'],
             'db_method' => $info['manifest']['db_method'] ?? null,
+            'outcome' => 'success',
         ], $request);
 
         return response()->json(['data' => $info], 201);
@@ -58,16 +71,39 @@ class BackupController extends Controller
             return $this->forbidden();
         }
 
+        $rawReason = $request->input('reason');
+        $reason = is_string($rawReason) ? trim($rawReason) : '';
+
         if ($request->input('confirm') !== true) {
             return response()->json([
                 'code' => 'confirmation_required',
-                'message' => 'الاستعادة تستبدل البيانات الحالية. أكّد العملية بإرسال confirm: true.',
+                'message' => 'Confirmation is required before restoring a backup.',
+            ], 422);
+        }
+
+        if ($reason === '' || mb_strlen($reason) > 500) {
+            $this->audit->record($user, 'backup.restore_rejected', 'backup', null, [
+                'name' => $name,
+                'reason' => $reason,
+                'outcome' => 'rejected',
+            ], $request);
+
+            return response()->json([
+                'code' => 'reason_required',
+                'message' => 'A reason between 1 and 500 characters is required when restoring a backup.',
             ], 422);
         }
 
         try {
             $result = $this->backups->restore($name, $user);
         } catch (RuntimeException $e) {
+            $this->audit->record($user, 'backup.restore_failed', 'backup', null, [
+                'name' => $name,
+                'reason' => $reason,
+                'outcome' => 'failed',
+                'error' => $e->getMessage(),
+            ], $request);
+
             return response()->json([
                 'code' => 'restore_failed',
                 'message' => $e->getMessage(),
@@ -78,6 +114,8 @@ class BackupController extends Controller
             'name' => $name,
             'pre_restore_backup' => $result['pre_restore_backup'],
             'db_method' => $result['db_method'],
+            'reason' => $reason,
+            'outcome' => 'success',
         ], $request);
 
         return response()->json(['data' => $result]);

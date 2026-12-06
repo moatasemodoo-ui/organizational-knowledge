@@ -61,32 +61,37 @@ export default function NotificationDropdown() {
     <DropdownMenu open={isOpen} onOpenChange={setIsOpen}>
       <DropdownMenuTrigger
         render={
-          <Button
-            variant="outline"
-            size="icon-lg"
-            className="relative"
+          <button
+            type="button"
+            className="dropdown-toggle relative flex h-10 w-10 items-center justify-center rounded-xl border border-gray-200 bg-white text-gray-500 transition hover:bg-gray-50 hover:text-gray-700 dark:border-gray-800 dark:bg-gray-900 dark:text-gray-400 dark:hover:bg-gray-800 dark:hover:text-white"
             aria-label="Toggle notifications"
           >
             {unread > 0 && (
-              <span className="absolute -top-1 inset-e-0 z-10 flex h-5 min-w-5 items-center justify-center rounded-full bg-orange-500 px-1 text-[11px] font-semibold text-white">
+              <span className="absolute -top-1 -end-1 z-10 flex h-4 min-w-4 items-center justify-center rounded-full bg-error-500 px-1 text-[10px] font-bold text-white">
                 {unread}
               </span>
             )}
-            <BellIcon className="size-auto!" />
-          </Button>
+            <BellIcon className="size-5" />
+          </button>
         }
       />
 
       <DropdownMenuContent
         align="end"
         sideOffset={12}
-        className="w-87.5 overflow-hidden p-3 sm:w-90.25 dark:bg-[#1E2635]"
+        className="w-87.5 overflow-hidden p-3 sm:w-[380px] dark:bg-gray-900"
       >
-        <div className="flex items-center justify-between pb-3">
-          <h5 className="text-title-sm font-semibold text-gray-800 dark:text-gray-200">
-            {t("title")}
-            {unread > 0 && <span className="ms-2 text-sm font-normal text-gray-500">({unread})</span>}
-          </h5>
+        <div className="mb-2 flex items-center justify-between border-b border-gray-100 px-1 pb-3 dark:border-gray-800">
+          <div className="flex items-center gap-2">
+            <h5 className="text-sm font-bold text-gray-800 dark:text-gray-200">
+              {t("title")}
+            </h5>
+            {unread > 0 && (
+              <span className="rounded-full bg-brand-50 px-2 py-0.5 text-xs font-semibold text-brand-600 dark:bg-brand-900/30 dark:text-brand-400">
+                {unread}
+              </span>
+            )}
+          </div>
           <Button
             variant="ghost"
             size="icon-xs"
@@ -97,42 +102,43 @@ export default function NotificationDropdown() {
           </Button>
         </div>
 
-        <DropdownMenuSeparator className="my-0" />
-
         <ScrollArea scrollbars="vertical" className="h-96">
           <div className="flex flex-col pe-2">
             {items.length === 0 && (
-              <p className="p-4 text-center text-sm text-gray-500 dark:text-gray-400">
+              <p className="p-4 text-center text-xs text-gray-400">
                 {tp("notifications.empty")}
               </p>
             )}
             {items.slice(0, 10).map((item) => (
               <Fragment key={item.id}>
                 <DropdownMenuItem
-                  className="flex items-start gap-3 rounded-lg p-3 hover:bg-gray-100 dark:hover:bg-white/5"
+                  className={cn(
+                    "flex items-start gap-3 rounded-xl p-2.5 transition hover:bg-gray-100 dark:hover:bg-white/5",
+                    !item.read_at && "bg-brand-50/40 dark:bg-brand-950/20",
+                  )}
                   onClick={() => void openItem(item)}
                 >
                   <span
                     className={cn(
-                      "mt-1.5 h-2 w-2 shrink-0 rounded-full",
+                      "mt-1.5 size-2 shrink-0 rounded-full",
                       item.read_at ? "bg-gray-300 dark:bg-gray-600" : "bg-brand-500",
                     )}
                   />
                   <span className="block flex-1 text-start">
-                    <span className="block text-sm font-medium text-gray-800 dark:text-white/90">
+                    <span className="block text-xs font-semibold text-gray-800 dark:text-white">
                       {item.title}
                     </span>
                     {item.body && (
-                      <span className="mt-0.5 block text-xs text-gray-500 dark:text-gray-400">
+                      <span className="mt-0.5 block line-clamp-2 text-xs text-gray-500 dark:text-gray-400">
                         {item.body}
                       </span>
                     )}
-                    <span className="mt-1 block text-xs text-gray-400">
+                    <span className="mt-1 block text-[10px] text-gray-400">
                       {formatDate(item.created_at)}
                     </span>
                   </span>
                 </DropdownMenuItem>
-                <DropdownMenuSeparator className="my-0.5 bg-gray-100 last-of-type:hidden dark:bg-gray-700" />
+                <DropdownMenuSeparator className="my-0.5 bg-gray-100 last-of-type:hidden dark:bg-gray-800" />
               </Fragment>
             ))}
           </div>

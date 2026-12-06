@@ -30,7 +30,7 @@ export function FormatAssistantPanel({
             key={`${suggestion.rule}-${suggestion.path.join(".")}-${i}`}
             className="flex items-center justify-between gap-2 rounded-xl bg-warning-50 p-3 text-sm text-warning-700 dark:bg-warning-950/30 dark:text-warning-400"
           >
-            <span>{suggestion.message}</span>
+            <span>{t(`editor.assistant.rules.${suggestion.rule}`) || suggestion.message}</span>
             <button
               type="button"
               className="shrink-0 rounded-lg bg-warning-500 px-2.5 py-1 text-xs font-semibold text-white transition hover:bg-warning-600"

@@ -81,6 +81,7 @@ export function workflowError(error: unknown): WorkflowError {
 export async function fetchDocuments(params: {
   status?: DocumentStatus;
   department_id?: number;
+  project_id?: number;
   mine?: boolean;
   search?: string;
 }): Promise<DocumentSummary[]> {
@@ -252,6 +253,21 @@ export interface HandoverPlanEntry extends HandoverItem {
 
 export interface HandoverBlockedEntry extends HandoverPlanEntry {
   reason: string;
+  reason_code?: "self" | "inactive" | "department" | "clearance" | "not_found";
+}
+
+export interface HandoverClearanceRequest {
+  id: number;
+  successor_id: number;
+  successor_name?: string | null;
+  item_type: HandoverItemType;
+  item_id: number;
+  item_title: string;
+  required_clearance: Confidentiality;
+  status: "pending" | "approved" | "rejected";
+  reason: string | null;
+  decided_at: string | null;
+  created_at: string;
 }
 
 export interface HandoverPlan {
@@ -286,8 +302,36 @@ export async function fetchHandoverDirectory(): Promise<DirectoryUser[]> {
 
 export async function fetchHandoverItems(
   userId: number,
-): Promise<{ user: { id: number; full_name: string; username: string }; items: HandoverItem[] }> {
+): Promise<{
+  user: { id: number; full_name: string; username: string };
+  items: HandoverItem[];
+  clearance_requests?: HandoverClearanceRequest[];
+}> {
   const { data } = await api.get(`/handovers/${userId}/items`);
+  return data.data;
+}
+
+export async function fetchTemporaryCustody(): Promise<HandoverItem[]> {
+  const { data } = await api.get<{ data: HandoverItem[] }>("/handovers/temporary-custody");
+  return data.data;
+}
+
+export async function requestHandoverClearanceUpgrade(payload: {
+  from_user_id: number;
+  successor_id: number;
+  item_type: HandoverItemType;
+  item_id: number;
+  reason?: string;
+}): Promise<HandoverClearanceRequest> {
+  const { data } = await api.post<{ data: HandoverClearanceRequest }>("/handovers/clearance-requests", payload);
+  return data.data;
+}
+
+export async function keepHandoverTemporarily(payload: {
+  from_user_id: number;
+  items: { item_type: HandoverItemType; item_id: number }[];
+}): Promise<HandoverPlan> {
+  const { data } = await api.post<{ data: HandoverPlan }>("/handovers/keep-temporarily", payload);
   return data.data;
 }
 

@@ -67,26 +67,50 @@ function Snippet({ snippet }: { snippet: string }) {
 export default function SearchPage() {
   const [searchParams] = useSearchParams();
   const urlQuery = searchParams.get("q") ?? "";
+  const urlKey = searchParams.toString();
 
-  // Keyed by the URL query: arriving with a new ?q= (e.g. from the
-  // header search box) remounts the workspace with fresh state.
-  return <SearchWorkspace key={urlQuery} urlQuery={urlQuery} />;
+  // Keyed by URL search params: arriving with a new ?q=, ?tag=, ?department_id=,
+  // or ?project_id= (e.g. from Overview drill-down) remounts with those filters.
+  return <SearchWorkspace key={urlKey} urlQuery={urlQuery} initialParams={searchParams} />;
 }
 
-function SearchWorkspace({ urlQuery }: { urlQuery: string }) {
+function SearchWorkspace({
+  urlQuery,
+  initialParams,
+}: {
+  urlQuery: string;
+  initialParams: URLSearchParams;
+}) {
   const t = useTranslations("search");
   const { formatDate } = useFormat();
   const tg = useTranslations("graph");
   const [, setSearchParams] = useSearchParams();
 
   const [input, setInput] = useState(urlQuery);
-  const [type, setType] = useState<SearchItemType | undefined>(undefined);
-  const [departmentId, setDepartmentId] = useState<number | undefined>(undefined);
-  const [projectId, setProjectId] = useState<number | undefined>(undefined);
-  const [tag, setTag] = useState("");
-  const [from, setFrom] = useState("");
-  const [to, setTo] = useState("");
+  const [type, setType] = useState<SearchItemType | undefined>(() => {
+    const v = initialParams.get("type");
+    return v === "note" || v === "file" || v === "document" ? v : undefined;
+  });
+  const [departmentId, setDepartmentId] = useState<number | undefined>(() => {
+    const v = initialParams.get("department_id");
+    return v ? Number(v) : undefined;
+  });
+  const [projectId, setProjectId] = useState<number | undefined>(() => {
+    const v = initialParams.get("project_id");
+    return v ? Number(v) : undefined;
+  });
+  const [tag, setTag] = useState(() => initialParams.get("tag") ?? "");
+  const [from, setFrom] = useState(() => initialParams.get("from") ?? "");
+  const [to, setTo] = useState(() => initialParams.get("to") ?? "");
   const [page, setPage] = useState(1);
+  const hasActiveSearch =
+    !!urlQuery.trim() ||
+    !!departmentId ||
+    !!projectId ||
+    !!tag.trim() ||
+    !!type ||
+    !!from ||
+    !!to;
 
   const departments = useDepartments();
   const projects = useProjects();
@@ -122,23 +146,23 @@ function SearchWorkspace({ urlQuery }: { urlQuery: string }) {
   const inputClass = filterInputClass;
 
   return (
-    <div className="mx-auto max-w-6xl p-4 md:p-6">
+    <div>
       <PageBreadcrumb pageTitle={t("title")} />
 
-      <form onSubmit={submit} className="mb-5 flex gap-2">
+      <form onSubmit={submit} className="mb-5 flex items-center gap-2">
         <div className="relative min-w-52 flex-1">
-          <span className="pointer-events-none absolute start-4 top-1/2 -translate-y-1/2 text-gray-400">
+          <span className="pointer-events-none absolute start-3.5 top-1/2 -translate-y-1/2 text-gray-400">
             <SearchIcon className="size-5" />
           </span>
           <input
             value={input}
             onChange={(e) => setInput(e.target.value)}
             placeholder={t("placeholder")}
-            className="h-12 w-full rounded-2xl border border-gray-200 bg-white ps-11 pe-4 text-sm shadow-theme-xs transition focus:border-brand-300 focus:outline-hidden focus:ring-3 focus:ring-brand-500/10 dark:border-gray-800 dark:bg-gray-900 dark:text-white"
+            className="h-11 w-full rounded-xl border border-gray-200 bg-white ps-11 pe-4 text-sm text-gray-800 shadow-theme-xs placeholder:text-gray-400 transition focus:border-brand-300 focus:outline-hidden focus:ring-3 focus:ring-brand-500/10 dark:border-gray-800 dark:bg-gray-900 dark:text-white"
             autoFocus
           />
         </div>
-        <button type="submit" className={`${primaryBtnClass} h-12 px-5`}>
+        <button type="submit" className={`${primaryBtnClass} h-11 rounded-xl px-5 text-sm font-semibold`}>
           {t("button")}
         </button>
       </form>
@@ -167,63 +191,73 @@ function SearchWorkspace({ urlQuery }: { urlQuery: string }) {
       {/* Filters */}
       <div className="mb-6">
         <ComponentCard>
-          <div className="flex flex-wrap items-center gap-2">
-        <select
-          value={departmentId ?? ""}
-          onChange={(e) => {
-            setDepartmentId(e.target.value ? Number(e.target.value) : undefined);
-            setPage(1);
-          }}
-          className={inputClass}
-          aria-label={t("filters.department")}
-        >
-          <option value="">{t("filters.allDepartments")}</option>
-          {departmentOptions.map((d) => (
-            <option key={d.id} value={d.id}>
-              {d.label}
-            </option>
-          ))}
-        </select>
-        <select
-          value={projectId ?? ""}
-          onChange={(e) => {
-            setProjectId(e.target.value ? Number(e.target.value) : undefined);
-            setPage(1);
-          }}
-          className={inputClass}
-          aria-label={t("filters.project")}
-        >
-          <option value="">{t("filters.allProjects")}</option>
-          {(projects.data ?? []).map((p) => (
-            <option key={p.id} value={p.id}>
-              {p.name}
-            </option>
-          ))}
-        </select>
-        <input
-          value={tag}
-          onChange={(e) => {
-            setTag(e.target.value);
-            setPage(1);
-          }}
-          placeholder={t("filters.tagPlaceholder")}
-          className={inputClass}
-          aria-label={t("filters.tag")}
-        />
-            <label className="flex items-center gap-1.5 text-xs text-gray-500 dark:text-gray-400">
-              {t("filters.from")}
-          <input
-            type="date"
-            value={from}
-            onChange={(e) => {
-              setFrom(e.target.value);
-              setPage(1);
-            }}
-            className={inputClass}
-          />
-        </label>
-            <label className="flex items-center gap-1.5 text-xs text-gray-500 dark:text-gray-400">
-              {t("filters.to")}
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-5">
+            <label className="block">
+              <span className="mb-1.5 block text-xs font-medium text-gray-500 dark:text-gray-400">{t("filters.department")}</span>
+              <select
+                value={departmentId ?? ""}
+                onChange={(e) => {
+                  setDepartmentId(e.target.value ? Number(e.target.value) : undefined);
+                  setPage(1);
+                }}
+                className={`${inputClass} w-full`}
+                aria-label={t("filters.department")}
+              >
+                <option value="">{t("filters.allDepartments")}</option>
+                {departmentOptions.map((d) => (
+                  <option key={d.id} value={d.id}>
+                    {d.label}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label className="block">
+              <span className="mb-1.5 block text-xs font-medium text-gray-500 dark:text-gray-400">{t("filters.project")}</span>
+              <select
+                value={projectId ?? ""}
+                onChange={(e) => {
+                  setProjectId(e.target.value ? Number(e.target.value) : undefined);
+                  setPage(1);
+                }}
+                className={`${inputClass} w-full`}
+                aria-label={t("filters.project")}
+              >
+                <option value="">{t("filters.allProjects")}</option>
+                {(projects.data ?? []).map((p) => (
+                  <option key={p.id} value={p.id}>
+                    {p.name}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label className="block min-w-0">
+              <span className="mb-1.5 block text-xs font-medium text-gray-500 dark:text-gray-400">{t("filters.tag")}</span>
+              <input
+                value={tag}
+                onChange={(e) => {
+                  setTag(e.target.value);
+                  setPage(1);
+                }}
+                placeholder={t("filters.tagPlaceholder")}
+                className="h-11 w-full rounded-xl border border-gray-200 bg-white px-3.5 text-sm text-gray-800 shadow-theme-xs placeholder:text-gray-400 focus:border-brand-300 focus:outline-hidden focus:ring-3 focus:ring-brand-500/10 dark:border-gray-800 dark:bg-gray-900 dark:text-white"
+                aria-label={t("filters.tag")}
+              />
+            </label>
+            <label className="block min-w-0">
+              <span className="mb-1.5 block text-xs font-medium text-gray-500 dark:text-gray-400">{t("filters.from")}</span>
+              <input
+                type="date"
+                value={from}
+                onChange={(e) => {
+                  setFrom(e.target.value);
+                  setPage(1);
+                }}
+                className="h-11 w-full min-w-0 rounded-xl border border-gray-200 bg-white px-3 text-sm text-gray-800 shadow-theme-xs focus:border-brand-300 focus:outline-hidden focus:ring-3 focus:ring-brand-500/10 dark:border-gray-800 dark:bg-gray-900 dark:text-white"
+                aria-label={t("filters.from")}
+              />
+            </label>
+            <label className="block min-w-0">
+              <span className="mb-1.5 block text-xs font-medium text-gray-500 dark:text-gray-400">{t("filters.to")}</span>
               <input
                 type="date"
                 value={to}
@@ -231,7 +265,8 @@ function SearchWorkspace({ urlQuery }: { urlQuery: string }) {
                   setTo(e.target.value);
                   setPage(1);
                 }}
-                className={inputClass}
+                className="h-11 w-full min-w-0 rounded-xl border border-gray-200 bg-white px-3 text-sm text-gray-800 shadow-theme-xs focus:border-brand-300 focus:outline-hidden focus:ring-3 focus:ring-brand-500/10 dark:border-gray-800 dark:bg-gray-900 dark:text-white"
+                aria-label={t("filters.to")}
               />
             </label>
           </div>
@@ -239,9 +274,9 @@ function SearchWorkspace({ urlQuery }: { urlQuery: string }) {
       </div>
 
       {/* States */}
-      {!urlQuery && <div className={emptyStateClass}>{t("guidance")}</div>}
+      {!hasActiveSearch && <div className={emptyStateClass}>{t("guidance")}</div>}
 
-      {urlQuery && results.isPending && <p className="text-center text-xs text-gray-400">…</p>}
+      {hasActiveSearch && results.isPending && <p className="text-center text-xs text-gray-400">…</p>}
 
       {results.data?.degraded && (
         <div className="mb-4 rounded-xl border border-warning-200 bg-warning-50/60 p-4 text-sm font-medium text-warning-700 dark:border-warning-900/40 dark:bg-warning-950/20 dark:text-warning-500">
@@ -249,7 +284,7 @@ function SearchWorkspace({ urlQuery }: { urlQuery: string }) {
         </div>
       )}
 
-      {results.data && urlQuery && results.data.total === 0 && (
+      {results.data && hasActiveSearch && results.data.total === 0 && (
         <div className={emptyStateClass}>{t("noResults")}</div>
       )}
 

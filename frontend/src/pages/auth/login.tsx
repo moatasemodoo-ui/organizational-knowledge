@@ -1,4 +1,5 @@
 import GridShape from "@/components/shared/grid-shape";
+import LanguageSwitcher from "@/components/shared/header/language-switcher";
 import ThemeToggleButton from "@/components/shared/header/theme-toggler";
 import { PageMeta } from "@/components/shared/page-meta";
 import { useAuth } from "@/contexts/auth-context";
@@ -98,7 +99,7 @@ export default function LoginPage() {
 
   return (
     <div className="relative z-1 bg-white p-6 dark:bg-gray-900 sm:p-0">
-      <PageMeta title={`${t("loginTitle")} | منصة المعرفة التنظيمية`} description={t("loginSubtitle")} />
+      <PageMeta title={`${t("loginTitle")} | ${t("appName")}`} description={t("loginSubtitle")} />
       <div className="relative flex h-screen w-full flex-col justify-center dark:bg-gray-900 sm:p-0 lg:flex-row">
         {/* Form column */}
         <div className="flex flex-1 flex-col">
@@ -246,8 +247,11 @@ export default function LoginPage() {
           </div>
         </div>
 
-        <div className="fixed end-6 bottom-6 z-50 hidden sm:block">
-          <ThemeToggleButton />
+        <div className="fixed end-6 top-6 z-50 flex items-center gap-2 sm:top-auto sm:bottom-6">
+          <LanguageSwitcher />
+          <div className="hidden sm:block">
+            <ThemeToggleButton />
+          </div>
         </div>
       </div>
     </div>

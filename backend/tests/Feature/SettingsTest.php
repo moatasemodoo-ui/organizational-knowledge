@@ -61,13 +61,15 @@ class SettingsTest extends TestCase
         $this->assertSame('ar', $data['organization']['default_language']);
         $this->assertArrayHasKey('total', $data['departments']);
         $this->assertArrayHasKey('count', $data['backup']);
+        $this->assertSame(7, $data['security_fixed']['temp_password_validity_days']);
+        $this->assertSame(5, $data['security_fixed']['audit_retention_years']);
     }
 
     public function test_files_max_mb_setting_really_limits_uploads(): void
     {
         $this->asUser($this->admin);
         $this->putJson('/api/settings', [
-            'section' => 'content', 'values' => ['files_max_mb' => 1],
+            'section' => 'content', 'values' => ['files_max_mb' => 1], 'reason' => 'Limit upload size during incident',
         ])->assertOk()->assertJsonPath('data.files_max_mb', 1);
 
         // A 2 MB upload is now refused by validation…
@@ -82,7 +84,7 @@ class SettingsTest extends TestCase
         // what matters is that validation passed).
         $this->asUser($this->admin);
         $this->putJson('/api/settings', [
-            'section' => 'content', 'values' => ['files_max_mb' => 100],
+            'section' => 'content', 'values' => ['files_max_mb' => 100], 'reason' => 'Restore default upload limit',
         ])->assertOk();
 
         $this->asUser($this->contributor);
@@ -97,7 +99,7 @@ class SettingsTest extends TestCase
     {
         $this->asUser($this->admin);
         $this->putJson('/api/settings', [
-            'section' => 'security', 'values' => ['password_min_length' => 10],
+            'section' => 'security', 'values' => ['password_min_length' => 10], 'reason' => 'Strengthen password policy',
         ])->assertOk()->assertJsonPath('data.password_min_length', 10);
 
         // 8 characters is no longer enough.
@@ -116,7 +118,7 @@ class SettingsTest extends TestCase
         // Back to the default: 8 is fine again.
         $this->asUser($this->admin);
         $this->putJson('/api/settings', [
-            'section' => 'security', 'values' => ['password_min_length' => 8],
+            'section' => 'security', 'values' => ['password_min_length' => 8], 'reason' => 'Restore standard password policy',
         ])->assertOk();
     }
 
@@ -124,17 +126,53 @@ class SettingsTest extends TestCase
     {
         $this->asUser($this->admin);
         $this->putJson('/api/settings', [
-            'section' => 'security', 'values' => ['password_min_length' => 4],
+            'section' => 'security', 'values' => ['password_min_length' => 4], 'reason' => 'Testing invalid min length',
         ])->assertStatus(422);
         $this->putJson('/api/settings', [
-            'section' => 'security', 'values' => ['reset_temp_block_attempts' => 9],
+            'section' => 'security', 'values' => ['reset_temp_block_attempts' => 9], 'reason' => 'Testing invalid reset threshold',
         ])->assertStatus(422); // permanent (6) must stay above temporary
         $this->putJson('/api/settings', [
-            'section' => 'unknown', 'values' => ['x' => 1],
+            'section' => 'unknown', 'values' => ['x' => 1], 'reason' => 'Testing invalid section',
         ])->assertStatus(422);
         $this->putJson('/api/settings', [
-            'section' => 'content', 'values' => ['smtp_host' => 'x'],
+            'section' => 'content', 'values' => ['smtp_host' => 'x'], 'reason' => 'Testing unknown key',
         ])->assertStatus(422); // no email settings exist, ever
+    }
+
+    public function test_settings_require_reason_reject_atomically_and_audit_outcomes(): void
+    {
+        $this->asUser($this->admin);
+
+        // Whitespace-only or missing reason is rejected and preserves settings.
+        $this->putJson('/api/settings', [
+            'section' => 'content', 'values' => ['files_max_mb' => 25], 'reason' => '   ',
+        ])->assertStatus(422)->assertJsonPath('code', 'reason_required');
+
+        $this->putJson('/api/settings', [
+            'section' => 'content', 'values' => ['files_max_mb' => 25], 'reason' => str_repeat('x', 501),
+        ])->assertStatus(422);
+
+        // Atomic validation: valid files_max_mb + invalid trash_days rejects the whole request.
+        $this->putJson('/api/settings', [
+            'section' => 'content',
+            'values' => ['files_max_mb' => 25, 'trash_days' => 99999],
+            'reason' => 'Partial invalid update test',
+        ])->assertStatus(422);
+
+        $current = $this->getJson('/api/settings')->assertOk()->json('data.content');
+        $this->assertSame(100, $current['files_max_mb']);
+        $this->assertSame(30, $current['trash_days']);
+
+        $this->assertDatabaseHas('audit_logs', ['action' => 'settings.rejected']);
+
+        // Valid change records success audit with reason.
+        $this->putJson('/api/settings', [
+            'section' => 'content',
+            'values' => ['files_max_mb' => 40],
+            'reason' => 'Quarterly storage alignment',
+        ])->assertOk();
+
+        $this->assertDatabaseHas('audit_logs', ['action' => 'settings.updated']);
     }
 
     public function test_logo_upload_sets_the_organization_logo(): void
@@ -142,8 +180,13 @@ class SettingsTest extends TestCase
         Storage::fake('local');
         $this->asUser($this->admin);
 
+        $this->postJson('/api/settings/logo', [
+            'logo' => UploadedFile::fake()->image('logo.png', 64, 64),
+        ])->assertStatus(422);
+
         $response = $this->postJson('/api/settings/logo', [
             'logo' => UploadedFile::fake()->image('logo.png', 64, 64),
+            'reason' => 'Upload official brand mark',
         ])->assertOk();
 
         $path = $response->json('data.path');
@@ -151,5 +194,6 @@ class SettingsTest extends TestCase
         Storage::disk('local')->assertExists($path);
         $this->getJson('/api/settings')
             ->assertJsonPath('data.organization.org_logo_path', $path);
+        $this->assertDatabaseHas('audit_logs', ['action' => 'settings.logo_updated']);
     }
 }

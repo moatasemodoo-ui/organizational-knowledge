@@ -20,8 +20,13 @@ class HandoverTransfer extends Model
 
     protected $fillable = [
         'from_user_id', 'to_user_id', 'transferred_by',
-        'item_type', 'item_id', 'item_title',
+        'item_type', 'item_id', 'item_title', 'is_temporary',
     ];
+
+    protected function casts(): array
+    {
+        return ['is_temporary' => 'boolean'];
+    }
 
     public function fromUser(): BelongsTo
     {

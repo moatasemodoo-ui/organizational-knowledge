@@ -8,6 +8,7 @@ import {
   NotesPage,
   NotificationsPage,
   OverviewPage,
+  ProjectsPage,
   ReviewPage,
   SearchPage,
   SettingsPage,
@@ -95,6 +96,8 @@ export default function App() {
         <Route path="/graph" element={<GraphPage />} />
         <Route path="/documents" element={<DocumentsPage />} />
         <Route path="/documents/:id" element={<DocumentDetailPage />} />
+        <Route path="/projects" element={<ProjectsPage />} />
+        <Route path="/projects/:id" element={<ProjectsPage />} />
         <Route path="/review" element={<ReviewPage />} />
         <Route
           path="/handover"
@@ -141,7 +144,7 @@ export default function App() {
         <Route
           path="/admin/departments"
           element={
-            <RequireRole roles={["system_administrator", "knowledge_manager"]}>
+            <RequireRole roles={["system_administrator"]}>
               <DepartmentsPage />
             </RequireRole>
           }

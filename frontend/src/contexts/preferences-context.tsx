@@ -1,6 +1,7 @@
-import { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 import type { ReactNode } from "react";
 import { useAuth } from "@/contexts/auth-context";
+import i18n from "@/i18n/config";
 import { DEFAULT_PREFERENCES } from "@/lib/format";
 import type { DisplayPreferences } from "@/lib/format";
 import { updateMyPreferences } from "@/services/platform";
@@ -18,13 +19,21 @@ const PreferencesContext = createContext<PreferencesContextValue | null>(null);
  * PUT /me/preferences. Defaults are Gregorian + Western numerals.
  */
 export function PreferencesProvider({ children }: { children: ReactNode }) {
-  const { user, refreshUser } = useAuth();
+  const { user } = useAuth();
   const [preferences, setLocal] = useState<DisplayPreferences>(DEFAULT_PREFERENCES);
+  const hydratedUserIdRef = useRef<number | null>(null);
 
   useEffect(() => {
     if (user?.preferences) {
-      setLocal(user.preferences);
+      if (hydratedUserIdRef.current !== user.id) {
+        hydratedUserIdRef.current = user.id;
+        setLocal(user.preferences);
+        if (user.preferences.locale && i18n.resolvedLanguage !== user.preferences.locale) {
+          void i18n.changeLanguage(user.preferences.locale);
+        }
+      }
     } else if (!user) {
+      hydratedUserIdRef.current = null;
       setLocal(DEFAULT_PREFERENCES);
     }
   }, [user]);
@@ -33,9 +42,8 @@ export function PreferencesProvider({ children }: { children: ReactNode }) {
     async (next: Partial<DisplayPreferences>) => {
       const saved = await updateMyPreferences(next);
       setLocal(saved);
-      await refreshUser();
     },
-    [refreshUser],
+    [],
   );
 
   const value = useMemo(

@@ -17,8 +17,27 @@ api.interceptors.request.use((config) => {
   if (token) {
     config.headers.Authorization = `Bearer ${token}`;
   }
+  const locale = localStorage.getItem("locale");
+  if (locale === "en" || locale === "ar") {
+    config.headers["X-Locale"] = locale;
+  }
   return config;
 });
+
+api.interceptors.response.use(
+  (response) => response,
+  (error) => {
+    const status = (error as { response?: { status?: number } })?.response?.status;
+    const url = (error as { config?: { url?: string } })?.config?.url ?? "";
+    if (status === 401 && !url.includes("/auth/login")) {
+      storeToken(null);
+      if (typeof window !== "undefined") {
+        window.dispatchEvent(new CustomEvent("okp:unauthorized"));
+      }
+    }
+    return Promise.reject(error);
+  },
+);
 
 export function getStoredToken(): string | null {
   return localStorage.getItem(TOKEN_KEY);

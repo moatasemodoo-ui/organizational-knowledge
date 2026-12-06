@@ -19,6 +19,9 @@ class Department extends Model
 
     protected $fillable = [
         'name',
+        'description',
+        'name_ar',
+        'name_en',
         'parent_id',
         'archived_at',
     ];
@@ -88,11 +91,20 @@ class Department extends Model
             ->map(fn (Department $child) => $child->toTreeArray())
             ->all();
 
+        $activeChildrenCount = collect($children)->where('archived_at', null)->count();
+
         return [
             'id' => $this->id,
             'name' => $this->name,
+            'description' => $this->description,
+            'name_ar' => $this->name_ar,
+            'name_en' => $this->name_en,
             'parent_id' => $this->parent_id,
             'archived_at' => $this->archived_at?->toISOString(),
+            'active_children_count' => $activeChildrenCount,
+            'users_count' => $this->users()->whereNotIn('status', [User::STATUS_DISABLED, User::STATUS_ARCHIVED])->count(),
+            'active_projects_count' => Project::where('department_id', $this->id)->whereNull('archived_at')->count(),
+            'in_review_documents_count' => Document::where('department_id', $this->id)->where('status', Document::STATUS_IN_REVIEW)->count(),
             'children' => $children,
         ];
     }
